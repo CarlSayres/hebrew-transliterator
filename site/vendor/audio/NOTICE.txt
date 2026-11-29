@@ -1,0 +1,15 @@
+These libraries load locally when exporting an MP3 at an adjusted speed.
+
+SoundTouchJS 0.3.0 (soundtouch-0.3.0.mjs)
+Copyright Olli Parviainen, Ryan Berdeen, Jakub Fiala and Steve 'Cutter' Blades.
+LGPL 2.1 or later. See COPYING.LESSER.txt.
+The included soundtouch.js.map contains the original source modules.
+Distribution and source: https://registry.npmjs.org/soundtouchjs/-/soundtouchjs-0.3.0.tgz
+
+wasm-media-encoders 0.7.0 (JavaScript wrapper and MP3 WebAssembly build)
+JavaScript wrapper: MIT. See wasm-media-encoders-LICENSE.txt.
+The MP3 build uses the LAME encoder. See LAME-COPYING.txt.
+The wrapper and build scripts are in encoder-source-0.7.0.tar.gz. Extract
+lame-source.tar.gz into src/wasm/lame/lame-src for the encoder's C source.
+Build and wrapper source: https://github.com/arseneyr/wasm-media-encoders/tree/v0.7.0
+Exact LAME source: https://github.com/arseneyr/lame/tree/98db548e8e851defbba3184125ce10725355c332

@@ -106,7 +106,7 @@ test("uses fixed Hila settings, stores Sefaria audio, and reuses the cache", asy
   assert.equal(first.status, 200);
   assert.equal(first.headers.get("X-Audio-Cache"), "MISS");
   assert.match(state.azureBodies[0], /voice name="he-IL-HilaNeural"/);
-  assert.match(state.azureBodies[0], /prosody rate="-62%"/);
+  assert.match(state.azureBodies[0], /prosody rate="-50%"/);
   const lexiconUrl = state.azureBodies[0].match(/<lexicon uri="([^"]+)"\/>/u)?.[1];
   assert.match(
     lexiconUrl,

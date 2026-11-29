@@ -33,7 +33,7 @@
       }
     </script>
     <link rel="icon" href="icon.svg?v=8" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=29">
+    <link rel="stylesheet" href="styles.css?v=30">
     <script src="/cdn-cgi/zaraz/i.js" referrerpolicy="origin"></script>
   </head>
   <body>
@@ -182,6 +182,10 @@
             <div class="output-header">
               <span id="outputLabel" class="panel-label">Transliteration</span>
               <div class="output-actions">
+                <label class="audio-speed" for="audioSpeed" title="Listening and MP3 speed: −50% to +50%. Choose 0% for the original recording.">
+                  <span>Speed <span id="audioSpeedValue">−25%</span></span>
+                  <input id="audioSpeed" type="range" min="-50" max="50" step="5" value="-25" aria-label="Audio speed" aria-valuetext="25% slower">
+                </label>
                 <button id="speechButton" class="icon-button" type="button" aria-label="Listen to audio" title="Listen to the selected text, or all text if nothing is selected">
                   <span aria-hidden="true">Audio Listen</span>
                 </button>
@@ -259,6 +263,6 @@
     <script src="selection-alignment.js?v=1"></script>
     <script src="speech.js?v=20"></script>
     <script src="analytics-pages.js?v=2"></script>
-    <script src="app.js?v=54"></script>
+    <script src="app.js?v=55"></script>
   </body>
 </html>

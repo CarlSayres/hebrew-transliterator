@@ -15,6 +15,8 @@
   const hebrewCopyButton = document.getElementById("hebrewCopyButton");
   const copyButton = document.getElementById("copyButton");
   const speechButton = document.getElementById("speechButton");
+  const audioSpeed = document.getElementById("audioSpeed");
+  const audioSpeedValue = document.getElementById("audioSpeedValue");
   const speechDownloadButton = document.getElementById("speechDownloadButton");
   const audioStatus = document.getElementById("audioStatus");
   const sefariaQuery = document.getElementById("sefariaQuery");
@@ -129,6 +131,7 @@
       style: styleSelect.value,
       doubleDagesh: Boolean(doubleDageshToggle?.checked),
       stressMarks: Boolean(stressMarkToggle?.checked),
+      audioSpeed: audioSpeed.valueAsNumber,
       tzere: tzereOverrideRadios.find((radio) => radio.checked)?.value || "e",
       chet: chetOverride?.value || "",
       khaf: khafOverride?.value || ""
@@ -151,6 +154,9 @@
 
     doubleDageshToggle.checked = Boolean(preferences.doubleDagesh);
     stressMarkToggle.checked = Boolean(preferences.stressMarks);
+    if (Number.isFinite(preferences.audioSpeed) && preferences.audioSpeed >= -50 && preferences.audioSpeed <= 50) {
+      audioSpeed.value = preferences.audioSpeed;
+    }
     if (["e", "ei"].includes(preferences.tzere)) {
       for (const radio of tzereOverrideRadios) {
         radio.checked = radio.value === preferences.tzere;
@@ -230,6 +236,8 @@
   let currentAlignment = { text: "", segments: [] };
   let outputAlignmentSpans = [];
   let audioElement = null;
+  let audioBlob = null;
+  let audioExportController = null;
   let playingAudio = null;
   let audioObjectUrl = "";
   let audioCacheIdentity = "";
@@ -490,6 +498,21 @@
     speechButton.setAttribute("aria-label", playing ? "Stop audio" : "Listen to audio");
   }
 
+  function playbackRate() {
+    return 1 + audioSpeed.valueAsNumber / 100;
+  }
+
+  function updateAudioSpeed() {
+    const percent = audioSpeed.valueAsNumber;
+    audioSpeedValue.textContent = percent < 0 ? `−${-percent}%` : percent > 0 ? `+${percent}%` : "0%";
+    audioSpeed.setAttribute("aria-valuetext", percent === 0 ? "Original speed"
+      : `${Math.abs(percent)}% ${percent < 0 ? "slower" : "faster"}`);
+    if (playingAudio) {
+      playingAudio.preservesPitch = true;
+      playingAudio.playbackRate = playbackRate();
+    }
+  }
+
   function stopAudio() {
     if (playingAudio) {
       playingAudio.pause();
@@ -497,17 +520,20 @@
       if (playingAudio !== audioElement) URL.revokeObjectURL(playingAudio.src);
       playingAudio = null;
     }
-    speechButton.disabled = Boolean(audioRequestController);
+    speechButton.disabled = Boolean(audioRequestController || audioExportController);
     setAudioPlaying(false);
   }
 
   function clearPreparedAudio() {
+    audioExportController?.abort();
+    audioExportController = null;
     audioRequestController?.abort();
     audioRequestController = null;
     audioRequest = null;
     audioCacheIdentity = "";
     if (audioObjectUrl && playingAudio !== audioElement) URL.revokeObjectURL(audioObjectUrl);
     audioElement = null;
+    audioBlob = null;
     audioObjectUrl = "";
     setAudioBusy(false);
     setAudioStatus("");
@@ -526,7 +552,7 @@
       throw new Error("Select or enter vocalized Hebrew to create audio.");
     }
     if (audioElement && audioCacheIdentity === prepared.identity && audioObjectUrl) {
-      return { ...prepared, audio: audioElement };
+      return { ...prepared, audio: audioElement, blob: audioBlob };
     }
     if (audioRequest && audioCacheIdentity === prepared.identity) return audioRequest;
 
@@ -563,6 +589,7 @@
         );
       }
       audioObjectUrl = URL.createObjectURL(blob);
+      audioBlob = blob;
       audioElement = new Audio(audioObjectUrl);
       audioElement.addEventListener("ended", (event) => {
         if (event.currentTarget === playingAudio) stopAudio();
@@ -573,7 +600,7 @@
         setAudioStatus("The audio file could not be played.", true);
       });
       setAudioStatus(response.headers.get("X-Audio-Cache") === "HIT" ? "Audio ready from cache." : "Audio ready.");
-      return { ...prepared, audio: audioElement };
+      return { ...prepared, audio: audioElement, blob };
     })();
     try {
       return await audioRequest;
@@ -1828,6 +1855,12 @@
     void copyText(input.value, hebrewCopyButton, "Copy", "hebrew_copied");
   });
 
+  audioSpeed.addEventListener("pointerdown", () => {
+    speechSelectionSnapshot ??= selectedHebrewForSpeech();
+  });
+  audioSpeed.addEventListener("input", updateAudioSpeed);
+  audioSpeed.addEventListener("change", savePreferences);
+
   speechButton.addEventListener("pointerdown", (event) => {
     speechSelectionSnapshot ??= selectedHebrewForSpeech();
     event.preventDefault();
@@ -1841,6 +1874,7 @@
     try {
       const prepared = await prepareAudio(hebrew);
       playingAudio = prepared.audio;
+      updateAudioSpeed();
       await prepared.audio.play();
       if (playingAudio !== prepared.audio) return;
       setAudioPlaying(true);
@@ -1863,14 +1897,27 @@
   });
   speechDownloadButton.addEventListener("click", async () => {
     const hebrew = speechSelectionSnapshot ?? selectedHebrewForSpeech() ?? input.value;
+    const rate = playbackRate();
+    let controller;
+    let exportUrl;
     try {
       const prepared = await prepareAudio(hebrew);
+      if (rate !== 1) {
+        controller = new AbortController();
+        audioExportController = controller;
+        setAudioBusy(true);
+        setAudioStatus("Adjusting MP3 speed…");
+        const { exportAtTempo } = await import("./audio-export.js?v=1");
+        const mp3 = await exportAtTempo(prepared.blob, rate, controller.signal);
+        controller.signal.throwIfAborted();
+        exportUrl = URL.createObjectURL(mp3);
+        setAudioStatus("MP3 ready.");
+      }
       const link = document.createElement("a");
-      const sourceName = prepared.sourceType === "sefaria"
-        ? (lastImportedSefariaContext?.ref || "sefaria")
-        : "hebrew-audio";
-      link.href = audioObjectUrl;
-      link.download = `${sourceName.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "hebrew-audio"}.mp3`;
+      const sourceName = prepared.sourceRef || "hebrew-audio";
+      const baseName = sourceName.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "hebrew-audio";
+      link.href = exportUrl || prepared.audio.src;
+      link.download = rate === 1 ? `${baseName}.mp3` : `${baseName}-${Math.round(100 * rate)}pct.mp3`;
       document.body.append(link);
       link.click();
       link.remove();
@@ -1880,8 +1927,17 @@
         prepared.sourceRef
       );
     } catch (error) {
-      if (error.name !== "AbortError") {
-        setAudioStatus(error.message || "The audio could not be downloaded.", true);
+      if (error.name !== "AbortError" && !controller?.signal.aborted) {
+        const message = controller
+          ? "The MP3 speed could not be adjusted. Try again, or choose 0% for the original recording."
+          : error.message || "The audio could not be downloaded.";
+        setAudioStatus(message, true);
+      }
+    } finally {
+      if (exportUrl) window.setTimeout(() => URL.revokeObjectURL(exportUrl), 60000);
+      if (controller && audioExportController === controller) {
+        audioExportController = null;
+        setAudioBusy(false);
       }
     }
   });
@@ -2007,6 +2063,7 @@
 
   populateStyleSelect();
   restorePreferences();
+  updateAudioSpeed();
   refreshTransliterator();
   if (new URLSearchParams(location.search).get("feedback") === "1") {
     window.requestAnimationFrame(openFeedbackDialog);

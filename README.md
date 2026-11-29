@@ -43,6 +43,12 @@ storage. Tests and development tools remain outside the deployment. The local
 Bible parser, MorphHB corpus, generated reports, and unrelated scripts and
 tests are excluded from Git entirely.
 
+Azure synthesizes one Hila recording at its minimum supported rate. The audio
+speed slider applies to both listening and MP3 downloads. At 0% the browser
+downloads the original MP3. At other speeds it adjusts tempo locally with
+SoundTouchJS and encodes the result with LAME in a browser worker. Moving
+the slider reuses the prepared recording and its pronunciation.
+
 Cloudflare Web Analytics measures aggregate visits and performance without an
 application account or persistent user identifier. Cloudflare Analytics Engine
 product events include geographic fields Cloudflare derives from the request,

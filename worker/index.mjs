@@ -34,7 +34,7 @@ const FEEDBACK_SENDER = "Hebrew Transliterator <feedback@mail.hebrewtransliterat
 const RESEND_EMAIL_ENDPOINT = "https://api.resend.com/emails";
 const AUDIO_SOURCE_TYPES = new Set(["sefaria", "arbitrary"]);
 const AUDIO_VOICE = "he-IL-HilaNeural";
-const AUDIO_RATE = "-62%";
+const AUDIO_RATE = "-50%"; // Azure's documented minimum. Playback and export speed are local.
 const AUDIO_RULES_VERSION = "ipa-v7";
 const AZURE_OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3";
 // The synchronous endpoint truncates at ten minutes with a successful HTTP
