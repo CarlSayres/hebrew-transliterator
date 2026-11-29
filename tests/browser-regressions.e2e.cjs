@@ -87,14 +87,10 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       return route.fulfill({ path: file });
     });
     await page.goto(site);
-    // This suite stubs MP3 bytes. The tempo suite exercises real, adjusted downloads.
-    await page.locator("#audioSpeed").evaluate(el => {
-      el.value = "0";
-      el.dispatchEvent(new Event("input"));
-      el.dispatchEvent(new Event("change"));
-    });
     const editor = page.locator("#hebrewInput");
     const output = page.locator("#transliterationOutput");
+    await editor.fill("לָךְ מֶלֶךְ");
+    assert.equal(await output.textContent(), "Lach melech");
     await page.selectOption("#styleSelect", "levShalem");
     await page.selectOption("#chetOverride", "ch");
     await page.selectOption("#khafOverride", "ḥ");

@@ -81,7 +81,9 @@ test("Listen and MP3 downloads share one recording and preserve pitch from −50
   });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const slider = page.getByRole("slider", { name: "Audio speed" });
-  assert.equal(await slider.inputValue(), "-25");
+  assert.equal(await slider.inputValue(), "0");
+  assert.equal(await slider.getAttribute("aria-valuetext"), "Original speed");
+  assert.equal(await page.locator("#styleSelect").inputValue(), "mishkanTefilah");
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     const control = await slider.boundingBox();
@@ -97,7 +99,7 @@ test("Listen and MP3 downloads share one recording and preserve pitch from −50
   });
   await page.getByRole("button", { name: "Listen to audio" }).click();
   await page.getByRole("button", { name: "Stop audio" }).waitFor();
-  assert.deepEqual(await page.evaluate(() => [testPlayer.playbackRate, testPlayer.preservesPitch]), [0.75, true]);
+  assert.deepEqual(await page.evaluate(() => [testPlayer.playbackRate, testPlayer.preservesPitch]), [1, true]);
   await slider.press("Home");
   assert.equal(await page.evaluate(() => testPlayer.playbackRate), 0.5);
   await page.getByRole("button", { name: "Stop audio" }).click();
@@ -126,8 +128,11 @@ test("Listen and MP3 downloads share one recording and preserve pitch from −50
   assert.equal(audioRequests.length, 1);
   assert.equal(audioRequests[0].lexicon.length, 1);
   assert.equal(audioRequests[0].text, "שָׁלוֹם".normalize("NFC"));
+  await slider.press("End");
+  await page.selectOption("#styleSelect", "levShalem");
   await page.reload();
-  assert.equal(await slider.inputValue(), "0");
+  assert.equal(await slider.inputValue(), "50");
+  assert.equal(await page.locator("#styleSelect").inputValue(), "levShalem");
   servedAudio = Buffer.from("Invalid recording");
   await editor.fill("שָׁלוֹם");
   await slider.press("Home");

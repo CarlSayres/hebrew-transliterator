@@ -707,6 +707,7 @@
       const option = document.createElement("option");
       option.value = ruleset.id;
       option.textContent = ruleset.name;
+      option.defaultSelected = ruleset.id === "mishkanTefilah";
       styleSelect.appendChild(option);
     }
   }
