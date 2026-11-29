@@ -7,6 +7,31 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("Tashlich's vav + zero-width joiner + holam stays one word in display, selection and speech", () => {
+  const words = ["עָו\u200dֹן", "עֲו\u200dֹנֹתֵֽינוּ", "מִצְו\u200dֹתֶיךָ", "עֲו\u200dֹנוֹת", "עֲו\u200dֹנוֹתָיו"];
+  for (const word of words) {
+    const standard = word.replace("ו\u200dֹ", "וֺ");
+    for (const style of HebrewRulesets.all) {
+      const display = new HebrewTransliterator.Transliterator(style);
+      const source = `נֹשֵׂא ${word}: שָׁלוֹם`;
+      const { text, segments } = display.transliterateWithAlignment(source);
+      assert.equal(text, display.transliterate(source.replace(word, standard)));
+      assert.deepEqual(Array.from(segments, s => source.slice(s.sourceStart, s.sourceEnd)),
+        ["נֹשֵׂא", word, "שָׁלוֹם"]);
+      const selected = speech.sourceForTargetSelection(source, segments,
+        { start: segments[1].targetStart, end: segments[1].targetEnd });
+      assert.deepEqual(ipa(selected), ipa(standard));
+      assert.equal(display.unvocalizedWords(source).length, 0);
+    }
+    assert.deepEqual(speech.prepareAzureHebrew(word, audio), speech.prepareAzureHebrew(standard, audio));
+  }
+  const display = new HebrewTransliterator.Transliterator(HebrewRulesets.mishkanTefilah);
+  assert.equal(display.transliterate("מִי אֵל כָּמֽוֹךָ: נֹשֵׂא עָו\u200dֹן:"), "Mi El kamocha: Nosei avon:");
+  assert.deepEqual(ipa(words[0]), ["ʔa.ˈvon"]);
+  assert.deepEqual(ipa("אוֹר"), ["ˈʔoʁ"]);
+  assert.equal(display.transliterate("👩‍🏫"), "👩‍🏫");
+});
+
 test("IPA preserves consonant identities across Hebrew letters", () => {
   for (const [word, expected] of [
     ["וַיַּקְהֵ֣ל", "va.jak.ˈhel"], // Exodus 35:1: qof + he

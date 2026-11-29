@@ -205,6 +205,13 @@
         mode = null;
         continue;
       }
+      // Some Sefaria editions use vav + ZWJ + holam for consonantal "vo".
+      // Consume the two source characters together so alignment keeps its original offsets.
+      if (buffer.endsWith("ו") && source.startsWith("\u200d\u05b9", index)) {
+        buffer += MARKS.HOLAM_HASER;
+        index += 2;
+        continue;
+      }
       const codePoint = source.codePointAt(index);
       const char = String.fromCodePoint(codePoint);
       const charLength = char.length;
@@ -2112,10 +2119,7 @@
     }
 
     nameReadingsForSpeech(text) {
-      const source = String(text || "");
-      return splitInput(source).map(token =>
-        token.spokenReading || source.slice(token.sourceStart, token.sourceEnd)
-      ).join("");
+      return splitInput(text).map(token => token.spokenReading || token.value).join("");
     }
 
     pronunciationHebrew(text, options = {}) {
