@@ -25,6 +25,25 @@ test("MAM ketiv and qere stay visible but only the qere enters speech, including
   assert.deepEqual(say("(בָּרוּךְ) [אַתָּה]"), say("בָּרוּךְ אַתָּה"));
 });
 
+test("a qere before its ketiv keeps the preceding maqaf through Hebrew and Latin selections", () => {
+  const { HebrewTransliterator, HebrewRulesets } = require("../scripts/genesis-audit").loadTransliterator();
+  const display = new HebrewTransliterator.Transliterator(HebrewRulesets.levShalem);
+  const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
+  const source = "אֲשֶׁר־[ל֥וֹ] (לא)";
+  const { segments } = display.transliterateWithAlignment(source);
+  const actual = speech.prepareAzureHebrew(source, voice);
+  assert.deepEqual(actual.lexicon.map(e => e.phoneme), ["ʔa.ʃeʁ.ˈlo"]);
+  for (const [first, last, expected] of [[0, 1, actual], [1, 1, speech.prepareAzureHebrew("ל֥וֹ", voice)],
+    [2, 2, { text: "", lexicon: [] }]]) {
+    const hebrew = speech.selectedOrAll(source, { start: segments[first].sourceStart, end: segments[last].sourceEnd }, segments);
+    const latin = speech.sourceForTargetSelection(source, segments, { start: segments[first].targetStart, end: segments[last].targetEnd });
+    assert.deepEqual(speech.prepareAzureHebrew(hebrew, voice), expected);
+    assert.deepEqual(speech.prepareAzureHebrew(latin, voice), expected);
+  }
+  assert.deepEqual(speech.prepareAzureHebrew("אֶת־[דְּבָר֣וֹ ׀] (דבריו)", voice),
+    speech.prepareAzureHebrew("אֶת־דְּבָר֣וֹ ׀", voice));
+});
+
 test("selecting a complete verse-final word keeps its silluq in speech", () => {
   const engine = require("../scripts/genesis-audit").loadTransliterator();
   const t = new engine.HebrewTransliterator.Transliterator(speech.speechRuleset(engine.HebrewRulesets.speechEnglish, "e"));

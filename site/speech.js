@@ -238,13 +238,19 @@
       .trim();
   }
 
+  const ketiv = /\([א-ת][א-ת־ \t]*\)/u.source;
+  const qere = /\[([א-ת\p{M}־׀׃ \t]+)\]/u.source;
+  const readingPair = new RegExp(ketiv + "[ \\t]*" + qere + "|" + qere + "[ \\t]*" + ketiv, "gu");
+
   function spokenQereText(text, keepOffsets = false) {
-    // MAM displays the unpointed ketiv in parentheses immediately before
-    // the vocalized qere in brackets. Preserve offsets for partial selections.
-    return String(text || "").replace(/\([א-ת][א-ת־ \t]*\)[ \t]*\[([א-ת\p{M}־ \t׃]+)\]/gu, (pair, reading) => {
+    // MAM prints the bracketed reading on either side of the ketiv.
+    // Leave adjacent maqaf in place and retain source offsets for selections.
+    return String(text || "").replace(readingPair, (pair, after, before) => {
+      const reading = after ?? before;
       if (!/[\u05b0-\u05bb\u05c7]|ו\p{M}*\u05bc/u.test(reading)) return pair;
       if (!keepOffsets) return reading;
-      return "\0".repeat(pair.indexOf("[") + 1) + reading + "\0";
+      const start = pair.indexOf("[") + 1;
+      return "\0".repeat(start) + reading + "\0".repeat(pair.length - start - reading.length);
     });
   }
 
@@ -377,12 +383,21 @@
     }
 
     const syllables = [];
+    let pendingConsonants = [];
     for (const part of explicit) {
+      if (!part.some(unit => unit.type === "vowel")) {
+        pendingConsonants.push(...part);
+        continue;
+      }
+      if (pendingConsonants.length) {
+        part.unshift(...pendingConsonants);
+        pendingConsonants = [];
+      }
       const nuclei = part
         .map((unit, index) => unit.type === "vowel" ? index : -1)
         .filter((index) => index >= 0);
-      if (nuclei.length <= 1) {
-        if (part.length) syllables.push(part);
+      if (nuclei.length === 1) {
+        syllables.push(part);
         continue;
       }
       let start = 0;
@@ -396,7 +411,9 @@
       }
       syllables.push(part.slice(start));
     }
-    return syllables.filter((syllable) => syllable.some((unit) => unit.type === "vowel"));
+    // A final consonant closes the last syllable even after a printed separator.
+    if (syllables.length) syllables.at(-1).push(...pendingConsonants);
+    return syllables;
   }
 
   function ipaFromTransliteration(value, options = {}) {

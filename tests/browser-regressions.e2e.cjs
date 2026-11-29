@@ -349,6 +349,12 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await page.click("#speechDownloadButton");
     await qereDownload;
     assert.deepEqual(audioRequests.at(-1).lexicon.map(entry => entry.phoneme), ["ˈlo", "ke.tov.le.ˈxa"]);
+    await editor.fill("אֲשֶׁר־[ל֥וֹ] (לא) חַטָּאת֙ לִשְׁמָרְךָ֖ עֵ֭ינֵינוּ");
+    const correctedDownload = page.waitForEvent("download");
+    await page.click("#speechDownloadButton");
+    await correctedDownload;
+    assert.deepEqual(audioRequests.at(-1).lexicon.map(entry => entry.phoneme),
+      ["ʔa.ʃeʁ.ˈlo", "xa.ˈtat", "liʃ.moʁ.ˈxa", "ʔej.ˈnej.nu"]);
     await editor.fill("יְהֹוָ֣ה ׀ יְהֹוָ֔ה");
     assert.equal((await output.textContent()).replace(/\s+/gu, " "), "Adonai Adonai");
     assert.deepEqual(errors, []);

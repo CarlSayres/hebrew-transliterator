@@ -9,6 +9,34 @@ const styles = runtime.HebrewRulesets.all.map(style => new Transliterator(style)
 const speechEngine = new Transliterator(speech.speechRuleset(runtime.HebrewRulesets.speechEnglish, "e"));
 const ipa = word => speech.prepareAzureHebrew(word, speechEngine).lexicon[0].phoneme;
 
+test("ordinary and explicit kamatz katan agree in attested words and their suffixes", () => {
+  for (const [ordinary, marked, expected] of [
+    ["לִשְׁמָרְךָ֖", "לִשְׁמׇרְךָ֖", "liʃ.moʁ.ˈxa"],
+    ["פָּקְדִ֔י", "פׇּקְדִ֔י", "pok.ˈdi"],
+    ["אֶֽעֱזָבְךָ֔", "אֶֽעֱזׇבְךָ֔", "ʔe.ʔe.zov.ˈxa"]
+  ]) {
+    for (const style of styles) assert.equal(style.transliterate(ordinary), style.transliterate(marked));
+    assert.equal(ipa(ordinary), expected);
+    assert.equal(ipa(marked), expected);
+  }
+});
+
+test("mixed kamatz readings use the written accent or the surrounding words", () => {
+  const lev = new Transliterator(runtime.HebrewRulesets.levShalem);
+  for (const [word, expected] of [
+    ["קָרְבָ֣ה", "Korvah"], ["קָֽרְבָ֣ה", "Kar'vah"],
+    ["הָרְגֵ֤נִי", "Horgeini"], ["הָרְגֵֽנִי", "Har'geini"],
+    ["אַחֲרֵי אָכְלָ֥ה", "Aḥarei okhlah"], ["אָכְלָ֥ה", "Akhlah"],
+    ["וַיָּ֨מָד֙ אֶת", "Vayamod et"], ["וַיָּ֙מָד֙ אֵ֣ל", "Vayamad El"],
+    ["כְּתָב", "K'tav"], ["כְּתָֽב־הַדָּת", "K'tav ha-dat"]
+  ]) assert.equal(lev.transliterate(word), expected, word);
+  const phrase = "אַחֲרֵי אָכְלָ֥ה";
+  const { segments } = lev.transliterateWithAlignment(phrase);
+  const last = segments.at(-1);
+  const selected = speech.sourceForTargetSelection(phrase, segments, { start: last.targetStart, end: last.targetEnd });
+  assert.equal(ipa(selected), "ʔox.ˈla");
+});
+
 test("double-pointed biblical Jerusalem supplies the same syllables and accents as the explicit yod", () => {
   for (const [source, plene] of [
     ["יְרוּשָׁלָֽ\u034fִם", "יְרוּשָׁלָֽיִם"],     // Psalm 122:2

@@ -147,6 +147,37 @@
     return stripMarks(prefix) + "יהוה";
   }
 
+  // These homographs have conflicting readings even with the same accents.
+  // Change the analysis token only when its immediate context identifies it.
+  const contextualKatan = new Map([
+    ["אָכְלָה", { index: 0, previous: "אַחֲרֵי" }], // 1 Samuel 1:9
+    ["וַיָּמָד", { index: 2, next: "אֶת" }], // Ezekiel 40:28, contrast 40:48
+    ["כְּתָב", { index: 1, trailingMaqaf: true }] // Ezekiel 24:2, [כְּתָב־]לְךָ
+  ].map(([word, rule]) => [normalize(word), rule]));
+
+  function resolveContextualKamatz(tokens) {
+    for (const [i, token] of tokens.entries()) {
+      if (token.type !== "hebrew" || !token.value.includes(MARKS.QAMATS)) continue;
+      const rule = contextualKatan.get(stripTropeAndMeteg(token.value));
+      if (!rule) continue;
+      if (rule.trailingMaqaf) {
+        // The normal maqaf-group analysis handles directly connected words.
+        if (tokens[i + 1]?.type !== "maqaf" || tokens[i + 2]?.type === "hebrew") continue;
+      } else {
+        const step = rule.previous ? -1 : 1;
+        const gap = tokens[i + step];
+        const neighbor = tokens[i + 2 * step];
+        if (!(gap?.type === "maqaf" || (gap?.type === "other" && /^[ \t]+$/u.test(gap.value))) ||
+            neighbor?.type !== "hebrew" ||
+            stripTropeAndMeteg(neighbor.value) !== normalize(rule.previous || rule.next)) continue;
+      }
+      const letters = token.value.match(/[א-ת]\p{M}*/gu);
+      if (/[\u0591-\u05ae\u05bd]/u.test(letters[rule.index])) continue;
+      letters[rule.index] = letters[rule.index].replace(MARKS.QAMATS, MARKS.QAMATS_QATAN);
+      token.value = token.spokenReading = letters.join("");
+    }
+  }
+
   function splitInput(text) {
     const source = String(text || "");
     const tokens = [];
@@ -201,6 +232,7 @@
 
     flush(source.length);
     resolveDivineNames(tokens);
+    resolveContextualKamatz(tokens);
     return tokens;
   }
 
@@ -359,6 +391,20 @@
           (indexes[0] === 0 || clusters[indexes[0] - 1].wordFinal)) {
         // A lone prepositive dehi marks the word, without locating its stressed vowel.
         helpers.set(mark, new Set());
+      }
+    }
+    // WLC can encode an interior pashta stress helper as kadma (U+05A8).
+    // MAM repeats U+0599 at the same location. A kadma in an earlier
+    // maqaf component belongs to that component.
+    const pashta = "\u0599";
+    const kadma = "\u05a8";
+    if (clusters.length && hasMark(clusters.at(-1), pashta) && !helpers.has(pashta)) {
+      const index = clusters.findIndex(c => hasMark(c, kadma));
+      if (index >= 0 && index < clusters.length - 1 &&
+          !clusters.slice(index, -1).some(c => c.wordFinal) &&
+          !clusters.slice(index + 1).some(c => hasMark(c, kadma))) {
+        helpers.set(pashta, new Set());
+        helpers.set(kadma, new Set([index]));
       }
     }
     return helpers;
@@ -656,7 +702,8 @@
       const spelling = clusterLookupKey(clusters, lastWordStart);
       if (penultimateSyllable >= 0 && (ruleset?.exceptions?.penultimateStress?.[spelling] ||
           (ruleset?.exceptions?.prayerPenultimateStress?.[spelling] &&
-            !clusters.slice(lastWordStart).some(cluster => hasStressMarker(cluster))) ||
+            !clusters.some((cluster, index) => index >= lastWordStart &&
+              hasEffectiveStressMarker(cluster, index, positionalHelpers))) ||
           /יְ?רוּשָׁל[ַָ]יִם$/u.test(spelling))) {
         primarySyllable = penultimateSyllable;
       }
@@ -974,10 +1021,9 @@
         return;
       }
 
-      // Lev Shalem's explicit qamatz-qatan evidence closes this syllable.
-      // It is applied only after the intrinsic rules: a sh'va with dagesh,
-      // the second of consecutive sh'vas, or identical letters stays vocal.
-      if (previous?.forceKamatzKatan) {
+      // A printed or lexically established katan closes this syllable.
+      // Intrinsic vocal sh'va rules above still take precedence.
+      if (previous && (previous.forceKamatzKatan || hasMark(previous, MARKS.QAMATS_QATAN))) {
         cluster.sheva = "silent";
         return;
       }
@@ -1139,7 +1185,8 @@
 
   function applyForcedKamatzKatan(clusters, word, ruleset) {
     const cleaned = stripTropeAndMeteg(word);
-    const indices = ruleset.exceptions.forcedKamatzKatan?.[cleaned];
+    const lookup = ruleset.exceptions.forcedKamatzKatan;
+    const indices = lookup?.[cleaned] || lookup?.[normalize(word).replace(/\u05bf/gu, "")];
     if (!Array.isArray(indices)) {
       return;
     }
@@ -1726,7 +1773,8 @@
         !hasMark(previous, MARKS.SHEVA) &&
         beforeAlef &&
         beforeAlef.vowelName === "kamatzGadol" &&
-        OUTPUT_VOWEL_RE.test(output)
+        OUTPUT_VOWEL_RE.test(output) &&
+        clusters.slice(index).some(c => isSyllableNucleus(c) || c.sheva === "vocal")
     );
   }
 

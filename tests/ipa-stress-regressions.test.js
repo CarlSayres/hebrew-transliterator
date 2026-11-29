@@ -36,9 +36,35 @@ test("lone dehi leaves lexical stress and congregational shva intact", () => {
   for (const [word, expected] of [
     ["אֲ֭נִי", "ʔa.ˈni"], ["הַ֭מֶּלֶךְ", "ha.ˈme.lex"], ["מִ֭צְרַיִם", "mit͡s.ˈʁa.jim"],
     ["יְ֭רוּשָׁלָ͏ִם", "je.ʁu.ʃa.ˈla.jim"], ["וּ֭שְׁמַע", "uʃ.ˈma"],
-    ["פִּֽ֭ינְחָס", "pi.ne.ˈxas"], ["מִ֭צְוֹתֶיךָ", "mit͡s.vo.ˈte.xa"]
+    ["פִּֽ֭ינְחָס", "pi.ne.ˈxas"], ["מִ֭צְוֹתֶיךָ", "mit͡s.vo.ˈte.xa"],
+    ["עֵ֭ינֵינוּ", "ʔej.ˈnej.nu"], ["יְ֭רַנֵּנוּ", "je.ʁa.ˈne.nu"]
   ]) assert.deepEqual(ipa(word), [expected], word);
   assert.deepEqual(ipa("הַ֭מֶּלֶ֭ךְ"), ["ha.me.ˈlex"]); // A second dehi is a stress helper.
+  assert.deepEqual(ipa("עֵ֭ינֵינוּ֣"), ["ʔej.nej.ˈnu"]);
+  const display = new HebrewTransliterator.Transliterator(HebrewRulesets.levShalem);
+  assert.equal(display.transliterateWithStressMarks("עֵ֭ינֵינוּ"), display.transliterateWithStressMarks("עֵינֵינוּ"));
+});
+
+test("a final consonant after quiescent alef closes the preceding syllable", () => {
+  const display = new HebrewTransliterator.Transliterator(HebrewRulesets.levShalem);
+  for (const [word, latin, expected] of [
+    ["חַטָּאת֙", "Ḥatat", "xa.ˈtat"], ["צַוָּ֖אר", "Tzavar", "t͡sa.ˈvaʁ"],
+    ["דָּ֖אג", "Dag", "ˈdag"], ["רָֽאשׁ", "Rash", "ˈʁaʃ"]
+  ]) {
+    assert.equal(display.transliterate(word), latin);
+    assert.deepEqual(ipa(word), [expected]);
+  }
+  assert.deepEqual(ipa("עַד־צַוָּ֖אר"), ["ʔad.t͡sa.ˈvaʁ"]);
+  assert.equal(display.transliterate("לִקְרָאתוֹ"), "Likra·to");
+  assert.equal(speech.ipaFromTransliteration("ḥatá·t"), "xa.ˈtat");
+  assert.equal(speech.ipaFromTransliteration("t"), "");
+});
+
+test("the WLC kadma-shaped pashta helper and the MAM repeated pashta locate the same stress", () => {
+  assert.deepEqual(ipa("וּפָקְדֵ֨נִי֙"), ["u.fok.ˈde.ni"]);
+  assert.deepEqual(ipa("וּפָקְדֵ֨נִי֙"), ipa("וּפׇקְדֵ֙נִי֙")); // Jeremiah 15:15
+  assert.deepEqual(ipa("וַיָּ֨מָד֙ אֶת"), ["va.ˈja.mod", "ˈʔet"]);
+  assert.deepEqual(ipa("לְךָ֨־שָׁלוֹם֙"), ["le.xa.ʃa.ˈlom"]);
 });
 
 test("verse-final silluq outranks earlier meteg, including in maqaf groups", () => {
