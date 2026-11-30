@@ -238,8 +238,9 @@
       .trim();
   }
 
-  const ketiv = /\([א-ת][א-ת־ \t]*\)/u.source;
-  const qere = /\[([א-ת\p{M}־׀׃ \t]+)\]/u.source;
+  // Match the original spelling, including editorial controls, to retain selection offsets.
+  const ketiv = /\([א-ת][א-ת־ \t\u00ad\u200d-\u200f]*\)/u.source;
+  const qere = /\[([א-ת\p{M}־׀׃ \t\u00ad\u200d-\u200f]+)\]/u.source;
   const readingPair = new RegExp(ketiv + "[ \\t]*" + qere + "|" + qere + "[ \\t]*" + ketiv, "gu");
 
   function spokenQereText(text, keepOffsets = false) {

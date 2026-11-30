@@ -178,8 +178,40 @@
     }
   }
 
+  // Make spelling repairs before tokenization and divine-name matching. The boundary
+  // map lets either text column continue to select the original Hebrew characters.
+  const readingRepairs = new RegExp([
+    /(?<=ו)\u200d\u05b9/.source, // Tashlich's consonantal vav + holam
+    /(?<=[\p{Script=Hebrew}\u034f])[\u200d-\u200f\u00ad]+(?=[\p{Script=Hebrew}\u034f])/.source,
+    /(?<=ב(?:ֵּ|ֵּ)רְ) (?=֒כוֹ(?![א-ת\p{M}]))/.source, // Menucha Vesimcha
+    /(?<=לֹהֵינו) \u05bc(?=לָדַעַת(?![א-ת\p{M}])|$)/.source // Havinenu, including a selected first word
+  ].join("|"), "gu");
+
+  function analysisInput(original) {
+    let offsets;
+    let copied = 0;
+    const text = original.replace(readingRepairs, (match, start) => {
+      offsets ??= [0];
+      while (copied < start) offsets.push(++copied);
+      copied = start + match.length;
+      if (match === "\u200d\u05b9") {
+        offsets.push(copied);
+        return MARKS.HOLAM_HASER;
+      }
+      if (match === " \u05bc") {
+        // The preceding word owns the detached dot. Keep a real boundary before the lamed.
+        offsets.push(copied, copied);
+        return "\u05bc ";
+      }
+      offsets[offsets.length - 1] = copied;
+      return "";
+    });
+    if (offsets) while (copied < original.length) offsets.push(++copied);
+    return { text, offsets };
+  }
+
   function splitInput(text) {
-    const source = String(text || "");
+    const { text: source, offsets } = analysisInput(String(text || ""));
     const tokens = [];
     let buffer = "";
     let mode = null;
@@ -203,13 +235,6 @@
         name = names.next().value;
         index = end;
         mode = null;
-        continue;
-      }
-      // Some Sefaria editions use vav + ZWJ + holam for consonantal "vo".
-      // Consume the two source characters together so alignment keeps its original offsets.
-      if (buffer.endsWith("ו") && source.startsWith("\u200d\u05b9", index)) {
-        buffer += MARKS.HOLAM_HASER;
-        index += 2;
         continue;
       }
       const codePoint = source.codePointAt(index);
@@ -238,6 +263,12 @@
     }
 
     flush(source.length);
+    if (offsets) {
+      for (const token of tokens) {
+        token.sourceStart = offsets[token.sourceStart];
+        token.sourceEnd = offsets[token.sourceEnd];
+      }
+    }
     resolveDivineNames(tokens);
     resolveContextualKamatz(tokens);
     return tokens;

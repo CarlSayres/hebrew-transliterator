@@ -32,6 +32,71 @@ test("Tashlich's vav + zero-width joiner + holam stays one word in display, sele
   assert.equal(display.transliterate("👩‍🏫"), "👩‍🏫");
 });
 
+test("editorial controls preserve the entire Hebrew word, stress and selection in every style", () => {
+  const words = [
+    "יְרוּשָׁלַ֑\u200dִם", "יְֽרוּשָׁלָ֗\u200dִם", "בִּירוּשָׁלָֽ\u200dִם",
+    "וּבִירֽוּשָׁלַ֖\u200dִם", "וִירֽוּשָׁלָ֑\u200dִם", "וְלִירוּשָׁלַ֖\u200dִם",
+    "כִּירוּשָׁלָ֑\u200dִם", "מִירוּשָׁלָֽ\u200dִם", "בׇּ\u200d֣מֳתֵי", "אֱ\u200dלֹהִים",
+    "אָֽ\u200eתָּה", "אֱלֽ\u200eוֹהַּ", "אֱלהֵֽ\u200eינוּ", "בָּֽ\u200eנוּ",
+    "בְּרַחֲמֶֽ\u200eיךָ", "הושִׁיעֵֽ\u200eנוּ", "וַעֲנֵֽ\u200eנוּ", "לְמַֽ\u200eעַן",
+    "מֶֽ\u200eלֶךְ", "מַלְכֵּ\u200eֽנוּ", "עֵינֵֽ\u200eינוּ", "שְׁמֶֽ\u200eךָ",
+    "תוֹחַלְתֵּֽ\u200eנוּ", "יְדַכְּא\u200fוּ"
+  ];
+  for (const word of words) {
+    const joined = word.replace(/[\u200d-\u200f]/gu, "");
+    for (const style of HebrewRulesets.all) {
+      const display = new HebrewTransliterator.Transliterator(style);
+      const prefix = "📖 שָׁלוֹם ";
+      const passage = prefix + word + " שָׁלוֹם";
+      const aligned = display.transliterateWithAlignment(passage, "stressMarks");
+      assert.equal(aligned.text, display.transliterateWithStressMarks(passage.replace(word, joined)));
+      assert.equal(display.transliterate(word), display.transliterate(joined));
+      assert.equal(aligned.segments.length, 3);
+      const segment = aligned.segments[1];
+      assert.equal(segment.sourceStart, prefix.length);
+      assert.equal(segment.sourceEnd, prefix.length + word.length);
+      assert.equal(display.unvocalizedWords(word).length, 0);
+      const selected = speech.sourceForTargetSelection(passage, aligned.segments,
+        { start: segment.targetStart, end: segment.targetStart + 1 });
+      assert.deepEqual(ipa(selected), ipa(joined));
+    }
+    assert.deepEqual(speech.prepareAzureHebrew(word, audio), speech.prepareAzureHebrew(joined, audio));
+  }
+  assert.deepEqual(ipa(words[0]), ["je.ʁu.ʃa.ˈla.jim"]);
+});
+
+test("editorial controls respect maqaf, name, qere and real word boundaries", () => {
+  const display = new HebrewTransliterator.Transliterator(HebrewRulesets.mishkanTefilah);
+  const group = "עַל\u00ad־דִּגְלוֹ׃";
+  assert.equal(display.transliterate(group), display.transliterate("עַל־דִּגְלוֹ׃"));
+  assert.deepEqual(ipa(group), ["ʔal.dig.ˈlo"]);
+  assert.deepEqual(ipa("(ירושלם) [יְרוּשָׁלַ֑\u200dִם]"), ["je.ʁu.ʃa.ˈla.jim"]);
+  assert.deepEqual(ipa("כַּ\u200eיי"), ipa("כַּיי"));
+  assert.equal(display.transliterate("יְהֹוָה\u2009מֶֽלֶךְ"), "Adonai\u2009melech");
+  assert.equal(display.transliterateWithAlignment("לְכוּ\u202fנְרַנְּנָה").segments.length, 2);
+  assert.equal(display.transliterate("left\u00adhand 👩‍🏫"), "left\u00adhand 👩‍🏫");
+});
+
+test("the two attested space repairs preserve the original Hebrew selection boundaries", () => {
+  const first = "לֹהֵינו ּ", second = "לָדַעַת", single = "בֵּרְ ֒כוֹ";
+  const source = single + " " + first + second;
+  const corrected = ["בֵּרְ֒כוֹ", "לֹהֵינוּ", second];
+  for (const style of HebrewRulesets.all) {
+    const display = new HebrewTransliterator.Transliterator(style);
+    const result = display.transliterateWithAlignment(source, "stressMarks");
+    assert.equal(result.text, display.transliterateWithStressMarks(corrected.join(" ")));
+    assert.deepEqual(Array.from(result.segments, s => source.slice(s.sourceStart, s.sourceEnd)), [single, first, second]);
+    result.segments.forEach((s, i) => {
+      const selected = speech.sourceForTargetSelection(source, result.segments,
+        { start: s.targetStart, end: s.targetEnd });
+      assert.deepEqual(ipa(selected), ipa(corrected[i]));
+    });
+    // The same cantillation sign before a different word does not join them.
+    assert.equal(display.transliterateWithAlignment("לֵב ֒כוֹ").segments.length, 2);
+  }
+  assert.deepEqual(speech.prepareAzureHebrew(source, audio), speech.prepareAzureHebrew(corrected.join(" "), audio));
+});
+
 test("IPA preserves consonant identities across Hebrew letters", () => {
   for (const [word, expected] of [
     ["וַיַּקְהֵ֣ל", "va.jak.ˈhel"], // Exodus 35:1: qof + he
