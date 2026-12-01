@@ -7,6 +7,29 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("guttural segolate nouns retain first-syllable stress with prayer-book prefixes", () => {
+  for (const [source, witness, expected] of [
+    ["וְכָל טַעַם", "וְכָל טַ֣עַם", "ˈta.ʔam"], // Yedid Nefesh; Psalm 119:66
+    ["נַעַר", "נַ֗עַר", "ˈna.ʔaʁ"], ["נַחַל", "נַ֣חַל", "ˈna.xal"],
+    ["פַּחַד", "פַּ֣חַד", "ˈpa.xad"], ["מִפַּחַד", "מִפַּ֣חַד", "mi.ˈpa.xad"],
+    ["צַעַ״ר", "צַ֣עַר", "ˈt͡sa.ʔaʁ"], ["בְּנַחַת", "בְּנַ֣חַת", "be.ˈna.xat"],
+    ["כִּבְנַחַל", "כִּבְנַ֣חַל", "kiv.ˈna.xal"]
+  ]) {
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(source), engine.transliterateWithStressMarks(witness));
+      assert.equal(engine.transliterate(source), engine.transliterate(witness));
+    }
+    assert.deepEqual(ipa(source), ipa(witness));
+    assert.equal(ipa(source).at(-1), expected);
+  }
+  assert.deepEqual(ipa("אַחַת"), ["ʔa.ˈxat"]);
+  assert.deepEqual(ipa("אַחַר"), ["ʔa.ˈxaʁ"]);
+  assert.deepEqual(ipa("מוּדַעַת"), ["mu.da.ˈʔat"]);
+  assert.deepEqual(ipa("טַעַ֣ם"), ["ta.ˈʔam"]);
+  assert.deepEqual(ipa("טָעַם"), ["ta.ˈʔam"]); // The verb has qamatz.
+});
+
 test("pointed acronyms and words with marked initials keep their printed reading", () => {
   const examples = [
     ["וַחֲזָ״ל", "וַחֲזָל", "va.xa.ˈzal"], // Koren Prozbul

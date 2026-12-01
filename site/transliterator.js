@@ -83,6 +83,17 @@
     }
     return false;
   }
+
+  // In these segolate nouns the second patach breaks up a consonant cluster.
+  // The same two vowels in אַחַת and אַחַר do not determine noun stress.
+  const gutturalNounStems = new Set((
+    "דַעַת בַעַל פַחַד נַחַת שַׁעַר רַעַשׁ צַעַר נַעַר שַׁחַר כַעַס פַעַם טַעַם " +
+    "זַעַם לַהַב נַחַל יַעַר לַחַץ רַחַם רַעַם לַהַט זַעַף סַעַר לַעַג שַׁחַל"
+  ).split(" ").map(normalize));
+  function hasGutturalNounStress(spelling) {
+    const match = /^(?:ו[ְַָּ])?(?:שֶּ?ׁ)?(?:[בכל][ְִַָ]ּ?|כִּבְ|ה[ַָ]|מ[ִֵ])?([א-ת]ַּ?[ׁׂ]?[חהע]ַ[א-ת][ׁׂ]?)$/u.exec(spelling);
+    return !!match && gutturalNounStems.has(match[1].replace(MARKS.DAGESH, ""));
+  }
   const BEGAD_KEFAT = new Set(["ב", "ג", "ד", "כ", "ך", "פ", "ף", "ת"]);
 
   function normalize(text) {
@@ -329,7 +340,7 @@
     // The geresh highlights initials in the Rosh Hashanah Musaf acrostic.
     "בִּזְרוֹעוֹ יְקַבֵּץ טְלָאִים חַיִל בָּלַע וַיְקִאֶנּוּ רַחוּם חַנּוּן שׁוֹמֵר תּוֹמֵךְ מַצִּיל יָשָׁר פּוֹדֶה " +
     "רַבִּי יוֹסֵי הַגָּלִילִי דָּוִד בֶּן יִשַׁי אֱלִיעֶזֶר עֲקִיבָא וְאַךְ " +
-    "שַׁבָּת דָּוָה הוֹד הָאֲרִי לַג וְרַשְׁבִּי הָרַשְׁבִּי אָסוּר וְהַצַּדִּיק"
+    "שַׁבָּת דָּוָה הוֹד הָאֲרִי לַג וְרַשְׁבִּי הָרַשְׁבִּי אָסוּר וְהַצַּדִּיק צַעַר"
   ).split(" ").map(normalize));
 
   const elohim = "אֱלֹהִים";
@@ -1082,7 +1093,8 @@
           ((ruleset?.exceptions?.prayerPenultimateStress?.[spelling] ||
             // Stress the vowel of -ekha, -einu or -enu, including the spelling
             // without mater yod (מַלְכֵּנוּ, Isaiah 33:22). Explicit stress wins.
-            /(?:ֶ[ּׁׂ]*יךָ|ֵ[ּׁׂ]*י?נוּ)$/u.test(spelling) || hasPenultimateAyim(spelling)) &&
+            /(?:ֶ[ּׁׂ]*יךָ|ֵ[ּׁׂ]*י?נוּ)$/u.test(spelling) || hasPenultimateAyim(spelling) ||
+            hasGutturalNounStress(spelling)) &&
             !clusters.some((cluster, index) => index >= lastWordStart &&
               hasEffectiveStressMarker(cluster, index, positionalHelpers))))) {
         primarySyllable = penultimateSyllable;
