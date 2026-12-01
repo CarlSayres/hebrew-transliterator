@@ -97,7 +97,7 @@
   const maasehHeads = new Set(["ידיך", "רוקח", "ידי", "ידיו"]);
   // These prayer spellings omit the holam on a consonant. Each listed word
   // has a fully pointed parallel; preserve every other point in the input.
-  const missingHolamReadings = new Map();
+  const attestedPrayerReadings = new Map();
   for (const word of `
     וְתִירֹשְׁךָ יַעֲקֹב לְיַעֲקֹב בְּיַעֲקֹב אַהֲרֹן פַּרְעֹה בְּפַרְעֹה הָאֱמֹרִי הַמֹּרִיָּה
     וַיֹּאמֶר וַתֹּאמֶר מְאֹד אָנֹכִי קְטֹרֶת אֹיְבֶיךָ אֹיְבַי וְאֹיְבַי כֹּחַ גְּבוּרֹתָיו
@@ -107,7 +107,7 @@
     בְּזֹאת מֵרָחֹק לְאֹהֲבֵי מְבֹרָךְ
   `.trim().split(/\s+/u)) {
     const reading = normalize(word);
-    missingHolamReadings.set(reading.replaceAll(MARKS.HOLAM, ""), { reading });
+    attestedPrayerReadings.set(reading.replaceAll(MARKS.HOLAM, ""), { reading });
   }
 
   // Less distinctive spellings require an attested neighbor. For example,
@@ -129,15 +129,56 @@
     ["אֲחֹתִי", "לגני", "כלה"]
   ]) {
     const reading = normalize(word);
-    missingHolamReadings.set(reading.replaceAll(MARKS.HOLAM, ""), {
-      reading, before: before.split(" ").filter(Boolean), after: after.split(" ").filter(Boolean)
-    });
+    addPrayerReading(reading.replaceAll(MARKS.HOLAM, ""), reading, before, after);
+  }
+
+  // These prayer spellings omit a sin dot, often together with its vowel.
+  // Require the recognizable phrase for ambiguous forms (e.g. princes in
+  // Psalm 148, animals of the field in Psalm 104, and the Priestly Blessing).
+  for (const [spelling, reading, before, after] of [
+    ["עָשר", "עָשָׂר", "ואחד ששה שנים בשלשה בארבעה ובחמשה שלשה ארבעה עשתי"],
+    ["כְּבָשים", "כְּבָשִׂים", "", "בני"], ["כְבָשים", "כְבָשִׂים", "", "בני"],
+    ["עֶשרנִים", "עֶשְׂרֹנִים"], ["יַעֲשה", "יַעֲשֶׂה"], ["מַעֲשיךָ", "מַעֲשֶׂיךָ"],
+    ["עָשיתָ", "עָשִׂיתָ", "אשר אתה ולך ישראל בחכמה"],
+    ["עָשה", "עָשָׂה", "אשר שמים למטר לא ימים יהוה", "בשמים ירח"],
+    ["יִשמַח", "יִשְׂמַח", "קדשו בו לעולם חסידים", "לב לבנו משה יהוה ישראל"],
+    ["לַכֶּבֶש", "לַכֶּבֶשׂ", "ההין בשמן ועשרון"], ["הַכֶּבֶש", "הַכֶּבֶשׂ", "", "אחד השני"],
+    ["וְיָשם", "וְיָשֵׂם", "אליך", "לך"], ["תַּעֲשה", "תַּעֲשֶׂה", "מה אחד השני וכנסכו"],
+    ["תַעֲשוּ", "תַעֲשׂוּ", "לא"], ["יְשבֵּרוּ", "יְשַׂבֵּרוּ", "אליך"],
+    ["וּמַשבִּיעַ", "וּמַשְׂבִּיעַ", "ידך", "לכל"], ["וּמַעֲשה", "וּמַעֲשֵׂה", "", "ידיו ידינו"],
+    ["בְּשיבָה", "בְּשֵׂיבָה", "ינובון ראשך"], ["עָשור", "עָשׂוֹר", "בנבל עלי"],
+    ["אַשבִּיעֵהוּ", "אַשְׂבִּיעֵהוּ"], ["וְהִנָּשאוּ", "וְהִנָּשְׂאוּ"], ["עָשיתִי", "עָשִׂיתִי"],
+    ["אֶשּא", "אֶשָּׂא", "ואני", "ואני"], ["וַיִּשּא", "וַיִּשָּׂא", "", "אברהם"],
+    ["וַיָּשם", "וַיָּשֶׂם", "העלה בנו"], ["הַשּה", "הַשֶּׂה", "", "לעלה"],
+    ["חָשכְתָּ", "חָשַׂכְתָּ", "ולא"], ["וְנִשמְחָה", "וְנִשְׂמְחָה"], ["וַעֲשיתֶם", "וַעֲשִׂיתֶם"],
+    ["כַּשּלְמָה", "כַּשַּׂלְמָה", "אור"], ["שיחִי", "שִׂיחִי", "נא עליו"],
+    ["וְשמו", "וְשָׂמוֹ", "המזבח", "אצל"], ["הָעֲשיָה", "הָעֲשֻׂיָה", "תמיד", "בהר"],
+    ["שקִּי", "שַׂקִּי", "פתחת"], ["בַּשּרוּ", "בַּשְּׂרוּ", "", "מיום"],
+    ["וְנַשּאֵם", "וְנַשְּׂאֵם", "ורעם"], ["יָשיש", "יָשִׂישׂ", "מחפתו", "כגבור"],
+    ["וּשפָתֶיךָ", "וּשְׂפָתֶיךָ"], ["אֲשגְּבֵהוּ", "אֲשַׂגְּבֵהוּ"],
+    ["עשיהֶם", "עֹשֵׂיהֶם", "יהיו"], ["יִשאוּ", "יִשְׂאוּ", "קולם", "נהרות"],
+    ["שרִים", "שָׂרִים", "לאמים לאמים."], ["בְּעשיו", "בְּעֹשָׂיו", "ישראל"],
+    ["כַּשדִּים", "כַּשְׂדִּים", "מאור"], ["וְשמְתָּ", "וְשַׂמְתָּ", "כשדים", "שמו"],
+    ["אַשּיג", "אַשִּׂיג", "ארדף"], ["בְּשדְךָ", "בְּשָׂדְךָ", "עשב", "לבהמתך"],
+    ["שדָי", "שָׂדָי", "חיתו"], ["יְשבֵּרוּן", "יְשַׂבֵּרוּן", "אליך"]
+  ]) addPrayerReading(spelling, reading, before, after);
+
+  function addPrayerReading(spelling, reading, before = "", after = "") {
+    const entry = { reading: normalize(reading) };
+    if (before || after) {
+      entry.before = before.split(" ").filter(Boolean);
+      entry.after = after.split(" ").filter(Boolean);
+    }
+    attestedPrayerReadings.set(normalize(spelling), entry);
   }
 
   function prayerNeighbor(tokens, i, step) {
     const gap = tokens[i + step], neighbor = tokens[i + 2 * step];
-    if (neighbor?.type !== "hebrew" ||
-        !(gap?.type === "maqaf" || (gap?.type === "other" && /^[\s,]+$/u.test(gap.value)))) return "";
+    if (neighbor?.type !== "hebrew") return "";
+    // Some siddurim use a period for a pause inside a verse. Match that
+    // boundary only when it is present in the recorded phrase (Psalm 148:11).
+    if (step < 0 && gap?.type === "other" && /^\.[ \t]+$/u.test(gap.value)) return stripMarks(neighbor.value) + ".";
+    if (!(gap?.type === "maqaf" || (gap?.type === "other" && /^[\s,]+$/u.test(gap.value)))) return "";
     return stripMarks(neighbor.value);
   }
   // Both prayer spellings have incompatible points on an explicitly dotted
@@ -167,11 +208,11 @@
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew") continue;
       const spelling = stripTropeAndMeteg(token.value);
-      const holam = missingHolamReadings.get(spelling);
-      if (holam && (!holam.before || holam.before.includes(prayerNeighbor(tokens, i, -1)) ||
-          holam.after.includes(prayerNeighbor(tokens, i, 1)))) {
-        token.value = applyPointing(token.value, holam.reading);
-        if (holam.before) token.spokenReading = token.value;
+      const attested = attestedPrayerReadings.get(spelling);
+      if (attested && (!attested.before || attested.before.includes(prayerNeighbor(tokens, i, -1)) ||
+          attested.after.includes(prayerNeighbor(tokens, i, 1)))) {
+        token.value = applyPointing(token.value, attested.reading);
+        if (attested.before) token.spokenReading = token.value;
         continue;
       }
       if (!token.value.includes("ש")) continue;

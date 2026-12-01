@@ -7,6 +7,33 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("prayer parallels distinguish an underpointed sin from other words with the same letters", () => {
+  // Numbers 6:26 and Psalms 145:15–16, 104:11, 148:11 and 149:2.
+  for (const [source, word, pointed, expected] of [
+    ["אֵלֶיךָ וְיָשם לְךָ שָׁלוֹם", "וְיָשם", "וְיָשֵׂם", "ve.ja.ˈsem"],
+    ["אֵלֶיךָ יְשבֵּרוּ וְאַתָּה", "יְשבֵּרוּ", "יְשַׂבֵּרוּ", "je.sa.be.ˈʁu"],
+    ["וּמַשבִּיעַ לְכָל חַי", "וּמַשבִּיעַ", "וּמַשְׂבִּיעַ", "u.mas.ˈbi.a"],
+    ["חַיְתוֹ שדָי", "שדָי", "שָׂדָי", "sa.ˈdaj"],
+    ["לְאֻמִּים. שרִים וְכָל", "שרִים", "שָׂרִים", "sa.ˈʁim"],
+    ["יִשְׂרָאֵל בְּעשיו", "בְּעשיו", "בְּעֹשָׂיו", "be.ʔo.ˈsav"]
+  ]) {
+    const control = source.replace(word, pointed);
+    assert.deepEqual(ipa(source), ipa(control));
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const aligned = engine.transliterateWithAlignment(source, "stressMarks");
+      assert.equal(aligned.text, engine.transliterateWithStressMarks(control));
+      const s = aligned.segments.find(s => source.slice(s.sourceStart, s.sourceEnd) === word);
+      assert.deepEqual(ipa(speech.sourceForTargetSelection(source, aligned.segments,
+        { start: s.targetStart, end: s.targetEnd })), [expected]);
+    }
+  }
+  assert.deepEqual(ipa("שַׁדַּי שָׁרִים"), ["ʃa.ˈdaj", "ʃa.ˈʁim"]);
+  const engine = new HebrewTransliterator.Transliterator(HebrewRulesets.levShalem);
+  assert.equal(engine.nameReadingsForSpeech("אֵל שדָי"), "אֵל שדָי".normalize("NFD"));
+  assert.equal(engine.nameReadingsForSpeech("לְאֻמִּים.\nשרִים"), "לְאֻמִּים.\nשרִים".normalize("NFD"));
+});
+
 test("a missing furtive patach in a prayer edition keeps its vowel and preceding stress", () => {
   for (const [printed, expected] of [
     ["שׁוֹמֵֽע", "ʃo.ˈme.a"], ["יוֹדֵע", "jo.ˈde.a"], // Tachanun and Pirkei Avot
