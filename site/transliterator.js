@@ -89,14 +89,43 @@
     ["לְיִשרָאֵל", "שְׂ"], ["וְיִשרָאֵל", "שְׂ"], ["נַעֲשוּ", "שׂ"], ["שֶׁעָשוּ", "שׂ"],
     ["שֶׁעָשָה", "שָׂ"], ["וַתַּעַש", "שׂ"], ["עָשִֹיתָ", "שִׂ"], ["יָשִים", "שִׂ"],
     ["בְּמַשָּא", "שָּׂ"], ["הַשָדֶה", "שָּׂ"], ["הַשָּעִיר", "שָּׂ"], ["הַנְּשוּאִים", "שׂ"],
+    ["יִשָֹרָאֵל", "שְׂ"], // prayer for redemption, parallel to יִשְׂרָאֵל
     ["חֲשךְ", "שֹׂ"], ["חֲשֹךְ", "שֹׂ"], ["וַיֶּחֱשף", "שֹׂ"], ["וְשנְאֵי", "שֹׂ"]
   ].map(([word, reading]) => [normalize(word), reading]));
 
   const maasehHeads = new Set(["ידיך", "רוקח", "ידי", "ידיו"]);
+  // Both prayer spellings have incompatible points on an explicitly dotted
+  // shin. Their parallel texts establish which marks to move or replace.
+  const conflictingPrayerPoints = new Map([
+    ["נשֵֹׁא", "נֹשֵׂא"], // Exodus 34:7 in Tachanun
+    ["מַשְֹׁטִין", "מַשְׂטִין"] // the adversary in Tefilat HaDerekh
+  ].map(([source, reading]) => [normalize(source), normalize(reading)]));
+
+  function applyPointing(word, reading) {
+    const letters = reading.match(/[א-ת]\p{M}*/gu);
+    let index = 0;
+    return normalize(word.replace(/[א-ת]\p{M}*/gu, cluster =>
+      letters[index++] + cluster.replace(/[^\u0591-\u05af\u05bd\u05bf\u05c4\u05c5]/gu, "")));
+  }
+  // Some prayer editions encode the upper-left sin dot as holam even when
+  // the letter already has its own vowel. A preceding unpointed consonant
+  // might own the holam instead, so require its vocalization to be explicit.
+  const shinWithTwoVowels = /ש(?!\p{M}*[ׁׂ])(?=\p{M}*ֹ)(?=\p{M}*[\u05b0-\u05b8\u05bb\u05c7])\p{M}+/gu;
+  function restoreSinDot(word) {
+    return word.replace(shinWithTwoVowels, (letter, index) => {
+      if (index && !/(?:[\u05b0-\u05bb\u05c7]|ו\p{M}*ּ)\p{M}*$/u.test(word.slice(0, index))) return letter;
+      return normalize(letter.replace(MARKS.HOLAM, MARKS.SIN_DOT));
+    });
+  }
   function resolvePrayerPointing(tokens) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew" || !token.value.includes("ש")) continue;
       const spelling = stripTropeAndMeteg(token.value);
+      const corrected = conflictingPrayerPoints.get(spelling);
+      if (corrected) {
+        token.value = applyPointing(token.value, corrected);
+        continue;
+      }
       let reading = missingSinPointing.get(spelling);
       if (spelling === "מַעֲשה") {
         // In these construct phrases (e.g. Exodus 30:35), the sin takes
@@ -106,10 +135,10 @@
             !maasehHeads.has(stripMarks(head.value))) continue;
         reading = "שֵׂ";
       }
-      if (!reading) continue;
       // NFD orders vowels and dagesh before meteg and cantillation. Replace
       // only the undotted letter's points, preserving all locating accents.
-      token.value = normalize(token.value.replace(/ש(?!\p{M}*[ׁׂ])[\u05b0-\u05bc\u05c7]*/u, reading));
+      if (reading) token.value = normalize(token.value.replace(/ש(?!\p{M}*[ׁׂ])[\u05b0-\u05bc\u05c7]*/u, reading));
+      if (token.value.includes(MARKS.HOLAM)) token.value = restoreSinDot(token.value);
       if (spelling === "מַעֲשה") token.spokenReading = token.value;
     }
   }

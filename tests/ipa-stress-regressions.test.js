@@ -7,6 +7,27 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("a holam encoded in place of a sin dot preserves the letter's actual vowel", () => {
+  for (const [printed, pointed, expected] of [
+    ["תַּֽעֲשֶֹ֖ה", "תַּֽעֲשֶׂ֖ה", "ta.ʔa.ˈse"],
+    ["כְּבָשִֹ֨ים", "כְּבָשִׂ֨ים", "ke.va.ˈsim"],
+    ["מַעֲשֵֹ֣ה", "מַעֲשֵׂ֣ה", "ma.ʔa.ˈse"],
+    ["יִשָֹרָאֵל", "יִשְׂרָאֵל", "jis.ʁa.ˈʔel"],
+    ["נשֵֹֽׁא", "נֹשֵֽׂא", "no.ˈse"], // Exodus 34:7 in Tachanun
+    ["מַשְֹׁטִין", "מַשְׂטִין", "mas.ˈtin"] // Tefilat HaDerekh
+  ]) {
+    assert.deepEqual(ipa(printed), [expected], printed);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithAllStressMarks(printed), engine.transliterateWithAllStressMarks(pointed));
+      assert.equal(engine.transliterateWithAlignment(printed).segments[0].sourceEnd, printed.length);
+    }
+  }
+  assert.deepEqual(ipa("עָשִׁיתָ"), ["ʔa.ʃi.ˈta"]); // explicit shin
+  const engine = new HebrewTransliterator.Transliterator(HebrewRulesets.levShalem);
+  assert.equal(engine.nameReadingsForSpeech("משֶֹה"), "משֶֹה".normalize("NFD")); // preceding mem can own the dot
+});
+
 test("paired poetic geresh marks the word opening while revia locates the stress", () => {
   for (const [word, expected] of [
     ["וּ֝צְדָקָ֗ה", "ut͡s.da.ˈka"], // Psalm 24:5
