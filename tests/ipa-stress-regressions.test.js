@@ -7,6 +7,27 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("prayer-book holam encoded with a left dot preserves consonants and stress", () => {
+  for (const [printed, pointed] of [
+    ["מִי כָּמׂכָה", "מִי כָּמֹכָה"], ["עׂז", "עֹז"], // Mi Chamocha and Selichot
+    ["בְּמִצְוׂתָיו", "בְּמִצְוֺתָיו"], ["בְּמִצְוׂתֶיךָ", "בְּמִצְוֺתֶיךָ"],
+    ["מִצְוׂתַ֔י", "מִצְוֺתַ֔י"], ["מִצְוׂ֤ת", "מִצְוֺ֤ת"], ["מִצְוׂתָ֑י", "מִצְוֺתָ֑י"],
+    ["נָשׁׂם", "נָשֹׁם"], ["לִנְגּֽׂעַ", "לִנְגֹּֽעַ"], ["מׂשֶׁה", "מֹשֶׁה"], ["הַיְאׂר", "הַיְאֹר"]
+  ]) {
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(printed), engine.transliterateWithStressMarks(pointed));
+      assert.equal(engine.unvocalizedWords(printed).length, 0);
+    }
+    assert.deepEqual(ipa(printed), ipa(pointed));
+  }
+  assert.deepEqual(ipa("נָשׁׂם עׂז"), ["na.ˈʃom", "ˈʔoz"]);
+  assert.deepEqual(ipa("וַיֶּחֱשׂף"), ipa("וַיֶּחֱשֹׂף")); // genuine shared sin/holam
+  for (const word of ["מַׂל", "מְׂל", "שׂוּ", "מׂשֶה"]) {
+    assert.equal(audio.nameReadingsForSpeech(word), word.normalize("NFD"));
+  }
+});
+
 test("the audio tzere preference applies to El by itself and in a maqaf group", () => {
   const { Transliterator } = HebrewTransliterator;
   for (const choice of ["e", "ei"]) {

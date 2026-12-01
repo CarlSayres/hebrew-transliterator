@@ -251,11 +251,11 @@
     if (!(gap?.type === "maqaf" || (gap?.type === "other" && /^[\s,]+$/u.test(gap.value)))) return "";
     return stripMarks(neighbor.value);
   }
-  // Both prayer spellings have incompatible points on an explicitly dotted
-  // shin. Their parallel texts establish which marks to move or replace.
+  // These readings have incompatible points on an explicitly dotted shin.
   const conflictingPrayerPoints = new Map([
     ["נשֵֹׁא", "נֹשֵׂא"], // Exodus 34:7 in Tachanun
-    ["מַשְֹׁטִין", "מַשְׂטִין"] // the adversary in Tefilat HaDerekh
+    ["מַשְֹׁטִין", "מַשְׂטִין"], // the adversary in Tefilat HaDerekh
+    ["נָשׁׂם", "נָשֹׁם"] // the mahzor prints shin plus holam in "breathe"
   ].map(([source, reading]) => [normalize(source), normalize(reading)]));
 
   function applyPointing(word, reading) {
@@ -277,6 +277,17 @@
   function resolvePrayerPointing(tokens) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew") continue;
+      // Prayer editions sometimes encode holam as a sin dot on another
+      // consonant (עׂז, כָּמׂכָה). Keep a pointed vowel or sh'va; leave a
+      // dot beside an undotted shin ambiguous.
+      if (token.value.includes(MARKS.SIN_DOT)) {
+        token.value = token.value.replace(/[א-רת](?!\p{M}*[\u05b0-\u05bb\u05c7])\p{M}*ׂ\p{M}*(?=[א-ת])/gu,
+          (cluster, index, word) => {
+            if (/ש(?!\p{M}*[ׁׂ])\p{M}*$/u.test(word.slice(0, index)) ||
+                /^ש(?!\p{M}*[ׁׂ])/u.test(word.slice(index + cluster.length))) return cluster;
+            return normalize(cluster.replace(MARKS.SIN_DOT, MARKS.HOLAM));
+          });
+      }
       // "Opposite" in Esther 5:1 and its prayer-book parallels. The past
       // verb נוֹכַח ("became convinced") takes final stress.
       if (/^(?:לְ)?נ(?:ֹ|וֹ)כַח$/u.test(token.value)) {
