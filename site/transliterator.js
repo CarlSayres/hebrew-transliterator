@@ -85,14 +85,32 @@
   // its sh'va, which distinguishes it from a sin carrying a shared holam.
   const missingSinPointing = new Map([
     ["וְעָשוּ", "שׂ"], ["לַעֲשות", "שׂ"], ["וְלַעֲשות", "שׂ"], ["רֶמֶש", "שׂ"],
-    ["לְיִשרָאֵל", "שְׂ"], ["וְיִשרָאֵל", "שְׂ"]
+    ["לְיִשרָאֵל", "שְׂ"], ["וְיִשרָאֵל", "שְׂ"], ["נַעֲשוּ", "שׂ"], ["שֶׁעָשוּ", "שׂ"],
+    ["שֶׁעָשָה", "שָׂ"], ["וַתַּעַש", "שׂ"], ["עָשִֹיתָ", "שִׂ"], ["יָשִים", "שִׂ"],
+    ["בְּמַשָּא", "שָּׂ"], ["הַשָדֶה", "שָּׂ"], ["הַשָּעִיר", "שָּׂ"], ["הַנְּשוּאִים", "שׂ"],
+    ["חֲשךְ", "שֹׂ"], ["חֲשֹךְ", "שֹׂ"], ["וַיֶּחֱשף", "שֹׂ"], ["וְשנְאֵי", "שֹׂ"]
   ].map(([word, reading]) => [normalize(word), reading]));
 
-  function pointedReading(value) {
-    const word = normalize(value);
-    if (!word.includes("ש") || word.includes(MARKS.SIN_DOT) || word.includes(MARKS.SHIN_DOT)) return word;
-    const reading = missingSinPointing.get(stripTropeAndMeteg(word));
-    return reading ? normalize(word.replace("ש", reading)) : word;
+  const maasehHeads = new Set(["ידיך", "רוקח", "ידי", "ידיו"]);
+  function resolvePrayerPointing(tokens) {
+    for (const [i, token] of tokens.entries()) {
+      if (token.type !== "hebrew" || !token.value.includes("ש")) continue;
+      const spelling = stripTropeAndMeteg(token.value);
+      let reading = missingSinPointing.get(spelling);
+      if (spelling === "מַעֲשה") {
+        // In these construct phrases (e.g. Exodus 30:35), the sin takes
+        // tzere. A standalone absolute noun takes segol.
+        const gap = tokens[i + 1], head = tokens[i + 2];
+        if (head?.type !== "hebrew" || !(gap.type === "maqaf" || /^[ \t]+$/u.test(gap.value)) ||
+            !maasehHeads.has(stripMarks(head.value))) continue;
+        reading = "שֵׂ";
+      }
+      if (!reading) continue;
+      // NFD orders vowels and dagesh before meteg and cantillation. Replace
+      // only the undotted letter's points, preserving all locating accents.
+      token.value = normalize(token.value.replace(/ש(?!\p{M}*[ׁׂ])[\u05b0-\u05bc\u05c7]*/u, reading));
+      if (spelling === "מַעֲשה") token.spokenReading = token.value;
+    }
   }
 
   function knownUnvocalizedException(word, ruleset) {
@@ -269,7 +287,7 @@
       if (mode === "sofPasuq" && tokens.at(-1)?.type === "hebrew") {
         tokens.at(-1).verseEnd = true;
       }
-      if (buffer) tokens.push({ type: mode, value: mode === "other" ? buffer : pointedReading(buffer),
+      if (buffer) tokens.push({ type: mode, value: mode === "other" ? buffer : normalize(buffer),
         sourceStart: bufferStart, sourceEnd: end });
       buffer = "";
     };
@@ -316,6 +334,7 @@
         token.sourceEnd = offsets[token.sourceEnd];
       }
     }
+    resolvePrayerPointing(tokens);
     resolveDivineNames(tokens);
     resolveKamatzReadings(tokens);
     return tokens;

@@ -59,6 +59,48 @@ test("attested undotted sins and Yizkor spellings survive selection and speech p
   assert.equal(engine.transliterate("װײס"), "װײס");
 });
 
+test("prayer-book sins take the reading of their pointed parallels and retain source accents", () => {
+  for (const [printed, pointed] of [
+    ["בְּמַשָּא", "בְּמַשָּׂא"], ["הַשָדֶ֑ה", "הַשָּׂדֶ֑ה"], ["הַשָּעִיר", "הַשָּׂעִיר"],
+    ["עָשִֹ֨יתָ֙", "עָשִׂ֨יתָ֙"], ["הַנְּשוּאִים", "הַנְּשׂוּאִים"], ["יָשִים", "יָשִׂים"],
+    ["שֶׁעָשוּ", "שֶׁעָשׂוּ"], ["שֶׁעָשָה", "שֶׁעָשָׂה"], ["נַעֲשוּ", "נַעֲשׂוּ"],
+    ["וַתַּעַש", "וַתַּעַשׂ"], ["וַיֶּחֱשף", "וַיֶּחֱשֹׂף"], ["וְשנְאֵי", "וְשֹׂנְאֵי"],
+    ["חֲשֹךְ", "חֲשֹׂךְ"], ["חֲשךְ", "חֲשֹׂךְ"]
+  ]) {
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(printed), engine.transliterateWithStressMarks(pointed), printed);
+    }
+    assert.deepEqual(ipa(printed), ipa(pointed), printed);
+  }
+  assert.deepEqual(ipa("וַיֶּחֱשף"), ["va.je.xe.ˈsof"]); // Psalm 29:9, returning the Torah
+  assert.deepEqual(ipa("שֶׁעָשוּ"), ["ʃe.ʔa.ˈsu"]); // Only the second letter shin is undotted.
+  assert.deepEqual(ipa("יָשִׁים"), ["ja.ˈʃim"]); // The user's explicit shin dot wins.
+});
+
+test("construct maaseh retains tzere when selected from either column", () => {
+  const word = "מַעֲשה", control = "מַעֲשֵׂה";
+  for (const choice of ["e", "ei"]) {
+    const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    const pronunciation = text => speech.prepareAzureHebrew(text, voice).lexicon.map(e => e.phoneme);
+    const expected = pronunciation(control);
+    assert.deepEqual(expected, [choice === "ei" ? "ma.ʔa.ˈsej" : "ma.ʔa.ˈse"]);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice));
+      for (const head of ["יָדֶיךָ", "רוֹקֵחַ", "יְדֵי", "יָדָיו"]) {
+        const source = word + " " + head;
+        const aligned = engine.transliterateWithAlignment(source, "stressMarks");
+        assert.equal(aligned.text, engine.transliterateWithStressMarks(control + " " + head));
+        assert.deepEqual(pronunciation(source), pronunciation(control + " " + head));
+        assert.deepEqual(pronunciation(speech.selectedOrAll(source, { start: 0, end: word.length }, aligned.segments)), expected);
+        assert.deepEqual(pronunciation(speech.sourceForTargetSelection(source, aligned.segments,
+          { start: 0, end: aligned.segments[0].targetEnd })), expected);
+      }
+      assert.equal(engine.transliterateWithAlignment(word + ". יָדָיו").segments[0].spokenReading, undefined);
+    }
+  }
+});
+
 test("printer's hyphens, pronounced taryag and wide letters keep one word and one selection", () => {
   for (const [printed, ordinary] of [
     ["יְ‑יָ", "יְיָ"], ["אֱ‑לֹהֵינוּ", "אֱלֹהֵינוּ"], ["אֱ-לֹהֵינוּ", "אֱלֹהֵינוּ"],
