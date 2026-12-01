@@ -7,6 +7,33 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("prayer quotations restore missing holam haser before stress and selection", () => {
+  for (const [source, word, pointed, expected] of [
+    ["אֲשֶׁר אָנכִי מְצַוְּךָ", "אָנכִי", "אָנֹכִי", "ʔa.no.ˈxi"],
+    ["וְהָיוּ לְטטָפת בֵּין", "לְטטָפת", "לְטֹטָפֹת", "le.to.ta.ˈfot"],
+    ["אֹהָלֶיךָ יַעֲקב", "יַעֲקב", "יַעֲקֹב", "ja.ʔa.ˈkov"],
+    ["וַיּאמֶר מֹשֶׁה", "וַיּאמֶר", "וַיֹּאמֶר", "va.ˈjo.meʁ"],
+    ["עֶשְׂרֹנִים סלֶת מִנְחָה", "סלֶת", "סֹלֶת", "ˈso.let"],
+    ["הַלְלוּהוּ בְּתף וּמָחוֹל", "בְּתף", "בְּתֹף", "be.ˈtof"],
+    ["נָמגוּ כֹּל", "נָמגוּ", "נָמֹגוּ", "na.ˈmo.gu"]
+  ]) {
+    const control = source.replace(word, pointed);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const aligned = engine.transliterateWithAlignment(source, "stressMarks");
+      assert.equal(aligned.text, engine.transliterateWithStressMarks(control));
+      const seg = aligned.segments.find(s => source.slice(s.sourceStart, s.sourceEnd) === word);
+      const selected = speech.sourceForTargetSelection(source, aligned.segments, { start: seg.targetStart, end: seg.targetEnd });
+      assert.deepEqual(ipa(selected), [expected]);
+    }
+    assert.deepEqual(ipa(source), ipa(control));
+  }
+  assert.deepEqual(ipa("וַיֹּאמֶ֔ר"), ["va.jo.ˈmeʁ"]); // an explicit final accent
+  const engine = new HebrewTransliterator.Transliterator(HebrewRulesets.levShalem);
+  assert.equal(engine.nameReadingsForSpeech("אֶרְדּף"), "אֶרְדּף".normalize("NFD"));
+  assert.equal(engine.transliterate("לטטפת"), "לטטפת");
+});
+
 test("a holam encoded in place of a sin dot preserves the letter's actual vowel", () => {
   for (const [printed, pointed, expected] of [
     ["תַּֽעֲשֶֹ֖ה", "תַּֽעֲשֶׂ֖ה", "ta.ʔa.ˈse"],

@@ -236,7 +236,7 @@ const cases = [
   ["אֲדנָי שפָתַי תִּפְתָּח", "Adonai sefatay tiftaḥ"],
   ["לֵאלהֵינוּ", "Leloheinu"],
   ["וֵאלהֵי אֲבותֵינוּ", "Ve·elohei avoteinu"],
-  ["וֵאלהֵי יַעֲקב", "Ve·elohei yaakov"],
+  ["וֵאלהֵי יַעֲקב", "Ve·elohei ya·akov"],
   ["הַגָּדול הַגִּבּור וְהַנּורָא", "Hagadol hagibor vehanora"],
   ["אֵל עֶלְיון", "El elyon"],
   ["וְקונֵה הַכּל", "Vekoneh hakol"],

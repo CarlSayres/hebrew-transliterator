@@ -94,6 +94,51 @@
   ].map(([word, reading]) => [normalize(word), reading]));
 
   const maasehHeads = new Set(["ידיך", "רוקח", "ידי", "ידיו"]);
+  // These prayer spellings omit the holam on a consonant. Each listed word
+  // has a fully pointed parallel; preserve every other point in the input.
+  const missingHolamReadings = new Map();
+  for (const word of `
+    וְתִירֹשְׁךָ יַעֲקֹב לְיַעֲקֹב בְּיַעֲקֹב אַהֲרֹן פַּרְעֹה בְּפַרְעֹה הָאֱמֹרִי הַמֹּרִיָּה
+    וַיֹּאמֶר וַתֹּאמֶר מְאֹד אָנֹכִי קְטֹרֶת אֹיְבֶיךָ אֹיְבַי וְאֹיְבַי כֹּחַ גְּבוּרֹתָיו
+    הַכֹּהֵן הַכֹּהֲנִים לְטֹטָפֹת לְטוֹטָפֹת לְדֹרֹתָם דֹרֹתֵיכֶם הָאָרֹן פִּתְאֹם
+    בַּבֹּקֶר בַבֹּקֶר הַבֹּקֶר בַּקֹּדֶשׁ לַהֲדֹם לַחֹדֶשׁ אֹהָלֶיךָ וְהָאֱלֹהִים
+    לִשְׁחֹט נִיחֹחִי לִשְׁפֹּט לַאֲבֹתֵינוּ מֹפְתָיו וּמֹפְתִים תְהֹמֹת בָאֱלֹהִים
+    בְּזֹאת מֵרָחֹק לְאֹהֲבֵי מְבֹרָךְ
+  `.trim().split(/\s+/u)) {
+    const reading = normalize(word);
+    missingHolamReadings.set(reading.replaceAll(MARKS.HOLAM, ""), { reading });
+  }
+
+  // Less distinctive spellings require an attested neighbor. For example,
+  // בְּתף in Psalm 150 is the drum, and אֶרְדּף in the Song of the Sea is
+  // the enemy's “I will pursue.” A detached word has less evidence.
+  for (const [word, before, after] of [
+    ["סֹלֶת", "האיפה עשרנים עשרון", ""], ["הָעֹלָה", "עצי תורת", "על והקטיר"],
+    ["עֲבֹדָה", "מלאכת", ""], ["לְעֹלָה", "השה ויעלהו", "על"], ["אֶסְבֹּל", "אני ואני", ""],
+    ["חֹדֶשׁ", "עלת ראש", "אדר"], ["בַּלֹּתִי", "קרני", "בשמן"], ["בַּכֹּל", "ומלכותו מושל ויעקב", ""],
+    ["יֹאבֵדוּ", "איביך", "יתפרדו"], ["וְיָבֹא", "", "מלך"], ["וַהֲשֵׁבֹתָ", "היום", "אל"],
+    ["וּמִשֹּׁאַת", "", "רשעים"], ["אֹמֶר", "יביע אין", ""], ["וּבְרֹב", "לתשועה אויב", "חילו גאונך"],
+    ["בְּתֹף", "במחול הללוהו", "ומחול וכנור"], ["בִמְצוֹלֹת", "השלכת ירדו", "כמו"],
+    ["יִדֹּם", "ולא", ""], ["וַיַּעֲקֹד", "העצים", ""], ["תֹּאכַל", "", "האש"],
+    ["בְּאֹהֶל", "", "מועד"], ["הָאֲדֹנִים", "לאדני", ""], ["הַשֹּׁמֵר", "", "אמת"],
+    ["וְרֹכְבוֹ", "סוס", "רמה"], ["תַּהֲרֹס", "", "קמיך"], ["חֲרֹנְךָ", "תשלח", ""],
+    ["נֹזְלִים", "נד", "קפאו"], ["אֶרְדֹּף", "אויב", "אשיג"], ["יֹאחֲזֵמוֹ", "מואב", "רעד"],
+    ["נָמֹגוּ", "רעד", "כל"], ["בִּגְדֹל", "", "זרועך"], ["בְּאֹרַח", "ונחני", "מישור"],
+    ["יִלְקֹטוּן", "להם", "תפתח"], ["תֹּסֵף", "", "רוחם"], ["תַעֲבֹט", "לא", "ומשלת"],
+    ["אֲחֹתִי", "לגני", "כלה"]
+  ]) {
+    const reading = normalize(word);
+    missingHolamReadings.set(reading.replaceAll(MARKS.HOLAM, ""), {
+      reading, before: before.split(" ").filter(Boolean), after: after.split(" ").filter(Boolean)
+    });
+  }
+
+  function prayerNeighbor(tokens, i, step) {
+    const gap = tokens[i + step], neighbor = tokens[i + 2 * step];
+    if (neighbor?.type !== "hebrew" ||
+        !(gap?.type === "maqaf" || (gap?.type === "other" && /^[\s,]+$/u.test(gap.value)))) return "";
+    return stripMarks(neighbor.value);
+  }
   // Both prayer spellings have incompatible points on an explicitly dotted
   // shin. Their parallel texts establish which marks to move or replace.
   const conflictingPrayerPoints = new Map([
@@ -119,8 +164,16 @@
   }
   function resolvePrayerPointing(tokens) {
     for (const [i, token] of tokens.entries()) {
-      if (token.type !== "hebrew" || !token.value.includes("ש")) continue;
+      if (token.type !== "hebrew") continue;
       const spelling = stripTropeAndMeteg(token.value);
+      const holam = missingHolamReadings.get(spelling);
+      if (holam && (!holam.before || holam.before.includes(prayerNeighbor(tokens, i, -1)) ||
+          holam.after.includes(prayerNeighbor(tokens, i, 1)))) {
+        token.value = applyPointing(token.value, holam.reading);
+        if (holam.before) token.spokenReading = token.value;
+        continue;
+      }
+      if (!token.value.includes("ש")) continue;
       const corrected = conflictingPrayerPoints.get(spelling);
       if (corrected) {
         token.value = applyPointing(token.value, corrected);
