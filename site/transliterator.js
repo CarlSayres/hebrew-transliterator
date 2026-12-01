@@ -498,8 +498,25 @@
     return { text, offsets };
   }
 
+  function maqafBrackets(source) {
+    if (!source.includes("־[") && !source.includes("]־")) return null;
+    const attached = new Set();
+    for (const match of source.matchAll(/\[([א-ת\p{M}־׀׃ \t\u00ad\u200d-\u200f]+)\]/gu)) {
+      if (!/[\u05b0-\u05bb\u05c7]|ו\p{M}*ּ/u.test(match[1])) continue;
+      const end = match.index + match[0].length;
+      if (source[match.index - 1] === MAQAF) attached.add(match.index);
+      if (source[end] === MAQAF) attached.add(end - 1);
+    }
+    return attached;
+  }
+
+  function printedMaqaf(value, separator) {
+    return (value.startsWith("]") ? "]" : "") + separator + (value.endsWith("[") ? "[" : "");
+  }
+
   function splitInput(text) {
     const { text: source, offsets } = analysisInput(String(text || ""));
+    const brackets = maqafBrackets(source);
     const tokens = [];
     let buffer = "";
     let mode = null;
@@ -544,7 +561,7 @@
       let nextMode = "other";
       if (char === "\u034f" && mode) {
         nextMode = mode;
-      } else if (char === MAQAF) {
+      } else if (char === MAQAF || brackets?.has(index)) {
         nextMode = "maqaf";
       } else if (char === PSIK) {
         nextMode = "psik";
@@ -2727,7 +2744,7 @@
           const rendered = this.transliterateMaqafParts(group.words, format, group.verseEnd);
           rendered.parts.forEach((part, partIndex) => {
             if (partIndex > 0) {
-              output += rendered.separator;
+              output += printedMaqaf(group.separators[partIndex - 1], rendered.separator);
             }
             const sourceToken = tokens[index + (partIndex * 2)];
             const clusters = rendered.clusterGroups[partIndex];
@@ -2785,7 +2802,7 @@
       for (let index = 0; index < tokens.length; index += 1) {
         if (this.startsMaqafGroup(tokens, index)) {
           const group = this.collectMaqafGroup(tokens, index);
-          output += this.transliterateMaqafGroup(group.words, format, group.verseEnd);
+          output += this.transliterateMaqafGroup(group.words, format, group.verseEnd, group.separators);
           index = group.endIndex;
         } else {
           output += this.transliterateToken(tokens[index], format);
@@ -2805,14 +2822,16 @@
 
     collectMaqafGroup(tokens, startIndex) {
       const words = [tokens[startIndex].value];
+      const separators = [];
       let index = startIndex;
 
       while (tokens[index + 1]?.type === "maqaf" && tokens[index + 2]?.type === "hebrew") {
+        separators.push(tokens[index + 1].value);
         words.push(tokens[index + 2].value);
         index += 2;
       }
 
-      return { words, endIndex: index, verseEnd: tokens[index].verseEnd };
+      return { words, separators, endIndex: index, verseEnd: tokens[index].verseEnd };
     }
 
     transliterateMaqafParts(words, format = "text", verseEnd = false) {
@@ -2839,14 +2858,16 @@
       };
     }
 
-    transliterateMaqafGroup(words, format = "text", verseEnd = false) {
+    transliterateMaqafGroup(words, format = "text", verseEnd = false, separators = []) {
       const rendered = this.transliterateMaqafParts(words, format, verseEnd);
-      return rendered.parts.join(rendered.separator);
+      return rendered.parts.map((part, i) =>
+        i ? printedMaqaf(separators[i - 1] || MAQAF, rendered.separator) + part : part
+      ).join("");
     }
 
     transliterateToken(token, format = "text") {
       if (token.type === "maqaf") {
-        return outputOptions(this.ruleset).maqafSeparator;
+        return printedMaqaf(token.value, outputOptions(this.ruleset).maqafSeparator);
       }
 
       if (token.type === "psik") {

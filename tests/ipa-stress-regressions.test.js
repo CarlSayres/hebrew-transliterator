@@ -7,6 +7,40 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("bracketed readings joined by maqaf retain one spoken unit and their printed brackets", () => {
+  for (const [printed, expected] of [
+    ["יִשְׁאַל־[אִ֖ישׁ]", "jiʃ.ʔal.ˈʔiʃ"],       // II Samuel 16:23
+    ["כִּֽי־עַל־[כֵּ֥ן]", "ki.ʔal.ˈken"],        // II Samuel 18:20
+    ["אַל־יְהִי־[לָהּ֙]", "ʔal.je.hi.ˈlah"],     // Jeremiah 50:29
+    ["[אֶל]־[מֶלֶךְ]", "ʔel.ˈme.lex"]
+  ]) {
+    const read = printed.replace(/[\[\]]/gu, "");
+    assert.deepEqual(ipa(printed), [expected]);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const line = "אָמַר " + printed + ".";
+      for (const format of ["text", "stressMarks"]) {
+        const aligned = engine.transliterateWithAlignment(line, format);
+        const ordinary = engine.transliterateWithAlignment(line.replace(printed, read), format);
+        assert.equal(aligned.text.replace(/[\[\]]/gu, ""), ordinary.text);
+        assert.equal(aligned.text.match(/[\[\]]/gu).join(""), printed.match(/[\[\]]/gu).join(""));
+        for (const [i, word] of aligned.segments.entries()) {
+          const normal = ordinary.segments[i];
+          assert.equal(aligned.text.slice(word.targetStart, word.targetEnd),
+            ordinary.text.slice(normal.targetStart, normal.targetEnd));
+        }
+        const first = aligned.segments[1], last = aligned.segments.at(-1);
+        assert.deepEqual(ipa(speech.selectedOrAll(line,
+          { start: first.sourceStart, end: last.sourceEnd }, aligned.segments)), [expected]);
+        assert.deepEqual(ipa(speech.sourceForTargetSelection(line, aligned.segments,
+          { start: first.targetStart, end: last.targetEnd })), [expected]);
+      }
+    }
+  }
+  assert.deepEqual(ipa("יִשְׁאַל [אִ֖ישׁ]"), ipa("יִשְׁאַל אִ֖ישׁ"));
+  assert.deepEqual(ipa("עַל־[ל֥וֹ] (לא)"), ipa("עַל־ל֥וֹ"));
+});
+
 test("guttural segolate nouns retain first-syllable stress with prayer-book prefixes", () => {
   for (const [source, witness, expected] of [
     ["וְכָל טַעַם", "וְכָל טַ֣עַם", "ˈta.ʔam"], // Yedid Nefesh; Psalm 119:66

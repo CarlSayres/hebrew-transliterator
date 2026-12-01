@@ -281,13 +281,16 @@
   // Match the original spelling, including editorial controls, to retain selection offsets.
   const ketiv = /\([א-ת][א-ת־ \t\u00ad\u200d-\u200f]*\)/u.source;
   const qere = /\[([א-ת\p{M}־׀׃ \t\u00ad\u200d-\u200f]+)\]/u.source;
-  const readingPair = new RegExp(ketiv + "[ \\t]*" + qere + "|" + qere + "[ \\t]*" + ketiv, "gu");
+  const readingNotation = new RegExp([
+    ketiv + "[ \\t]*" + qere, qere + "[ \\t]*" + ketiv,
+    "(?<=־)" + qere, qere + "(?=־)"
+  ].join("|"), "gu");
 
   function spokenQereText(text, keepOffsets = false) {
     // MAM prints the bracketed reading on either side of the ketiv.
     // Leave adjacent maqaf in place and retain source offsets for selections.
-    return String(text || "").replace(readingPair, (pair, after, before) => {
-      const reading = after ?? before;
+    return String(text || "").replace(readingNotation, (pair, after, before, afterMaqaf, beforeMaqaf) => {
+      const reading = after ?? before ?? afterMaqaf ?? beforeMaqaf;
       if (!/[\u05b0-\u05bb\u05c7]|ו\p{M}*\u05bc/u.test(reading)) return pair;
       if (!keepOffsets) return reading;
       const start = pair.indexOf("[") + 1;
