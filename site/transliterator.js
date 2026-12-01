@@ -314,6 +314,23 @@
   // A quoted hey or two yods can stand for the Name. In an unquoted pair,
   // ordinary vowel points such as the hiriq in חַיִּים belong to a real word.
   const abbreviatedName = /(?<![א-ת\p{M}])(?<![א-ת\p{M}][״"])(?<prefix>(?:(?:ו\p{M}*[בכלמ]|[ובכלמשה])\p{M}*)?)(?:ה\p{M}*[׳'’]|[׳'’]ה\p{M}*|י\p{M}*[״"]י\p{M}*|י[\u0591-\u05b0\u05bd]*י[\u0591-\u05af\u05b8\u05bd]*)(?![א-ת\p{M}]|[״"][א-ת])/gu;
+  const internallyQuotedWord = /(?<![א-ת\p{M}])[א-ת][א-ת\p{M}]*(?:[״"׳'’][א-ת][א-ת\p{M}]*)+/u;
+  const namesAndQuotedWords = new RegExp(abbreviatedName.source + "|" + internallyQuotedWord.source, "gu");
+
+  // These pointed spellings are read aloud as words. Other quoted strings
+  // include references, initials and instructions for silent contemplation.
+  const pronouncedQuotedWords = new Set((
+    "תַּרְיַג תַרְיַג וְתַרְיַג וְתַּרְיַג חֲזָל וַחֲזָל " +
+    "רַמַח רְמַח וּרְמַח לִרְמַח לְרַמַח מֵרְמַח מֵרַמַח לָרְמַח " +
+    "שַׁסַה וְשַׁסַהּ מִשַּׁסַהּ וּשְׁסָה מִשְׁסָה " +
+    "דְּצַךְ דְצַךְ עַדַשׁ בְּאַחַב הֵהִין שִׁין יוֹד " +
+    // Psalm 79:9 in Ten Remembrances; Psalm 103:19 in Menorah Lighting.
+    "דְּבַר כְּבוֹד שְׁמֶךָ בְאַפּוֹ יְהֹוָה אֱלֹהֵי יִשְׂרָאֵל מֶלֶךְ וּמַלְכוּתוֹ בַּכֹּל מָשָׁלָה " +
+    // The geresh highlights initials in the Rosh Hashanah Musaf acrostic.
+    "בִּזְרוֹעוֹ יְקַבֵּץ טְלָאִים חַיִל בָּלַע וַיְקִאֶנּוּ רַחוּם חַנּוּן שׁוֹמֵר תּוֹמֵךְ מַצִּיל יָשָׁר פּוֹדֶה " +
+    "רַבִּי יוֹסֵי הַגָּלִילִי דָּוִד בֶּן יִשַׁי אֱלִיעֶזֶר עֲקִיבָא וְאַךְ " +
+    "שַׁבָּת דָּוָה הוֹד הָאֲרִי לַג וְרַשְׁבִּי הָרַשְׁבִּי אָסוּר וְהַצַּדִּיק"
+  ).split(" ").map(normalize));
 
   const elohim = "אֱלֹהִים";
   const spokenDivineNames = new Map(Object.entries({
@@ -433,7 +450,8 @@
     /(?<=(?<![א-ת\p{M}])קַ)ײ(?=ֽלּוּ(?![א-ת\p{M}]))/.source, // Koren Yizkor, II Samuel 1:23
     /(?<=(?<![א-ת\p{M}])יְ)[‐‑-](?=יָ(?![א-ת\p{M}]))/.source,
     /(?<=(?<![א-ת\p{M}])אֱ)[‐‑-](?=לֹהֵינו(?:ּ(?![א-ת\p{M}])| \u05bc(?:לָדַעַת|$)))/.source,
-    /(?<=(?<![א-ת\p{M}])(?:וְ)?ת(?:ַּ|ַּ|ַ)רְיַ)["״](?=ג(?![א-ת\p{M}]))/.source,
+    /(?<=חו["״]ק)(?=הֲש[ִׁ]{2}יבֵנוּ)/.source, // Rubric touches Lamentations 5:21.
+    /(?<=לָה)(?=כל["״]ח(?![א-ת\p{M}]))/.source, // Refrain touches balaylah in Psalm 136:9.
     /(?<=ו)\u200d\u05b9/.source, // Tashlich's consonantal vav + holam
     /(?<=[\p{Script=Hebrew}\u034f])[\u200d-\u200f\u00ad]+(?=[\p{Script=Hebrew}\u034f])/.source,
     /(?<=ב(?:ֵּ|ֵּ)רְ) (?=֒כוֹ(?![א-ת\p{M}]))/.source, // Menucha Vesimcha
@@ -449,6 +467,10 @@
       offsets ??= [0];
       while (copied < start) offsets.push(++copied);
       copied = start + match.length;
+      if (!match) {
+        offsets.push(start);
+        return " ";
+      }
       if (match === "\u200d\u05b9") {
         offsets.push(copied);
         return MARKS.HOLAM_HASER;
@@ -471,8 +493,8 @@
     let buffer = "";
     let mode = null;
     let bufferStart = 0;
-    const names = source.matchAll(abbreviatedName);
-    let name = names.next().value;
+    const specialWords = source.matchAll(/["״'׳’]/u.test(source) ? namesAndQuotedWords : abbreviatedName);
+    let special = specialWords.next().value;
     const flush = (end) => {
       if (mode === "sofPasuq" && tokens.at(-1)?.type === "hebrew") {
         tokens.at(-1).verseEnd = true;
@@ -483,11 +505,24 @@
     };
 
     for (let index = 0; index < source.length;) {
-      if (name && name.index === index) {
+      if (special && special.index === index) {
         flush(index);
-        const end = index + name[0].length;
-        tokens.push({ type: "hebrew", value: fullName(name.groups.prefix), sourceStart: index, sourceEnd: end });
-        name = names.next().value;
+        const end = index + special[0].length;
+        const token = { type: "hebrew", sourceStart: index, sourceEnd: end };
+        if (special.groups.prefix !== undefined) {
+          token.value = fullName(special.groups.prefix);
+        } else {
+          const pointed = normalize(special[0].replace(/[״"׳'’]/gu, ""));
+          if (pronouncedQuotedWords.has(stripTropeAndMeteg(pointed))) {
+            token.value = pointed;
+          } else {
+            token.type = "quoted";
+            token.value = special[0];
+          }
+        }
+        if (/["״'׳’]/u.test(special[0])) token.selectAsWord = true;
+        tokens.push(token);
+        special = specialWords.next().value;
         index = end;
         mode = null;
         continue;
@@ -2666,6 +2701,7 @@
         segments.push({
           sourceStart: token.sourceStart,
           sourceEnd: token.sourceEnd,
+          ...(token.selectAsWord ? { selectAsWord: true } : {}),
           ...(token.spokenReading ? { spokenReading: token.spokenReading } : {}),
           ...speechContext,
           targetStart,
@@ -2701,7 +2737,7 @@
         } else {
           const token = tokens[index];
           const rendered = this.transliterateToken(token, format);
-          if (token.type === "hebrew" && hasHebrew(token.value)) {
+          if (token.type === "quoted" || (token.type === "hebrew" && hasHebrew(token.value))) {
             appendAligned(rendered, token);
           } else {
             output += rendered;

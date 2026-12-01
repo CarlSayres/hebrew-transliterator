@@ -100,8 +100,16 @@
       offsets.start !== offsets.end
     ) {
       const value = spokenQereText(source, true);
-      const start = Math.max(0, Math.min(offsets.start, offsets.end));
+      let start = Math.max(0, Math.min(offsets.start, offsets.end));
       let end = Math.min(value.length, Math.max(offsets.start, offsets.end));
+      // A letter selected inside an abbreviation belongs to that abbreviation.
+      // For example, the last hey of כ״ה is not the standalone divine name.
+      for (const segment of segments) {
+        if (segment.sourceStart >= end) break;
+        if (!segment.selectAsWord || segment.sourceEnd <= start) continue;
+        start = Math.min(start, segment.sourceStart);
+        end = Math.max(end, segment.sourceEnd);
+      }
       // The adjacent sof pasuq identifies silluq in the selected final word.
       if (value[end] === "׃" && segments.some(s => s.sourceStart >= start && s.sourceEnd === end)) end++;
       let cursor = start;

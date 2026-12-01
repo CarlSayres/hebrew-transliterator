@@ -7,6 +7,60 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("pointed acronyms and words with marked initials keep their printed reading", () => {
+  const examples = [
+    ["וַחֲזָ״ל", "וַחֲזָל", "va.xa.ˈzal"], // Koren Prozbul
+    ['מֵרַמַ"ח', "מֵרַמַח", "me.ʁa.ˈmax"], ['מִשַּׁסַ"הּ', "מִשַּׁסַהּ", "mi.ʃa.ˈsah"],
+    ['הֵהִי"ן', "הֵהִין", "he.ˈhin"], ['דְּצַ"ךְ', "דְּצַךְ", "de.ˈt͡sax"],
+    ['עַדַ"שׁ', "עַדַשׁ", "ʔa.ˈdaʃ"], ['בְּאַחַ"ב', "בְּאַחַב", "be.ʔa.ˈxav"],
+    ['דְּבַ֥"ר', "דְּבַ֥ר", "de.ˈvaʁ"], ['רַ׳חוּם', "רַחוּם", "ʁa.ˈxum"],
+    ['שַׁבָּ"ת', "שַׁבָּת", "ʃa.ˈbat"], ['יוֹ״ד', "יוֹד", "ˈjod"]
+  ];
+  for (const [printed, ordinary, expected] of examples) {
+    assert.deepEqual(ipa(printed), [expected]);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const source = "כֵּן " + printed + " שָׁלוֹם";
+      const result = engine.transliterateWithAlignment(source, "stressMarks");
+      assert.equal(result.text, engine.transliterateWithStressMarks(source.replace(printed, ordinary)));
+      const word = result.segments[1];
+      assert.equal(source.slice(word.sourceStart, word.sourceEnd), printed);
+      assert.deepEqual(ipa(speech.selectedOrAll(source,
+        { start: word.sourceEnd - 1, end: word.sourceEnd }, result.segments)), [expected]);
+      assert.deepEqual(ipa(speech.sourceForTargetSelection(source, result.segments,
+        { start: word.targetEnd - 1, end: word.targetEnd })), [expected]);
+    }
+  }
+  assert.deepEqual(ipa('אֲדֹנָי יְהֹוָ"ה'), ipa("אֲדֹנָי אֱלֹהִים"));
+});
+
+test("selecting a letter inside a Hebrew abbreviation uses the whole abbreviation", () => {
+  for (const style of HebrewRulesets.all) {
+    const engine = new HebrewTransliterator.Transliterator(style);
+    for (const word of ['כ"ה', 'כ״ה', 'ה״ה', 'זצ״ל', 'בְּי"ה', 'הקב״ה', 'י״י', 'ה׳']) {
+      const source = "שָׁלוֹם " + word + " כֵּן";
+      const { segments } = engine.transliterateWithAlignment(source);
+      const middle = segments[1];
+      assert.equal(segments.length, 3);
+      const expected = word === "הקב״ה" ? ipa("הַקָּדוֹשׁ בָּרוּךְ הוּא")
+        : ["י״י", "ה׳"].includes(word) ? ipa("אֲדֹנָי") : [];
+      assert.deepEqual(ipa(word), expected);
+      assert.deepEqual(ipa(speech.selectedOrAll(source,
+        { end: middle.sourceEnd - 1, start: middle.sourceEnd }, segments)), expected);
+      assert.deepEqual(ipa(speech.sourceForTargetSelection(source, segments,
+        { start: middle.targetEnd - 1, end: middle.targetEnd })), expected);
+    }
+    for (const [source, first, second] of [
+      ['חו"קהֲשִׁיבֵנוּ', 'חו"ק', "הֲשִׁיבֵנוּ"], ['בַּלָּ֑יְלָהכל"ח', 'בַּלָּ֑יְלָה', 'כל"ח']
+    ]) {
+      const { text, segments } = engine.transliterateWithAlignment(source);
+      assert.equal(text, engine.transliterate(first + " " + second));
+      assert.deepEqual(Array.from(segments, s => source.slice(s.sourceStart, s.sourceEnd)), [first, second]);
+      assert.deepEqual(ipa(source), ipa(first + " " + second));
+    }
+  }
+});
+
 test("Psalm 150 keeps its missing vowels and the stress of its instruments", () => {
   const phrase = "הַלְלוּהוּ בִּגְבוּרתָיו הַלְלוּהוּ כְּרב גֻּדְלוֹ";
   const pointed = "הַלְלוּהוּ בִּגְבוּרֹתָיו הַלְלוּהוּ כְּרֹב גֻּדְלוֹ";
