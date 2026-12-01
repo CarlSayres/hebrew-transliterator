@@ -63,6 +63,7 @@
   ]);
 
   const FINAL_GUTTURALS = new Set(["ח", "ע", "ה"]);
+  const BEFORE_FURTIVE_PATAH = new Set([MARKS.TSERE, MARKS.HOLAM, MARKS.HOLAM_HASER, MARKS.QUBUTS]);
   const BEGAD_KEFAT = new Set(["ב", "ג", "ד", "כ", "ך", "פ", "ף", "ת"]);
 
   function normalize(text) {
@@ -514,6 +515,20 @@
       }
     }
 
+    // Some prayer editions omit the furtive patach in e.g. יוֹדֵע and שָׁלִיח.
+    // Leave mappiq-he alone: Kaddish's שְׁמֵהּ genuinely ends in /eh/.
+    const final = clusters.at(-1);
+    const previous = clusters.at(-2);
+    if (previous && (final.base === "ח" || final.base === "ע") &&
+        !getVowelMark(final) && !hasMark(final, MARKS.SHEVA)) {
+      const carrier = clusters.at(-3);
+      const vowelYod = previous.base === "י" && !getVowelMark(previous) &&
+        !hasMark(previous, MARKS.SHEVA) && !hasMark(previous, MARKS.DAGESH) &&
+        carrier && (hasHiriq(carrier) || hasMark(carrier, MARKS.TSERE));
+      if (hasAnyMark(previous, BEFORE_FURTIVE_PATAH) || hasShuruk(previous) || vowelYod) {
+        final.marks.unshift(MARKS.PATAH);
+      }
+    }
     return clusters;
   }
 

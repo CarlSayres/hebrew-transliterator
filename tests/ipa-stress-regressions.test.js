@@ -7,6 +7,27 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("a missing furtive patach in a prayer edition keeps its vowel and preceding stress", () => {
+  for (const [printed, expected] of [
+    ["שׁוֹמֵֽע", "ʃo.ˈme.a"], ["יוֹדֵע", "jo.ˈde.a"], // Tachanun and Pirkei Avot
+    ["נִיחֹֽח", "ni.ˈxo.ax"], ["הִשְׁגִּֽיח", "hiʃ.ˈgi.ax"], // Yom Kippur Musaf and Psalm 33
+    ["יְהוֹשֻֽׁע", "je.ho.ˈʃu.a"], ["לִשְׁלוֹח", "liʃ.ˈlo.ax"], ["רוּח", "ˈʁu.ax"]
+  ]) {
+    assert.deepEqual(ipa(printed), [expected], printed);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const aligned = engine.transliterateWithAlignment(printed, "stressMarks");
+      assert.equal(aligned.text, engine.transliterateWithStressMarks(printed + "ַ"));
+      assert.equal(aligned.segments[0].sourceEnd, printed.length);
+    }
+  }
+  assert.deepEqual(ipa("שְׁמֵהּ רְעוּתֵהּ"), ["ʃe.ˈmeh", "ʁe.ʔu.ˈteh"]); // Kaddish (Aramaic)
+  assert.deepEqual(ipa("פֶּסַח יִשְׁמַע"), ["ˈpe.sax", "jiʃ.ˈma"]); // ordinary final consonants
+  assert.deepEqual(ipa("יוֹדֵעְ"), ["jo.ˈde"]); // respect an explicit sh'va
+  assert.deepEqual(ipa("יָדֹע־תֵּדַע"), ipa("יָדֹעַ־תֵּדַע")); // Maggid, Genesis 15:13
+  assert.deepEqual(ipa("שומע"), []);
+});
+
 test("prayer quotations restore missing holam haser before stress and selection", () => {
   for (const [source, word, pointed, expected] of [
     ["אֲשֶׁר אָנכִי מְצַוְּךָ", "אָנכִי", "אָנֹכִי", "ʔa.no.ˈxi"],
