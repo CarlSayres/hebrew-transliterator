@@ -96,6 +96,7 @@
     "לַיהוָֹה": "Ladonai",
     "לַייָ": "Ladonai",
     "בַּיהֹוָה": "Badonai",
+    "בַדֹנָי": "Vadonai",
     "כַּיהֹוָה": "Kadonai",
     "כֵּאלֹהֵינוּ": "Keloheinu",
     "כַּאדוֹנֵינוּ": "Kadoneinu",

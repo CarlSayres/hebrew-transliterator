@@ -7,6 +7,26 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("holam segolate nouns follow their located accents in both full and defective spellings", () => {
+  for (const [word, phoneme] of [
+    ["נֹעַם", "ˈno.ʔam"], ["נוֹעַם", "ˈno.ʔam"], ["כְּזוֹהַר", "ke.ˈzo.haʁ"],
+    ["נֹגַהּ", "ˈno.gah"], ["גּוֹבַהּ", "ˈgo.vah"], ["בְּפֹעַל", "be.ˈfo.ʔal"],
+    ["לָטֹהַר", "la.ˈto.haʁ"], ["דּוֹחַק", "ˈdo.xak"], ["נוֹסַח", "ˈno.sax"]
+  ]) {
+    const accented = word.replace("ֹ", "ֹ֣");
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(word), engine.transliterateWithStressMarks(accented));
+    }
+    assert.deepEqual(ipa(word), [phoneme]);
+  }
+  assert.deepEqual(ipa("לְנֹכַח"), ["le.ˈno.xax"]);
+  assert.deepEqual(ipa("נוֹכַח אֵל"), ["ˈno.xax", "ˈel"]);
+  assert.equal(ipa("נוֹכַח לָדַעַת")[0], "no.ˈxax");
+  assert.deepEqual(ipa("מוֹשַׁב"), ["mo.ˈʃav"]);
+  assert.deepEqual(ipa("נֹעַ֣ם"), ["no.ˈʔam"]);
+});
+
 test("bracketed readings joined by maqaf retain one spoken unit and their printed brackets", () => {
   for (const [printed, expected] of [
     ["יִשְׁאַל־[אִ֖ישׁ]", "jiʃ.ʔal.ˈʔiʃ"],       // II Samuel 16:23

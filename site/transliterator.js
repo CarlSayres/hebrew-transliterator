@@ -88,11 +88,18 @@
   // The same two vowels in אַחַת and אַחַר do not determine noun stress.
   const gutturalNounStems = new Set((
     "דַעַת בַעַל פַחַד נַחַת שַׁעַר רַעַשׁ צַעַר נַעַר שַׁחַר כַעַס פַעַם טַעַם " +
-    "זַעַם לַהַב נַחַל יַעַר לַחַץ רַחַם רַעַם לַהַט זַעַף סַעַר לַעַג שַׁחַל"
+    "זַעַם לַהַב נַחַל יַעַר לַחַץ רַחַם רַעַם לַהַט זַעַף סַעַר לַעַג שַׁחַל " +
+    "נֹעַם פֹעַל אֹרַח זֹהַר נֹגַהּ שֹׁחַד רֹבַע טֹרַח שֹׂבַע גֹבַהּ תֹאַר כֹבַע " +
+    "שֹׁהַם צֹעַן רֹחַב נֹעַר בֹעַז צֹהַר צֹחַר מֹהַר רֹמַח נֹחַם טֹהַר " +
+    "גֹבַה דֹחַק נֹסַח בֹחַן"
   ).split(" ").map(normalize));
   function hasGutturalNounStress(spelling) {
-    const match = /^(?:ו[ְַָּ])?(?:שֶּ?ׁ)?(?:[בכל][ְִַָ]ּ?|כִּבְ|ה[ַָ]|מ[ִֵ])?([א-ת]ַּ?[ׁׂ]?[חהע]ַ[א-ת][ׁׂ]?)$/u.exec(spelling);
-    return !!match && gutturalNounStems.has(match[1].replace(MARKS.DAGESH, ""));
+    const match = /^(?:ו[ְַָּ])?(?:שֶּ?ׁ)?(?:[בכל][ְִַָ]ּ?|כִּבְ|ה[ַָ]|מ[ִֵ])?([א-ת][ַֹ]?ּ?[ׁׂ]?(?:וֹ)?[א-ת]ַ[א-ת]ּ?[ׁׂ]?)$/u.exec(spelling);
+    if (!match) return false;
+    // Normalize the stem's initial dagesh and full/defective holam. Keep
+    // the mappiq of נֹגַהּ, and leave a verbal pattern such as נוֹלַד alone.
+    const stem = match[1].replace(/^([א-ת][ַֹ]?)ּ/u, "$1").replace(/^([א-ת])([ׁׂ]?)וֹ/u, "$1ֹ$2");
+    return gutturalNounStems.has(stem);
   }
   const BEGAD_KEFAT = new Set(["ב", "ג", "ד", "כ", "ך", "פ", "ף", "ת"]);
 
@@ -270,6 +277,17 @@
   function resolvePrayerPointing(tokens) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew") continue;
+      // "Opposite" in Esther 5:1 and its prayer-book parallels. The past
+      // verb נוֹכַח ("became convinced") takes final stress.
+      if (/^(?:לְ)?נ(?:ֹ|וֹ)כַח$/u.test(token.value)) {
+        const gap = tokens[i + 1], next = tokens[i + 2];
+        const head = next?.type === "hebrew" && (gap.type === "maqaf" || /^\s+$/u.test(gap.value))
+          ? stripTropeAndMeteg(next.value) : "";
+        if (token.value.startsWith("לְ") || ["אֵשׁ", "אֵל", "בֵּית", "פֶּתַח", "פְּנֵי", "פָּנָיו"].includes(head)) {
+          token.value = token.spokenReading = token.value.replace(MARKS.HOLAM, MARKS.HOLAM + MARKS.METEG);
+          continue;
+        }
+      }
       // The pausal noun in “resounding cymbals” (Psalm 150:5, שָׁ֑מַע)
       // differs from the verb “he heard”. Keep the reading when selected.
       if (token.value === "שָׁמַע" && prayerNeighbor(tokens, i, -1) === "בצלצלי") {
@@ -372,6 +390,11 @@
       const usualReading = spokenDivineNames.get(spelling);
       if (!usualReading) continue;
       token.spokenReading = usualReading;
+      // Isaiah 26:4 has a pointed, soft vet after bit'hu. The dagesh in
+      // Genesis 15:6, and the default for an unpointed prefix, give Badonai.
+      if (spelling === "ביהוה" && /^בַי/u.test(stripTropeAndMeteg(token.value))) {
+        token.value = token.spokenReading = normalize("בַדֹנָי");
+      }
       const next = adjacentWrittenAdonai(tokens, index, 1);
       if (next) {
         // The site's reading is Adonai Elohim in either written order.
@@ -387,7 +410,7 @@
   }
 
   function fullName(prefix) {
-    return stripMarks(prefix) + "יהוה";
+    return normalize(prefix) + "יהוה";
   }
 
   // These homographs have conflicting readings even with the same accents.

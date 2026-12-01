@@ -11,6 +11,26 @@ const spoken = input => speech.prepareAzureHebrew(input, voice);
 const adonai = "אֲדֹנָי".normalize("NFC");
 const elohim = "אֱלֹהִים".normalize("NFC");
 
+test("a pointed soft vet on the Name stays /v/ in the verse and in a selection", () => {
+  for (const [printed, display, phoneme] of [
+    ["בַֽיהֹוָ֖ה", "Vadonai", "va.do.ˈnaj"], // Isaiah 26:4, repeated in Neilah
+    ["בַה׳", "Vadonai", "va.do.ˈnaj"], ["בַיי", "Vadonai", "va.do.ˈnaj"],
+    ["בַּֽיהֹוָ֑ה", "Badonai", "ba.do.ˈnaj"], // Genesis 15:6
+    ["בַּי״י", "Badonai", "ba.do.ˈnaj"], ["ביהוה", "Badonai", "ba.do.ˈnaj"]
+  ]) {
+    const line = "בִּטְחוּ " + printed + " עֲדֵי עַד";
+    for (const engine of styles) {
+      const aligned = engine.transliterateWithAlignment(line, "stressMarks");
+      const word = aligned.segments[1];
+      assert.equal(aligned.text.slice(word.targetStart, word.targetEnd), display);
+      assert.equal(line.slice(word.sourceStart, word.sourceEnd), printed);
+      assert.equal(spoken(speech.sourceForTargetSelection(line, aligned.segments,
+        { start: word.targetStart, end: word.targetEnd })).lexicon[0].phoneme, phoneme);
+    }
+    assert.equal(spoken(line).lexicon.find(e => e.phoneme.endsWith("do.ˈnaj")).phoneme, phoneme);
+  }
+});
+
 test("Adonai paired with the tetragrammaton reads Adonai Elohim in both written orders", () => {
   for (const source of [
     "אֲדֹנָ֤י יֱהֹוִה֙", // Genesis 15:2
