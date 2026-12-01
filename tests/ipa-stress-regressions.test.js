@@ -7,11 +7,54 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("partial prayer pointing keeps the reading used in the original passage", () => {
+  for (const [phrase, word, restored, sound] of [
+    ["צְבָאוֹת. מְלא כָל", "מְלא", "מְלֹא", "me.ˈlo"], // Kedushah, Isaiah 6:3
+    ["וּקְשַׁרְתֶּם אתָם לְאוֹת", "אתָם", "אֹתָם", "ʔo.ˈtam"], // Shema, Deuteronomy 11:18
+    ["לִבְנֵי ערֵב", "ערֵב", "עֹרֵב", "ʔo.ˈʁev"], // Psalm 147:9
+    ["חֹק לְיִשׂרָאֵל", "לְיִשׂרָאֵל", "לְיִשְׂרָאֵל", "le.jis.ʁa.ˈʔel"], // Psalm 81:5
+    ["יְכַפֵּר עָון", "עָון", "עָוֺן", "ʔa.ˈvon"], // Psalm 78:38
+    ["קְטֹרֶת רקַח מַעֲשֵׂה", "רקַח", "רֹקַח", "ˈʁo.kax"] // Exodus 30:35
+  ]) {
+    const control = phrase.replace(word, restored);
+    assert.deepEqual(ipa(phrase), ipa(control));
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const aligned = engine.transliterateWithAlignment(phrase, "stressMarks");
+      assert.equal(aligned.text, engine.transliterateWithStressMarks(control));
+      const s = aligned.segments.find(s => phrase.slice(s.sourceStart, s.sourceEnd) === word);
+      assert.deepEqual(ipa(speech.sourceForTargetSelection(phrase, aligned.segments,
+        { start: s.targetStart, end: s.targetEnd })), [sound]);
+    }
+  }
+  assert.deepEqual(ipa("עֲשֵׂה עֹשֵׂה עָלָה"), ["ʔa.ˈse", "ʔo.ˈse", "ʔa.ˈla"]);
+  const engine = new HebrewTransliterator.Transliterator(HebrewRulesets.levShalem);
+  assert.equal(engine.nameReadingsForSpeech("ערֵב"), "ערֵב".normalize("NFD"));
+});
+
+test("unaccented prayer readings match the locating accents on their Tanach counterparts", () => {
+  for (const [bare, witness, sound] of [
+    ["יֹאמֵרוּ", "יֹאמֵ֑רוּ", "jo.ˈme.ʁu"], ["יְשַׂבֵּרוּ", "יְשַׂבֵּ֑רוּ", "je.sa.ˈbe.ʁu"],
+    ["הַכֶּבֶשׂ", "הַכֶּ֥בֶשׂ", "ha.ˈke.ves"], ["אַשְׂבִּיעֵהוּ", "אַשְׂבִּיעֵ֑הוּ", "ʔas.bi.ˈʔe.hu"],
+    ["יְהַלְלֶךָּ", "יְהַלְלֶ֑ךָּ", "je.ha.le.ˈle.ka"], ["חָשַׂכְתָּ", "חָשַׂ֛כְתָּ", "xa.ˈsax.ta"],
+    ["מֹאזְנַיִם", "מֹאזְנַ֖יִם", "moz.ˈna.jim"], ["רֹקַח", "רֹ֥קַח", "ˈʁo.kax"]
+  ]) {
+    assert.deepEqual(ipa(bare), [sound]);
+    assert.deepEqual(ipa(witness), [sound]);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(bare), engine.transliterateWithStressMarks(witness));
+    }
+  }
+  assert.deepEqual(ipa("יְשַׂבֵּרוּן"), ["je.sa.be.ˈʁun"]); // Psalm 104:27
+  assert.deepEqual(ipa("רֹקַ֗ח"), ["ʁo.ˈkax"]); // explicitly marked otherwise
+});
+
 test("prayer parallels distinguish an underpointed sin from other words with the same letters", () => {
   // Numbers 6:26 and Psalms 145:15–16, 104:11, 148:11 and 149:2.
   for (const [source, word, pointed, expected] of [
     ["אֵלֶיךָ וְיָשם לְךָ שָׁלוֹם", "וְיָשם", "וְיָשֵׂם", "ve.ja.ˈsem"],
-    ["אֵלֶיךָ יְשבֵּרוּ וְאַתָּה", "יְשבֵּרוּ", "יְשַׂבֵּרוּ", "je.sa.be.ˈʁu"],
+    ["אֵלֶיךָ יְשבֵּרוּ וְאַתָּה", "יְשבֵּרוּ", "יְשַׂבֵּרוּ", "je.sa.ˈbe.ʁu"],
     ["וּמַשבִּיעַ לְכָל חַי", "וּמַשבִּיעַ", "וּמַשְׂבִּיעַ", "u.mas.ˈbi.a"],
     ["חַיְתוֹ שדָי", "שדָי", "שָׂדָי", "sa.ˈdaj"],
     ["לְאֻמִּים. שרִים וְכָל", "שרִים", "שָׂרִים", "sa.ˈʁim"],
