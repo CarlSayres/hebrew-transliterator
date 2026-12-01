@@ -366,6 +366,11 @@
 
     if (clusters.length) {
       clusters[clusters.length - 1].wordFinal = true;
+      // In poetic revia mugrash the initial geresh is prepositive. The
+      // separate revia locates the stress (e.g. Psalm 24:5).
+      if (hasMark(clusters[0], "\u059d") && clusters.some((c, i) => i > 0 && hasMark(c, "\u0597"))) {
+        clusters[0].prepositiveGeresh = true;
+      }
     }
 
     // Defective Jerusalem places the unwritten yod's hiriq on the lamed
@@ -472,9 +477,9 @@
     return cluster.marks.some((mark) => marks.has(mark));
   }
 
-  function hasStressMarker(cluster, ignoreDehi = false) {
+  function hasStressMarker(cluster, ignorePrepositive = false) {
     return cluster.marks.some((mark) => {
-      if (ignoreDehi && mark === "\u05ad") return false;
+      if (ignorePrepositive && (mark === "\u05ad" || (mark === "\u059d" && cluster.prepositiveGeresh))) return false;
       const code = mark.codePointAt(0);
       return TROPE_RANGES.some(([start, end]) => code >= start && code <= end);
     });
@@ -486,6 +491,7 @@
 
   function hasDisplayTropeMarker(cluster) {
     return Boolean(cluster?.marks.some((mark) => {
+      if (mark === "\u059d" && cluster.prepositiveGeresh) return false;
       const code = mark.codePointAt(0);
       return mark !== MARKS.METEG && code >= 0x0591 && code <= 0x05ae;
     }));

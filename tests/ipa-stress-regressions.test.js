@@ -7,6 +7,23 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("paired poetic geresh marks the word opening while revia locates the stress", () => {
+  for (const [word, expected] of [
+    ["וּ֝צְדָקָ֗ה", "ut͡s.da.ˈka"], // Psalm 24:5
+    ["וּ֝פְדֵ֗נוּ", "uf.ˈde.nu"], // Psalm 44:27
+    ["וּ֝שְׁנוֹתֶ֗יךָ", "uʃ.no.ˈte.xa"], // Psalm 102:28
+    ["לֵ֝צִ֗ים", "le.ˈt͡sim"] // Psalm 1:1
+  ]) {
+    assert.deepEqual(ipa(word), [expected]);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithAllStressMarks(word), engine.transliterateWithAllStressMarks(word.replace("\u059d", "")));
+    }
+  }
+  assert.deepEqual(ipa("וּֽ֝צְדָקָ֗ה"), ["u.t͡se.da.ˈka"]); // independent meteg
+  assert.deepEqual(ipa("נָ֝וְךָ֗"), ["nav.ˈxa"]); // Job 5:24 retains the written gadol
+});
+
 test("unaccented -ekha and -einu endings retain the stress of their pointed parallels", () => {
   for (const [plain, marked, expected] of [
     ["בְּרַחֲמֶיךָ", "בְּרַחֲמֶ֣יךָ", "be.ʁa.xa.ˈme.xa"], // Nehemiah 9:19
