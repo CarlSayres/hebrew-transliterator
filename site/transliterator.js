@@ -184,6 +184,8 @@
   const contextualKatan = new Map([
     ["אָכְלָה", { index: 0, previous: "אַחֲרֵי" }], // 1 Samuel 1:9
     ["וַיָּמָד", { index: 2, next: "אֶת" }], // Ezekiel 40:28, contrast 40:48
+    ["וַיָּקָץ", { index: 2, next: "מוֹאָב" }], // Numbers 22:3, contrast 1 Kings 11:25
+    ["שָׁפְטָה", { index: 0, next: "הָאָרֶץ" }], // imperative in Psalm 82:8
     ["כְּתָב", { index: 1, trailingMaqaf: true }] // Ezekiel 24:2, [כְּתָב־]לְךָ
   ].map(([word, rule]) => [normalize(word), rule]));
 
@@ -191,6 +193,7 @@
   // spelling before stress and sh'va analysis, including inside maqaf groups.
   const attestedKatanPositions = new Map();
   for (const marked of (
+    "אֶבְחׇנְךָ וַיָּגׇר וַיָּרׇץ " +
     "וַיָּשׇׁב תׇעׇבְדֵם בְּנׇקְבוֹ עׇמְדוֹ וְנׇעׇבְדֵם אֲבׇדְךָ אֲבׇדְכֶם " +
     "בְּעׇבְרְכֶם וַתָּקׇם וַיָּחׇן יׇטְבָה מׇאׇסְכֶם וּפׇעׇלְכֶם וּפׇעׇלְךָ " +
     "חׇרְבֹתֶיהָ עׇזְבָם קׇטׇבְךָ רׇדְפוֹ שׇׂרְפוֹ פׇּעׇלְךָ בְאׇהׇלְךָ " +
@@ -365,14 +368,20 @@
       clusters[clusters.length - 1].wordFinal = true;
     }
 
-    // Biblical ירושלים often writes the yod's hiriq on the lamed alongside
-    // its own patah/qamatz. Keep the lamed's accents on the -la- syllable.
+    // Defective Jerusalem places the unwritten yod's hiriq on the lamed
+    // or on the final mem in prayer editions. Leave accents on their carriers.
     const lamed = clusters[clusters.length - 2];
-    if (lamed?.base === "ל" && hasHiriq(lamed) &&
-        (hasPatach(lamed) || hasMark(lamed, MARKS.QAMATS)) &&
-        clusters.slice(-6).map(cluster => cluster.base).join("") === "ירושלם") {
-      lamed.marks = lamed.marks.filter(mark => mark !== MARKS.HIRIQ);
-      clusters.splice(clusters.length - 1, 0, { ...lamed, base: "י", marks: [MARKS.HIRIQ] });
+    if (lamed?.base === "ל" && clusters.slice(-6).map(cluster => cluster.base).join("") === "ירושלם") {
+      const mem = clusters.at(-1);
+      // The quotation of Isaiah 40:2 in Perek Shirah omits both final points.
+      const missingEnding = clusterLookupKey(clusters) === "יְרוּשָׁלם";
+      if (missingEnding) lamed.marks.unshift(MARKS.PATAH);
+      if (missingEnding || ((hasPatach(lamed) || hasMark(lamed, MARKS.QAMATS)) &&
+          (hasHiriq(lamed) || hasHiriq(mem)))) {
+        const carrier = hasHiriq(lamed) ? lamed : mem;
+        carrier.marks = carrier.marks.filter(mark => mark !== MARKS.HIRIQ);
+        clusters.splice(clusters.length - 1, 0, { ...lamed, base: "י", marks: [MARKS.HIRIQ] });
+      }
     }
 
     // In Yissakhar the unpointed second shin is silent, also after a prefix.
@@ -810,13 +819,17 @@
       syllableMarks.get(penultimateSyllable)?.directTrope
     ) {
       primarySyllable = penultimateSyllable;
+    } else if (clusters.at(-1).base === "ם" && clusters.at(-2)?.base === "י" &&
+        penultimateSyllable >= 0 && !markedSyllables.has(lastSyllable) &&
+        /יְ?רוּשָׁל[ַָ]יִם$/u.test(clusterLookupKey(clusters, lastWordStart))) {
+      // An early meteg in Jerusalem can mark secondary stress (Psalm 128:5).
+      primarySyllable = penultimateSyllable;
     } else if (!markedSyllables.size || positionalHelpers.get("\u05ad")?.size === 0) {
       const spelling = clusterLookupKey(clusters, lastWordStart);
       if (penultimateSyllable >= 0 && (ruleset?.exceptions?.penultimateStress?.[spelling] ||
           (ruleset?.exceptions?.prayerPenultimateStress?.[spelling] &&
             !clusters.some((cluster, index) => index >= lastWordStart &&
-              hasEffectiveStressMarker(cluster, index, positionalHelpers))) ||
-          /יְ?רוּשָׁל[ַָ]יִם$/u.test(spelling))) {
+              hasEffectiveStressMarker(cluster, index, positionalHelpers))))) {
         primarySyllable = penultimateSyllable;
       }
     } else if (

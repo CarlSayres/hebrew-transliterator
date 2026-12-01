@@ -428,6 +428,7 @@
   // Prayer spellings with consistent stress in the MAM accent audit. Use only
   // in unaccented words. Preserve the explicit reading in cantillated text.
   const prayerPenultimateStress = Object.fromEntries(`
+וַיָּרׇץ וַיָּקׇץ
 גָּזַלְנוּ חָמַסְנוּ סַרְנוּ סָלַחְתִּי פֶּסַח שֶׁמֶן פֶּרֶק נֵצַח נֶגֶב תֹּאַר
 אֲדוֹנֵינוּ אֲדֹנֵינוּ לַאֲדוֹנֵינוּ לַאֲדֹנֵינוּ וַאֲדֹנֵינוּ כַּאדוֹנֵינוּ לַאדוֹנֵינוּ
 אֱלִיעֶזֶר אֱלֹהַיִךְ אֱלֹהָיִךְ אֲבוֹתֵינוּ אֲמָתֶךָ אֲנָחְנוּ אִמְרָתֶךָ אִמֶּךָ אִתָּנוּ אֵינֶנּוּ

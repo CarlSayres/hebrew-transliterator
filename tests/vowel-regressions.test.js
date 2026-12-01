@@ -80,6 +80,46 @@ test("double-pointed biblical Jerusalem supplies the same syllables and accents 
   assert.match(styles[0].transliterate("יְרוּשְׁלֶם"), /lem$/u); // Aramaic Ezra 7:14
 });
 
+test("prayer editions with the hiriq on Jerusalem's final mem preserve the ayim ending", () => {
+  for (const [source, expanded] of [
+    ["יְהוּדָה וִירוּשָׁלָֽםִ", "יְהוּדָה וִירוּשָׁלָֽיִם"], // Malachi 3:4
+    ["בְּנוֹת יְרֽוּשָׁלַ֨םִ֙", "בְּנוֹת יְרֽוּשָׁלַ֨יִם֙"], // Song 2:7
+    ["מִבְּנוֹת־יְרֽוּשָׁלָֽםִ", "מִבְּנוֹת־יְרֽוּשָׁלָֽיִם"], // Song 3:10
+    ["לֵב יְרוּשָׁלם", "לֵב יְרוּשָׁלַיִם"] // Isaiah 40:2 in Perek Shirah
+  ]) {
+    for (const style of styles) {
+      assert.equal(style.transliterateWithAllStressMarks(source), style.transliterateWithAllStressMarks(expanded));
+      assert.equal(style.transliterateWithAlignment(source).segments.at(-1).sourceEnd, source.length);
+    }
+    const phonemes = phrase => speech.prepareAzureHebrew(phrase, speechEngine).lexicon.map(w => w.phoneme);
+    assert.deepEqual(phonemes(source), phonemes(expanded));
+    assert.match(phonemes(source).at(-1), /ˈla\.jim$/u);
+  }
+  assert.equal(ipa("יְרֽוּשָׁלִָם"), "je.ʁu.ʃa.ˈla.jim"); // Psalm 128:5, early meteg
+  assert.match(ipa("יְרוּשְׁלֶם"), /lem$/u); // Aramaic
+});
+
+test("prayer quotations with ordinary kamatz follow the attested katan and stress", () => {
+  for (const [source, marked, expected] of [
+    ["אֶבְחָנְ֒ךָ עַל", "אֶבְחׇנְ֒ךָ עַל", "ʔev.xon.ˈxa"], // Psalm 81:8
+    ["שָׁפְ֒טָה הָאָרֶץ", "שׇׁפְ֒טָה הָאָרֶץ", "ʃof.ˈta"], // Psalm 82:8
+    ["וַיָּגָר שָׁם", "וַיָּ֥גׇר שָׁם", "va.ˈja.goʁ"], // Deuteronomy 26:5
+    ["וַיָּרָץ לִקְרָאתָם", "וַיָּ֤רׇץ לִקְרָאתָם", "va.ˈja.ʁot͡s"], // Genesis 18:2
+    ["וַיָּקָץ מוֹאָב", "וַיָּ֣קׇץ מוֹאָב", "va.ˈja.kot͡s"] // Numbers 22:3
+  ]) {
+    for (const style of styles) {
+      assert.equal(style.transliterateWithStressMarks(source), style.transliterateWithStressMarks(marked));
+      const { segments } = style.transliterateWithAlignment(source);
+      const word = segments[0];
+      const selected = speech.sourceForTargetSelection(source, segments, {start: word.targetStart, end: word.targetEnd});
+      assert.equal(ipa(selected), expected);
+    }
+    assert.equal(ipa(source), expected);
+  }
+  assert.equal(ipa("וַיָּקָץ בְּיִשְׂרָאֵל"), "va.ja.ˈkat͡s"); // 1 Kings 11:25
+  assert.match(ipa("וַיָּגָֽר"), /gaʁ$/u); // explicit accent on the final kamatz
+});
+
 test("holam-vav preserves a previous vowel and consonantal vav", () => {
   for (const [source, control] of [
     ["עָוֹן", "עָוֺן"], ["עֲוֹנוֹת", "עֲוֺנוֹת"], ["מִצְוֹתָיו", "מִצְוֺתָיו"],
