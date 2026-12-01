@@ -28,8 +28,33 @@
     }
   }
 
+  // The v3 text_only response excludes footnotes. Legacy responses wrap them
+  // in marked sup/i elements, sometimes with formatting inside the note.
+  function withoutFootnotes(source) {
+    if (!source.includes("footnote")) return source;
+    let result = "", copied = 0, depth = 0, outerTag;
+    for (const match of source.matchAll(/<(\/?)(i|sup)\b([^>]*)>/giu)) {
+      const [, closing, tag, attrs] = match;
+      if (depth) {
+        if (tag.toLowerCase() !== outerTag) continue;
+        depth += closing ? -1 : 1;
+        if (!depth) copied = match.index + match[0].length;
+      } else if (!closing) {
+        const classes = /\sclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s/>]+))/iu.exec(attrs);
+        if (!(classes?.[1] ?? classes?.[2] ?? classes?.[3])?.split(/\s+/u)
+          .some(name => name === "footnote" || name === "footnote-marker")) continue;
+        result += source.slice(copied, match.index);
+        copied = match.index;
+        outerTag = tag.toLowerCase();
+        depth = 1;
+      }
+    }
+    // An incomplete note tag gives no safe ending for an omission.
+    return result + source.slice(copied);
+  }
+
   function cleanText(value) {
-    return String(value || "")
+    return withoutFootnotes(String(value || ""))
       .replace(/<\/?(?:br|p|div|li|hr)\b[^>]*>/gi, " ")
       .replace(/<[^>]*>/g, "")
       .replace(/&(nbsp|thinsp|ensp|emsp|hairsp);|&#160;|&#xA0;/gi, " ")

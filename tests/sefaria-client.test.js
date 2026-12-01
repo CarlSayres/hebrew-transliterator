@@ -347,6 +347,22 @@ test("cleans encoded spacing and legacy markup from excerpts", () => {
   );
 });
 
+test("legacy imports read the same verse when Sefaria includes vocalized editorial footnotes", async () => {
+  const ending = "מִנְּשֹֽׂא׃"; // Genesis 4:13 gives an alternative spelling in a footnote.
+  const annotated = 'מִנְּשֹֽׂא<sup class="footnote-marker">*</sup>' +
+    '<i data-ref="a" class="edition footnote">(בספרי ספרד ואשכנז <i>מִנְּשֽׂוֹא</i>)</i>׃';
+  const client = new SefariaClient({ fetchImpl: async url => url.includes("/v3/")
+    ? jsonResponse({ versions: [] })
+    : jsonResponse({ ref: "Genesis 4:13", categories: ["Tanakh"], he: annotated }) });
+  const result = await client.loadText("Genesis 4:13");
+  assert.equal(result.text, ending);
+  assert.deepEqual(result.verseNumbers, [13]);
+  assert.equal(cleanText("רָ<i class='footnote'>הֶעָרָה</i>אוּ"), "רָאוּ");
+  assert.equal(cleanText("<i>שָׁלוֹם</i> <sup>ב</sup> (כֵּן) [לֹא]"), "שָׁלוֹם ב (כֵּן) [לֹא]");
+  assert.equal(cleanText('<i class="footnote-title">מִלָּה</i>'), "מִלָּה");
+  assert.equal(cleanText('<i class="footnote">טוֹב'), "טוֹב");
+});
+
 test("removes Masora circles from Sefaria text while preserving accent segol", () => {
   assert.equal(
     cleanText("בְּכָל֯־לְ֯בָבְ֒ךָ"),
