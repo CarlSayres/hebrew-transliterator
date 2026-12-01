@@ -85,6 +85,7 @@
   // its sh'va, which distinguishes it from a sin carrying a shared holam.
   const missingSinPointing = new Map([
     ["וְעָשוּ", "שׂ"], ["לַעֲשות", "שׂ"], ["וְלַעֲשות", "שׂ"], ["רֶמֶש", "שׂ"],
+    ["לַעֲשוֹת", "שׂ"], ["וְלַעֲשוֹת", "שׂ"],
     ["לְיִשרָאֵל", "שְׂ"], ["וְיִשרָאֵל", "שְׂ"], ["נַעֲשוּ", "שׂ"], ["שֶׁעָשוּ", "שׂ"],
     ["שֶׁעָשָה", "שָׂ"], ["וַתַּעַש", "שׂ"], ["עָשִֹיתָ", "שִׂ"], ["יָשִים", "שִׂ"],
     ["בְּמַשָּא", "שָּׂ"], ["הַשָדֶה", "שָּׂ"], ["הַשָּעִיר", "שָּׂ"], ["הַנְּשוּאִים", "שׂ"],
@@ -691,12 +692,12 @@
     return !getVowelMark(previous) && !hasShuruk(previous);
   }
 
-  function repairMissingHolamMalei(clusters) {
-    clusters.forEach((cluster, index) => {
-      if (shouldRepairMissingHolamMalei(clusters, index)) {
-        cluster.marks.push(MARKS.HOLAM);
-      }
-    });
+  function repairMissingHolamMalei(clusters, word) {
+    // Read the original marks before inserting any. In מְבואו the first
+    // insertion would otherwise make the final vav look like a redundant mater.
+    const carriers = clusters.filter((cluster, index) => shouldRepairMissingHolamMalei(clusters, index));
+    for (const cluster of carriers) cluster.marks.push(MARKS.HOLAM);
+    return carriers.length ? clusters.map(c => c.base + c.marks.join("")).join("") : word;
   }
 
   function isStressShevaNucleus(clusters, index) {
@@ -2268,7 +2269,6 @@
     }
 
     pronunciationHebrewWord(word, tzere = "e") {
-      const cleaned = stripTropeAndMeteg(word);
       const speechCleaned = word
         .normalize("NFD")
         .replace(/[\u05af\u05c4\u05c5]/g, "")
@@ -2283,8 +2283,8 @@
         return speechCleaned;
       }
 
+      word = repairMissingHolamMalei(clusters, word);
       markLexicalInitials(clusters, this.ruleset);
-      repairMissingHolamMalei(clusters);
       assignStress(clusters, this.ruleset);
       applyMissingMetegKamatzSheva(clusters, word, this.ruleset);
       applyForcedKamatzGadol(clusters, word, this.ruleset);
@@ -2293,7 +2293,7 @@
       applyForcedSilentShevas(clusters, word, this.ruleset);
       classifyVowels(clusters, this.ruleset);
       classifyShevas(clusters, this.ruleset);
-      if (this.ruleset.exceptions.silentInitialPrefixSheva?.[cleaned]) {
+      if (this.ruleset.exceptions.silentInitialPrefixSheva?.[stripTropeAndMeteg(word)]) {
         forceSilentInitialPrefixSheva(clusters);
       }
       applyForcedSilentShevas(clusters, word, this.ruleset);
@@ -2560,6 +2560,7 @@
     transliterateMaqafParts(words, format = "text", verseEnd = false) {
       const options = outputOptions(this.ruleset);
       const clusterGroups = words.map((word) => parseClusters(word));
+      const readings = words.map((word, index) => repairMissingHolamMalei(clusterGroups[index], word));
       const combinedClusters = clusterGroups.flat();
       const normalizedGroup = words.map((word) => stripMarks(word)).join("־");
       const separator = options.fusedMaqafWords.includes(normalizedGroup)
@@ -2572,7 +2573,7 @@
           : format;
 
       return {
-        parts: words.map((word, index) =>
+        parts: readings.map((word, index) =>
           this.transliterateWord(word, clusterGroups[index], true, wordFormat)
         ),
         separator,
@@ -2606,6 +2607,8 @@
     }
 
     transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false) {
+      const wordClusters = clusters || parseClusters(word);
+      if (!stressAssigned) word = repairMissingHolamMalei(wordClusters, word);
       const normalized = normalize(word);
       const cleaned = stripTropeAndMeteg(word);
       const noMarks = stripMarks(word);
@@ -2629,7 +2632,7 @@
         // An exception supplies a spelling. A cantillation mark can still
         // locate its stressed vowel, including when "ai" spells one vowel.
         if (!stressOverride && usesStressMarks(format) && !niqqudless) {
-          const marked = clusters || parseClusters(word);
+          const marked = wordClusters;
           const furtive = isFurtivePatach(marked, marked.length - 1);
           if (!stressAssigned) assignStress(marked, this.ruleset, verseEnd);
           const nuclei = getSyllableNuclei(marked);
@@ -2653,14 +2656,11 @@
         return usesStressMarks(format) ? markStress(phrase) : phrase;
       }
 
-      const wordClusters = clusters || parseClusters(word);
       if (!hasWordVocalization(wordClusters)) {
         return word;
       }
 
       markLexicalInitials(wordClusters, this.ruleset);
-
-      repairMissingHolamMalei(wordClusters);
       if (!stressAssigned) {
         assignStress(wordClusters, this.ruleset, verseEnd);
       }

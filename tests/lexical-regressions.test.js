@@ -7,6 +7,37 @@ const { HebrewRulesets, HebrewTransliterator } = loadTransliterator();
 const { Transliterator } = HebrewTransliterator;
 const audio = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 
+test("a missing holam dot is restored before classifying stems, kamatz, sh'va and stress", () => {
+  const pairs = [
+    ["מִישׁור", "מִישׁוֹר"], ["מִדּו", "מִדּוֹ"], ["כִּסִּיתו", "כִּסִּיתוֹ"],
+    ["מִזְמור", "מִזְמוֹר"], ["מִלְחָמות", "מִלְחָמוֹת"], ["מִצְותֶיךָ", "מִצְוֹתֶיךָ"],
+    ["וּלְעָבְדו", "וּלְעָבְדוֹ"], ["בְּעָמְדו", "בְּעָמְדוֹ"], ["כַּנְפות", "כַּנְפוֹת"],
+    ["עַד־מְבואו", "עַד־מְבוֹאוֹ"], ["בְּבואו", "בְּבוֹאוֹ"], ["מֵאות", "מֵאוֹת"],
+    ["אֲבותֵינוּ", "אֲבוֹתֵינוּ"], ["אָבות", "אָבוֹת"], ["אֱלוהַּ", "אֱלוֹהַּ"],
+    ["כַּאדונֵינוּ", "כַּאדוֹנֵינוּ"], ["וְלַעֲשוֹת", "וְלַעֲשׂוֹת"]
+  ];
+  for (const [source, pointed] of pairs) {
+    for (const style of HebrewRulesets.all) {
+      for (const doubling of [false, true]) {
+        const engine = new Transliterator({ ...style, output: { ...style.output, doubleDageshChazak: doubling } });
+        assert.equal(engine.transliterateWithStressMarks(source), engine.transliterateWithStressMarks(pointed), source);
+        assert.equal(engine.transliterateWithAlignment(source).segments.at(-1).sourceEnd, source.length);
+      }
+    }
+    for (const tzere of ["e", "ei"]) {
+      const engine = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, tzere));
+      const sounds = s => speech.prepareAzureHebrew(s, engine).lexicon.map(entry => entry.phoneme);
+      assert.deepEqual(sounds(source), sounds(pointed), source);
+    }
+  }
+  const lev = new Transliterator(HebrewRulesets.levShalem);
+  for (const [word, expected] of [["מִזְמור", "Mizmor"], ["מִדּו", "Mido"], ["מִישׁור", "Mishor"],
+    ["כִּסִּיתו", "Kisito"], ["מִיּוֹם", "Mi-yom"], ["צֹאון", "Tzon"]]) {
+    assert.equal(lev.transliterate(word), expected);
+  }
+  assert.equal(speech.prepareAzureHebrew("עַד־מְבואו", audio).lexicon[0].phoneme, "ʔad.me.vo.ˈʔo");
+});
+
 test("lexical initials keep their stems together, and internal dagesh can double", () => {
   const style = HebrewRulesets.levShalem;
   const single = new Transliterator(style);

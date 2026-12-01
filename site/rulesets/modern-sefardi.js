@@ -98,7 +98,8 @@
     "בַּיהֹוָה": "Badonai",
     "כַּיהֹוָה": "Kadonai",
     "כֵּאלֹהֵינוּ": "Keloheinu",
-    "כַּאדונֵינוּ": "Kadoneinu",
+    "כַּאדוֹנֵינוּ": "Kadoneinu",
+    "כַּאדֹנֵינוּ": "Kadoneinu",
     "הִוא": "hi",
     "הֽוּא": "hu",
     "הַהִוא": "hahi",
@@ -110,8 +111,6 @@
     "גדֶל": "godel",
     "גּדֶל": "godel",
     "שפָתַי": "sefatay",
-    "אֲבותֵינוּ": "avoteinu",
-    "אָבות": "avot",
     "יַעֲקב": "yaakov",
     "הַכּל": "hakol",
     "בְּעָלְמָא": "be·alma",
@@ -389,7 +388,8 @@
     "אֱלהֵינוּ": { vowelFromEnd: 2 },
     "כֵּאלֹהֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
     "לֵאלהֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
-    "כַּאדונֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
+    "כַּאדוֹנֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
+    "כַּאדֹנֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
     "אֱלֹהֶיךָ": { vowelFromEnd: 2 },
     "אֱלהֶיךָ": { vowelFromEnd: 2 }
   };
