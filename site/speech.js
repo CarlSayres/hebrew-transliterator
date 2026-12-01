@@ -15,6 +15,38 @@
       .trim();
   }
 
+  // A single Sefaria segment can be imported without the adjacent ד and ו.
+  // In those passages confirm both the section and the attested line opening.
+  const numberedHeyOpenings = [
+    [/Sefirat HaOmer|Counting of the Omer/iu, /^ב?אייר(?:[\s,]|$)/u],
+    [/Baraita of Rabbi Yishmael|Interpretive Principles of Rabbi Yishmael/iu, /^ו?מפרט וכלל/u],
+    [/Mizmor LeDavid/iu, /^תערך לפני/u],
+    [/Song of Songs|Shir HaShirim/iu, /^באתי לגני/u],
+    [/Pirkei Avot|Ethics of the Fathers/iu, /^(?:יוסי בן|הוא היה|רבי חנינא|רבי יוחנן|עשרה נסים|אל תבקש|הלל אומר)/u],
+    [/Readings after the Service/iu, /^(?:כבד את|אני מאמין)/u],
+    [/Kabbalat Shabbat/iu, /^המכבה את/u],
+    [/Morning Prayer|Ketoret/iu, /^זבחי שלמי/u],
+    [/Mishnayot for a Mourner/iu, /^שלשה (?:תרבוסין|לגין)/u]
+  ];
+
+  function withoutHebrewListNumbers(text, ref = "") {
+    const source = String(text || "");
+    const label = /^([^\S\r\n]*(?:\d+\.[^\S\r\n]*)?)([דהו])(?=[^\S\r\n])/u;
+    if (!/^[^\S\r\n]*(?:\d+\.[^\S\r\n]*)?ה[^\S\r\n]/mu.test(source)) return source;
+    const lines = source.split(/(\r\n|\r|\n)/u);
+    return lines.map((line, index) => {
+      const match = label.exec(line);
+      if (match?.[2] !== "ה") return line;
+      const sequence = label.exec(lines[index - 2] || "")?.[2] === "ד" &&
+        label.exec(lines[index + 2] || "")?.[2] === "ו";
+      const opening = line.slice(match[0].length).trimStart().normalize("NFD")
+        .replace(/\p{M}/gu, "").replace(/[־\s]+/gu, " ");
+      if (!sequence && !numberedHeyOpenings.some(([section, words]) => section.test(ref) && words.test(opening))) return line;
+      // Equal UTF-16 length keeps both text columns' selection offsets valid.
+      return match[1] + " " + line.slice(match[0].length);
+    }).join("");
+  }
+
   function chunks(text, maximumLength = 240) {
     const prepared = prepareText(text);
     const limit = Number.isInteger(maximumLength) && maximumLength >= 20
@@ -516,12 +548,14 @@
 
   function prepareAzureHebrew(text, transliterator) {
     // Azure receives the reading itself, including when it does not match a lexicon entry.
-    const spoken = distinguishVerseEndings(azurePronunciationText(transliterator.nameReadingsForSpeech(spokenQereText(text))));
+    const reading = spokenQereText(withoutHebrewListNumbers(text));
+    const spoken = distinguishVerseEndings(azurePronunciationText(transliterator.nameReadingsForSpeech(reading)));
     const lexicon = lexiconEntries(spoken, transliterator);
     return { text: speakableHebrewOnly(spoken, lexicon), lexicon };
   }
 
   return {
+    withoutHebrewListNumbers,
     prepareText,
     chunks,
     selectedOrAll,

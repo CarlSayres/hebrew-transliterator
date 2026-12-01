@@ -398,10 +398,16 @@
     return { start, end: start + range.toString().length };
   }
 
+  function hebrewForAudio() {
+    const imported = lastImportedSefariaContext;
+    const ref = imported && speechTools.audioSourceType(input.value, imported.text) === "sefaria" ? imported.ref : "";
+    return speechTools.withoutHebrewListNumbers(input.value, ref);
+  }
+
   function updateLinkedHighlightsFromSelection() {
     if (document.activeElement === input) {
       speechSelectionSnapshot = input.selectionStart !== input.selectionEnd
-        ? speechTools.selectedOrAll(input.value, {
+        ? speechTools.selectedOrAll(hebrewForAudio(), {
             start: input.selectionStart,
             end: input.selectionEnd
           }, currentAlignment.segments)
@@ -420,7 +426,7 @@
     const offsets = outputSelectionOffsets(window.getSelection());
     if (offsets) {
       speechSelectionSnapshot = speechTools.sourceForTargetSelection(
-        input.value,
+        hebrewForAudio(),
         currentAlignment.segments,
         offsets
       );
@@ -446,14 +452,14 @@
       Number.isInteger(input.selectionStart) &&
       input.selectionStart !== input.selectionEnd
     ) {
-      return speechTools.selectedOrAll(input.value, {
+      return speechTools.selectedOrAll(hebrewForAudio(), {
         start: input.selectionStart,
         end: input.selectionEnd
       }, currentAlignment.segments);
     }
     const offsets = outputSelectionOffsets(window.getSelection());
-    return speechTools.sourceForTargetSelection(
-      input.value,
+    return offsets && speechTools.sourceForTargetSelection(
+      hebrewForAudio(),
       currentAlignment.segments,
       offsets
     );
@@ -1871,7 +1877,7 @@
       stopAudio();
       return;
     }
-    const hebrew = speechSelectionSnapshot ?? selectedHebrewForSpeech() ?? input.value;
+    const hebrew = speechSelectionSnapshot ?? selectedHebrewForSpeech() ?? hebrewForAudio();
     try {
       const prepared = await prepareAudio(hebrew);
       playingAudio = prepared.audio;
@@ -1897,7 +1903,7 @@
     event.preventDefault();
   });
   speechDownloadButton.addEventListener("click", async () => {
-    const hebrew = speechSelectionSnapshot ?? selectedHebrewForSpeech() ?? input.value;
+    const hebrew = speechSelectionSnapshot ?? selectedHebrewForSpeech() ?? hebrewForAudio();
     const rate = playbackRate();
     let controller;
     let exportUrl;

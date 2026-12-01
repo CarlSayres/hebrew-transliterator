@@ -237,6 +237,24 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await page.getByRole("button", { name: "Stop audio", exact: true }).click();
     assert.deepEqual(await page.evaluate(() => window.players.map(player => player.paused)), [true, true]);
 
+    const psalmRef = "Siddur Ashkenaz, Shabbat, Third Meal, Mizmor LeDavid 5";
+    passage = ["ה תַּעֲרֹךְ לְפָנַי"];
+    await importRef(psalmRef);
+    await page.waitForFunction(ref => document.querySelector("#sefariaStatus").textContent.startsWith("Imported " + ref + "."), psalmRef);
+    const fullPsalm = page.waitForEvent("download");
+    await page.click("#speechDownloadButton");
+    await fullPsalm;
+    assert.equal(audioRequests.at(-1).text, "תַּעֲרֹךְ לְפָנַי".normalize("NFC"));
+    await editor.evaluate(el => {
+      el.focus();
+      el.setSelectionRange(el.value.indexOf("ה"), el.value.indexOf(" לְפָנַי"));
+      el.dispatchEvent(new Event("select"));
+    });
+    const partialPsalm = page.waitForEvent("download");
+    await page.click("#speechDownloadButton");
+    await partialPsalm;
+    assert.equal(audioRequests.at(-1).text, "תַּעֲרֹךְ".normalize("NFC"));
+
     const search = async term => {
       await page.fill("#sefariaQuery", term);
       await page.click("#sefariaSearchButton");

@@ -7,6 +7,82 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("printer's hyphens, pronounced taryag and wide letters keep one word and one selection", () => {
+  for (const [printed, ordinary] of [
+    ["יְ‑יָ", "יְיָ"], ["אֱ‑לֹהֵינוּ", "אֱלֹהֵינוּ"], ["אֱ-לֹהֵינוּ", "אֱלֹהֵינוּ"],
+    ["תַּרְיַ״ג", "תַּרְיַג"], ['וְתַרְיַ"ג', "וְתַרְיַג"], ["ﬣַנִּזְרָֽק", "הַנִּזְרָֽק"],
+    ["ﬣ׳", "ה׳"], ["אֱלֹﬣֵֽינוּ", "אֱלֹהֵֽינוּ"], ["לְמֶֽﬥֶךְ", "לְמֶֽלֶךְ"]
+  ]) {
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const prefix = "שָׁלוֹם ";
+      const text = prefix + printed + " כֵּן";
+      const result = engine.transliterateWithAlignment(text, "stressMarks");
+      assert.equal(result.text, engine.transliterateWithStressMarks(text.replace(printed, ordinary)));
+      assert.equal(result.segments.length, 3);
+      const middle = result.segments[1];
+      assert.equal(text.slice(middle.sourceStart, middle.sourceEnd), printed);
+      const selected = speech.sourceForTargetSelection(text, result.segments, { start: middle.targetStart, end: middle.targetEnd });
+      assert.deepEqual(ipa(selected), ipa(ordinary));
+      assert.equal(engine.unvocalizedWords(printed).length, 0);
+    }
+    assert.deepEqual(speech.prepareAzureHebrew(printed, audio), speech.prepareAzureHebrew(ordinary, audio));
+  }
+  assert.deepEqual(ipa("תַּרְיַ״ג"), ["taʁ.ˈjag"]);
+  assert.deepEqual(ipa("יְ‑יָ אֱ‑לֹהֵינוּ"), ipa("אֲדֹנָי אֱלֹהֵינוּ"));
+  assert.deepEqual(ipa("עַל-יְדֵי"), ipa("עַל יְדֵי"));
+  assert.deepEqual(ipa("יוֵ‑יָ"), ipa("יוֵ יָ"));
+  assert.deepEqual(ipa('זצ"ל'), []);
+});
+
+test("a fifth item is silent in a sequence, an imported segment and selections", () => {
+  const verse = "ה תַּעֲרֹךְ לְפָנַי";
+  const ref = "Siddur Ashkenaz, Shabbat, Third Meal, Mizmor LeDavid 5";
+  const source = "4. ד שָׁלוֹם\r\n5. " + verse + "\r\n6. ו שָׁלוֹם";
+  const masked = speech.withoutHebrewListNumbers(source);
+  assert.equal(masked, source.replace("5. ה", "5.  "));
+  assert.equal(speech.withoutHebrewListNumbers(verse, ref), " " + verse.slice(1));
+  assert.deepEqual(ipa(source), ipa(masked));
+  const start = source.indexOf(verse);
+  assert.deepEqual(ipa(speech.selectedOrAll(masked, { start, end: start + verse.length })), ipa(verse.slice(1)));
+  assert.equal(speech.withoutHebrewListNumbers(verse), verse);
+  assert.deepEqual(ipa("ה שֹׁמְרִי"), ipa("אֲדֹנָי שֹׁמְרִי"));
+  assert.deepEqual(ipa("ה׳"), ipa("אֲדֹנָי"));
+});
+
+test("MAM-backed kamatz readings apply before stress assignment and retain an explicit meteg", () => {
+  for (const [ordinary, marked] of [
+    ["עַד־עָמְד֛וֹ", "עַד־עׇמְד֛וֹ"], ["תָעָבְדֵ֑ם", "תׇעׇבְדֵ֑ם"],
+    ["תָֽעָבְדֵ֔ם", "תָֽעׇבְדֵ֔ם"], ["וַיָּשָׁב֩", "וַיָּשׇׁב֩"],
+    ["שָׁלְטָנְה֑וֹן", "שׇׁלְטָנְה֑וֹן"], ["בְ֭אָהָלְךָ", "בְ֭אׇהׇלְךָ"]
+  ]) {
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(ordinary), engine.transliterateWithStressMarks(marked));
+    }
+    assert.deepEqual(ipa(ordinary), ipa(marked));
+  }
+  assert.deepEqual(ipa("עַד־עָמְד֛וֹ"), ["ʔad.ʔom.ˈdo"]);
+  assert.notDeepEqual(ipa("תָֽעָבְדֵ֔ם"), ipa("תׇעׇבְדֵ֔ם"));
+});
+
+test("plain tzere in Yisrael and prefixed Eloheinu follows the preference; stress stays on hei", () => {
+  for (const choice of ["e", "ei"]) {
+    const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice));
+      assert.equal(engine.transliterate("יִשרָאֵל"), "Yisra" + choice + "l");
+      assert.equal(engine.transliterate("בְּיִשרָאֵל"), "Beyisra" + choice + "l");
+      assert.equal(engine.transliterate("כֵּאלֹהֵינוּ"), "K" + choice + "loheinu");
+      assert.equal(engine.transliterate("לֵאלהֵינוּ"), "L" + choice + "loheinu");
+    }
+    const prepared = speech.prepareAzureHebrew("יִשרָאֵל כֵּאלֹהֵינוּ לֵאלהֵינוּ", voice);
+    const vowel = choice === "ei" ? "ej" : "e";
+    assert.deepEqual(prepared.lexicon.map(entry => entry.phoneme),
+      ["jis.ʁa.ˈ" + vowel + "l", "k" + vowel + ".lo.ˈhej.nu", "l" + vowel + ".lo.ˈhej.nu"]);
+  }
+});
+
 test("Tashlich's vav + zero-width joiner + holam stays one word in display, selection and speech", () => {
   const words = ["עָו\u200dֹן", "עֲו\u200dֹנֹתֵֽינוּ", "מִצְו\u200dֹתֶיךָ", "עֲו\u200dֹנוֹת", "עֲו\u200dֹנוֹתָיו"];
   for (const word of words) {

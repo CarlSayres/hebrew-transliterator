@@ -155,10 +155,36 @@
     ["כְּתָב", { index: 1, trailingMaqaf: true }] // Ezekiel 24:2, [כְּתָב־]לְךָ
   ].map(([word, rule]) => [normalize(word), rule]));
 
-  function resolveContextualKamatz(tokens) {
+  // Each marked position agrees across the matching MAM forms. Resolve the
+  // spelling before stress and sh'va analysis, including inside maqaf groups.
+  const attestedKatanPositions = new Map();
+  for (const marked of (
+    "וַיָּשׇׁב תׇעׇבְדֵם בְּנׇקְבוֹ עׇמְדוֹ וְנׇעׇבְדֵם אֲבׇדְךָ אֲבׇדְכֶם " +
+    "בְּעׇבְרְכֶם וַתָּקׇם וַיָּחׇן יׇטְבָה מׇאׇסְכֶם וּפׇעׇלְכֶם וּפׇעׇלְךָ " +
+    "חׇרְבֹתֶיהָ עׇזְבָם קׇטׇבְךָ רׇדְפוֹ שׇׂרְפוֹ פׇּעׇלְךָ בְאׇהׇלְךָ " +
+    "בְּיׇסְדִי שׇׁלְטָנְהוֹן עׇמְדֶךָ חׇרְבֹתָיו עׇמְדָם"
+  ).split(" ")) {
+    const letters = normalize(marked).match(/[א-ת]\p{M}*/gu);
+    const positions = letters.flatMap((letter, index) => letter.includes(MARKS.QAMATS_QATAN) ? [index] : []);
+    attestedKatanPositions.set(normalize(marked.replaceAll(MARKS.QAMATS_QATAN, MARKS.QAMATS)), positions);
+  }
+
+  function resolveKamatzReadings(tokens) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew" || !token.value.includes(MARKS.QAMATS)) continue;
-      const rule = contextualKatan.get(stripTropeAndMeteg(token.value));
+      const spelling = stripTropeAndMeteg(token.value);
+      const positions = attestedKatanPositions.get(normalize(spelling.replaceAll(MARKS.QAMATS_QATAN, MARKS.QAMATS)));
+      if (positions) {
+        const letters = token.value.match(/[א-ת]\p{M}*/gu);
+        for (const index of positions) {
+          if (!/[\u0591-\u05ae\u05bd]/u.test(letters[index])) {
+            letters[index] = letters[index].replace(MARKS.QAMATS, MARKS.QAMATS_QATAN);
+          }
+        }
+        token.value = letters.join("");
+        continue;
+      }
+      const rule = contextualKatan.get(spelling);
       if (!rule) continue;
       if (rule.trailingMaqaf) {
         // The normal maqaf-group analysis handles directly connected words.
@@ -181,6 +207,9 @@
   // Make spelling repairs before tokenization and divine-name matching. The boundary
   // map lets either text column continue to select the original Hebrew characters.
   const readingRepairs = new RegExp([
+    /(?<=(?<![א-ת\p{M}])יְ)[‐‑-](?=יָ(?![א-ת\p{M}]))/.source,
+    /(?<=(?<![א-ת\p{M}])אֱ)[‐‑-](?=לֹהֵינו(?:ּ(?![א-ת\p{M}])| \u05bc(?:לָדַעַת|$)))/.source,
+    /(?<=(?<![א-ת\p{M}])(?:וְ)?ת(?:ַּ|ַּ|ַ)רְיַ)["״](?=ג(?![א-ת\p{M}]))/.source,
     /(?<=ו)\u200d\u05b9/.source, // Tashlich's consonantal vav + holam
     /(?<=[\p{Script=Hebrew}\u034f])[\u200d-\u200f\u00ad]+(?=[\p{Script=Hebrew}\u034f])/.source,
     /(?<=ב(?:ֵּ|ֵּ)רְ) (?=֒כוֹ(?![א-ת\p{M}]))/.source, // Menucha Vesimcha
@@ -188,6 +217,8 @@
   ].join("|"), "gu");
 
   function analysisInput(original) {
+    // Each of these compatibility glyphs maps to one ordinary Hebrew letter.
+    original = original.replace(/[\ufb20-\ufb28]/gu, char => char.normalize("NFKC"));
     let offsets;
     let copied = 0;
     const text = original.replace(readingRepairs, (match, start) => {
@@ -270,7 +301,7 @@
       }
     }
     resolveDivineNames(tokens);
-    resolveContextualKamatz(tokens);
+    resolveKamatzReadings(tokens);
     return tokens;
   }
 
@@ -2518,7 +2549,13 @@
       const normalized = normalize(word);
       const cleaned = stripTropeAndMeteg(word);
       const noMarks = stripMarks(word);
-      const exact = this.ruleset.exceptions.exactWords[normalized] || this.ruleset.exceptions.exactWords[cleaned];
+      let exact = this.ruleset.exceptions.exactWords[normalized] || this.ruleset.exceptions.exactWords[cleaned];
+      if (exact && this.ruleset.vowels.tzere === "ei") {
+        // Change the plain tzere only. A following tzere-yod in Eloheinu or
+        // the sh'va in be-Yisrael already has its own spelling.
+        if (cleaned.endsWith("יִשרָאֵל")) exact = exact.replace(/el$/iu, "eil");
+        else if (/^[וכל]ֵ\p{M}*א/u.test(cleaned)) exact = exact.replace(/e/iu, vowel => vowel + "i");
+      }
       const phrase = this.ruleset.exceptions.phraseCapitalization[normalized] || this.ruleset.exceptions.phraseCapitalization[cleaned];
       const canUseNiqqudless = normalized === noMarks || noMarks.includes("יהוה") || noMarks === "יי";
       const niqqudless = canUseNiqqudless ? this.ruleset.exceptions.niqqudless[noMarks] : null;

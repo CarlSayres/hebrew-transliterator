@@ -379,6 +379,8 @@
     "שְׁתַּיִם": { vowelFromEnd: 2, unaccentedOnly: true },
     "אֱלֹהֵינוּ": { vowelFromEnd: 2 },
     "אֱלהֵינוּ": { vowelFromEnd: 2 },
+    "כֵּאלֹהֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
+    "לֵאלהֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
     "אֱלֹהֶיךָ": { vowelFromEnd: 2 },
     "אֱלהֶיךָ": { vowelFromEnd: 2 }
   };
