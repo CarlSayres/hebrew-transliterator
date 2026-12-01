@@ -7,6 +7,46 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("the tzere of -enu carries stress with or without a mater yod", () => {
+  for (const [plain, marked, sound] of [
+    ["מַלְכֵּנוּ", "מַלְכֵּ֖נוּ", "mal.ˈke.nu"], // Isaiah 33:22, Avinu Malkeinu
+    ["עֲנֵנוּ", "עֲנֵ֔נוּ", "ʔa.ˈne.nu"], // 1 Kings 18:26
+    ["תְּפִלָּתֵנוּ", "תְּפִלָּתֵ֖נוּ", "te.fi.la.ˈte.nu"],
+    ["לְאַחֹתֵנוּ", "לְאַחֹתֵ֖נוּ", "le.ʔa.xo.ˈte.nu"],
+    ["וּפָקְדֵנוּ", "וּפָקְדֵֽנוּ", "u.fok.ˈde.nu"]
+  ]) {
+    assert.deepEqual(ipa(plain), [sound]);
+    assert.deepEqual(ipa(marked), [sound]);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(plain), engine.transliterateWithStressMarks(marked));
+    }
+  }
+  const ei = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "ei"));
+  assert.equal(speech.prepareAzureHebrew("מַלְכֵּנוּ", ei).lexicon[0].phoneme, "mal.ˈkej.nu");
+  assert.deepEqual(ipa("יִתֵּנוּ יִתְּנוּ"), ["ji.ˈte.nu", "ji.te.ˈnu"]); // tzere vs sh'va
+  assert.deepEqual(ipa("מַלְכֵּנ֖וּ"), ["mal.ke.ˈnu"]); // written locating accent
+});
+
+test("the ships in Psalm 107 keep their qatan in prayer texts and selected audio", () => {
+  const word = "בָּאֳנִיּוֹת", pointed = "בׇּאֳנִיּוֹת";
+  for (const lead of ["הַיָּם", "מִצְרַיִם", "עֲבָדֶיךָ"]) { // Psalm 107:23, Deut 28:68, 1 Kings 22:50
+    const source = lead + " " + word;
+    assert.deepEqual(ipa(source), ipa(lead + " " + pointed));
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const aligned = engine.transliterateWithAlignment(source, "stressMarks");
+      assert.equal(aligned.text, engine.transliterateWithStressMarks(lead + " " + pointed));
+      const seg = aligned.segments.find(s => source.slice(s.sourceStart, s.sourceEnd) === word);
+      assert.deepEqual(ipa(speech.sourceForTargetSelection(source, aligned.segments,
+        { start: seg.targetStart, end: seg.targetEnd })), ["bo.ʔo.ni.ˈjot"]);
+    }
+  }
+  assert.equal(ipa("וְכַשְׂדִּים " + word).at(-1), "ba.ʔo.ni.ˈjot"); // Isaiah 43:14
+  assert.deepEqual(ipa(word), ["ba.ʔo.ni.ˈjot"]);
+  assert.equal(ipa("הַיָּם בָּֽאֳנִיּוֹת").at(-1), "ba.ʔo.ni.ˈjot"); // meteg preserves gadol
+});
+
 test("prayer editions retain the definite article and the readings of the parallel verses", () => {
   const lev = new HebrewTransliterator.Transliterator(HebrewRulesets.levShalem);
   for (const [source, word, pointed, printed, sound] of [

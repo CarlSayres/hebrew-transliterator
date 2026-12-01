@@ -361,8 +361,12 @@
     ["וַיָּמָד", { index: 2, next: "אֶת" }], // Ezekiel 40:28, contrast 40:48
     ["וַיָּקָץ", { index: 2, next: "מוֹאָב" }], // Numbers 22:3, contrast 1 Kings 11:25
     ["שָׁפְטָה", { index: 0, next: "הָאָרֶץ" }], // imperative in Psalm 82:8
+    // Psalm 107:23, Deuteronomy 28:68, 1 Kings 22:50; Isaiah 43:14 has gadol.
+    ["בָּאֳנִיּוֹת", { index: 0, previous: "הַיָּם מִצְרַיִם עֲבָדֶיךָ" }],
     ["כְּתָב", { index: 1, trailingMaqaf: true }] // Ezekiel 24:2, [כְּתָב־]לְךָ
-  ].map(([word, rule]) => [normalize(word), rule]));
+  ].map(([word, rule]) => [normalize(word), {
+    ...rule, neighbors: normalize(rule.previous || rule.next || "").split(" ")
+  }]));
 
   // Each marked position agrees across the matching MAM forms. Resolve the
   // spelling before stress and sh'va analysis, including inside maqaf groups.
@@ -405,7 +409,7 @@
         const neighbor = tokens[i + 2 * step];
         if (!(gap?.type === "maqaf" || (gap?.type === "other" && /^[ \t]+$/u.test(gap.value))) ||
             neighbor?.type !== "hebrew" ||
-            stripTropeAndMeteg(neighbor.value) !== normalize(rule.previous || rule.next)) continue;
+            !rule.neighbors.includes(stripTropeAndMeteg(neighbor.value))) continue;
       }
       const letters = token.value.match(/[א-ת]\p{M}*/gu);
       if (/[\u0591-\u05ae\u05bd]/u.test(letters[rule.index])) continue;
@@ -1033,9 +1037,9 @@
       const spelling = clusterLookupKey(clusters, lastWordStart);
       if (penultimateSyllable >= 0 && (ruleset?.exceptions?.penultimateStress?.[spelling] ||
           ((ruleset?.exceptions?.prayerPenultimateStress?.[spelling] ||
-            // The possessive endings -ekha and -einu stress the vowel before
-            // the mater yod (Nehemiah 9:19, Psalm 12:5). Explicit stress wins.
-            /(?:ֶ[ּׁׂ]*יךָ|ֵ[ּׁׂ]*ינוּ)$/u.test(spelling) || hasPenultimateAyim(spelling)) &&
+            // Stress the vowel of -ekha, -einu or -enu, including the spelling
+            // without mater yod (מַלְכֵּנוּ, Isaiah 33:22). Explicit stress wins.
+            /(?:ֶ[ּׁׂ]*יךָ|ֵ[ּׁׂ]*י?נוּ)$/u.test(spelling) || hasPenultimateAyim(spelling)) &&
             !clusters.some((cluster, index) => index >= lastWordStart &&
               hasEffectiveStressMarker(cluster, index, positionalHelpers))))) {
         primarySyllable = penultimateSyllable;
