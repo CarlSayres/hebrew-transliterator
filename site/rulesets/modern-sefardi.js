@@ -351,6 +351,8 @@
   };
 
   const silentShevaByWord = {
+    // Same mem as בִּמְשִׁיחָי in the printed Hodu (Lev Shalem, morning p. 29).
+    "בִמְשִׁיחָי": [1],
     // Narrow morphological/lexical exceptions. A broad suffix rule changes
     // many valid sh'va-na forms after long vowels.
     "אוּקִימְנָא": [4],

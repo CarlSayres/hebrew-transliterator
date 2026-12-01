@@ -7,6 +7,59 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("prayer editions retain the definite article and the readings of the parallel verses", () => {
+  const lev = new HebrewTransliterator.Transliterator(HebrewRulesets.levShalem);
+  for (const [source, word, pointed, printed, sound] of [
+    ["לְבִנְךָ בַּיוֹם הַהוּא", "בַּיוֹם", "בַּיּוֹם", "Ba-yom", "ba.ˈjom"], // Maggid, Exodus 13:8
+    ["בַּשָׁמַיִם הֵכִין", "בַּשָׁמַיִם", "בַּשָּׁמַיִם", "Ba-shamayim", "ba.ʃa.ˈma.jim"], // Psalm 103:19
+    ["וּרְשָׁעִים בַּח֣שֶׁךְ", "בַּח֣שֶׁךְ", "בַּחֹ֣שֶׁךְ", "Ba-ḥoshekh", "ba.ˈxo.ʃex"], // Hannah (1 Samuel 2:9)
+    ["כִּסֵּא הַוָּוֹת", "הַוָּוֹת", "הַוּוֹת", "Havot", "ha.ˈvot"], // Psalm 94:20
+    ["הַהִין לֹאיִל", "לֹאיִל", "לָאַיִל", "La-ayil", "la.ˈʔa.jil"] // Numbers 28:14
+  ]) {
+    const control = source.replace(word, pointed);
+    assert.deepEqual(ipa(source), ipa(control));
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const aligned = engine.transliterateWithAlignment(source, "stressMarks");
+      assert.equal(aligned.text, engine.transliterateWithStressMarks(control));
+      const segment = aligned.segments.find(s => source.slice(s.sourceStart, s.sourceEnd) === word);
+      const selected = speech.sourceForTargetSelection(source, aligned.segments,
+        { start: segment.targetStart, end: segment.targetEnd });
+      assert.deepEqual(ipa(selected), [sound]);
+    }
+    assert.equal(lev.transliterate(pointed), printed);
+  }
+  assert.equal(lev.transliterate("בְּיוֹם"), "B'yom"); // construct, no article
+  assert.equal(lev.nameReadingsForSpeech("לֹאיִל"), "לֹאיִל".normalize("NFD"));
+  // Psalm 105:15 has a soft bet where the parallel in 1 Chronicles 16:22 has a hard bet.
+  for (const [w, display, sound] of [["בִמְשִׁיחָי", "Vimshiḥay", "vim.ʃi.ˈxaj"], ["בִּמְשִׁיחָי", "Bimshiḥay", "bim.ʃi.ˈxaj"]]) {
+    assert.equal(lev.transliterate(w), display);
+    assert.deepEqual(ipa(w), [sound]);
+  }
+});
+
+test("unaccented dual and pausal -ayim retain the stress before yod", () => {
+  for (const [w, marked, sound] of [
+    ["לָעֵינַיִם", "לָעֵינַ֖יִם", "la.ʔej.ˈna.jim"],
+    ["בְּמֹאזְנָיִם", "בְּמֹאזְנָֽיִם", "be.moz.ˈna.jim"], // Isaiah 40:12
+    ["בַשָּׁמָיִם", "בַשָּׁמָ֑יִם", "va.ʃa.ˈma.jim"],
+    ["שְׂפָתָיִם", "שְׂפָתָֽיִם", "se.fa.ˈta.jim"],
+    ["יוֹמַיִם", "יוֹמַ֖יִם", "jo.ˈma.jim"],
+    ["יִרְאַת־שָׁמַיִם", "יִרְאַת־שָׁמַ֖יִם", "jiʁ.ʔat.ʃa.ˈma.jim"]
+  ]) {
+    assert.deepEqual(ipa(w), [sound]);
+    assert.deepEqual(ipa(marked), [sound]);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(w), engine.transliterateWithStressMarks(marked));
+    }
+  }
+  for (const [w, sound] of [
+    ["מֵחֳלָיִם", "me.xo.la.ˈjim"], ["שְׁפָיִם", "ʃe.fa.ˈjim"], ["פְּתָיִם", "pe.ta.ˈjim"],
+    ["הַצְּבָיִם", "ha.t͡se.va.ˈjim"], ["חַיִּים", "xa.ˈjim"], ["יוֹמַיִ֖ם", "jo.ma.ˈjim"]
+  ]) assert.deepEqual(ipa(w), [sound], w);
+});
+
 test("partial prayer pointing keeps the reading used in the original passage", () => {
   for (const [phrase, word, restored, sound] of [
     ["צְבָאוֹת. מְלא כָל", "מְלא", "מְלֹא", "me.ˈlo"], // Kedushah, Isaiah 6:3

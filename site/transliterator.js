@@ -64,6 +64,25 @@
 
   const FINAL_GUTTURALS = new Set(["ח", "ע", "ה"]);
   const BEFORE_FURTIVE_PATAH = new Set([MARKS.TSERE, MARKS.HOLAM, MARKS.HOLAM_HASER, MARKS.QUBUTS]);
+  // With qamatz, -ayim can also be final-stressed (e.g. שְׁפָיִם).
+  // Restrict the pausal reading to stems attested with stress before yod.
+  const pausalAyimStems = new Set(`
+    אזנים מאזנים אלפים אפים אפסים אפרים ארבעתים ירושלים ירכתים מים מצרים צהרים ברכים שמים שנים
+    גתים דבלים דבלתים אבנים חמתים ידים כרעים מחנים משפתים ערבים קרנים רגלים רחים מצלתים שערים
+    גדרתים דלתים מאתים שתים חלצים חמרתים יומים ימים ככרים כלאים כנפים כפים לחתים עינים
+    חרונים שדים מתנים נהרים נעלים ספרוים פעמים פרוים קריתים רשעתים שבעתים שנתים שפתים כפלים מגפים שולים
+  `.trim().split(/\s+/u));
+  function hasPenultimateAyim(spelling) {
+    if (/ַ[ּׁׂ]*יִם$/u.test(spelling)) return true;
+    if (!/ָ[ּׁׂ]*יִם$/u.test(spelling)) return false;
+    const letters = stripMarks(spelling);
+    // Retain lexical initial letters that can themselves look like a prefix.
+    const possiblePrefix = letters.match(/^ו?ש?[בכלמהד]?/u)[0];
+    for (let start = 0; start <= possiblePrefix.length; start++) {
+      if (pausalAyimStems.has(letters.slice(start))) return true;
+    }
+    return false;
+  }
   const BEGAD_KEFAT = new Set(["ב", "ג", "ד", "כ", "ך", "פ", "ף", "ת"]);
 
   function normalize(text) {
@@ -189,6 +208,10 @@
     ["ירֵד", "יֹרֵד", "הראש"], ["שׁלֵחַ", "שֹׁלֵחַ", "אנכי", "לכם"],
     ["ישְׁבוֹת", "יֹשְׁבוֹת", "בחלב"], ["לְיִשׂרָאֵל", "לְיִשְׂרָאֵל"], ["האָדָם", "הָאָדָם", "יחיה"]
   ]) addPrayerReading(spelling, reading, before, after);
+
+  addPrayerReading("בַּחשֶׁךְ", "בַּחֹשֶׁךְ"); // 1 Samuel 2:9, Psalm 112:4
+  addPrayerReading("לֹאיִל", "לָאַיִל", "ההין בשמן"); // the ram in Numbers 28:14, 15:6
+  addPrayerReading("הַוָּוֹת", "הַוּוֹת", "כסא מדבר"); // Psalms 94:20, 91:3
 
   function addPrayerReading(spelling, reading, before = "", after = "") {
     const entry = { reading: normalize(reading) };
@@ -523,6 +546,16 @@
       if (hasMark(clusters[0], "\u059d") && clusters.some((c, i) => i > 0 && hasMark(c, "\u0597"))) {
         clusters[0].prepositiveGeresh = true;
       }
+    }
+
+    // Definite ba-/la-/ka-/ha- doubles the opening letter of yom and shamayim.
+    // Prayer editions sometimes omit this dot (Exodus 13:8, 1 Chronicles 29:11).
+    const articleIndex = clusters[0]?.base === "ו" && hasMark(clusters[0], MARKS.SHEVA) ? 1 : 0;
+    const article = clusters[articleIndex], stem = clusters[articleIndex + 1];
+    if (stem && "בכלה".includes(article.base) && hasPatach(article) &&
+        (stem.base === "י" || stem.base === "ש") && !hasMark(stem, MARKS.DAGESH) &&
+        /^(?:יוֹם|שָׁמ[ַָ]יִם)$/u.test(clusterLookupKey(clusters, articleIndex + 1))) {
+      stem.marks.push(MARKS.DAGESH);
     }
 
     // Defective Jerusalem places the unwritten yod's hiriq on the lamed
@@ -1002,7 +1035,7 @@
           ((ruleset?.exceptions?.prayerPenultimateStress?.[spelling] ||
             // The possessive endings -ekha and -einu stress the vowel before
             // the mater yod (Nehemiah 9:19, Psalm 12:5). Explicit stress wins.
-            /(?:ֶ[ּׁׂ]*יךָ|ֵ[ּׁׂ]*ינוּ)$/u.test(spelling)) &&
+            /(?:ֶ[ּׁׂ]*יךָ|ֵ[ּׁׂ]*ינוּ)$/u.test(spelling) || hasPenultimateAyim(spelling)) &&
             !clusters.some((cluster, index) => index >= lastWordStart &&
               hasEffectiveStressMarker(cluster, index, positionalHelpers))))) {
         primarySyllable = penultimateSyllable;
