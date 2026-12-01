@@ -267,6 +267,14 @@
     "אָמְרוּ": true,
     "שֶׁאָמְרוּ": true,
     "וְשֶׁאָמְרוּ": true,
+    // Prayer quotations of Proverbs 31:13 and Lamentations 5:8, and the
+    // corresponding open syllables in the Kapparot and Tanach readings.
+    "דָּרְשָׁה": true,
+    "מָשְׁלוּ": true,
+    "תִּכָּנְסִי": true,
+    "יִנָּתְנוּ": true,
+    "עָוְתָה": true,
+    "וְרָוְתָה": true,
     "שָׁרְצוּ": true,
     "נָפְלוּ": true,
     "גָּבְרוּ": true,
@@ -381,6 +389,7 @@
     "אֱלהֵינוּ": { vowelFromEnd: 2 },
     "כֵּאלֹהֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
     "לֵאלהֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
+    "כַּאדונֵינוּ": { vowelFromEnd: 2, unaccentedOnly: true },
     "אֱלֹהֶיךָ": { vowelFromEnd: 2 },
     "אֱלהֶיךָ": { vowelFromEnd: 2 }
   };
@@ -419,6 +428,8 @@
   // Prayer spellings with consistent stress in the MAM accent audit. Use only
   // in unaccented words. Preserve the explicit reading in cantillated text.
   const prayerPenultimateStress = Object.fromEntries(`
+גָּזַלְנוּ חָמַסְנוּ סַרְנוּ סָלַחְתִּי פֶּסַח שֶׁמֶן פֶּרֶק נֵצַח נֶגֶב תֹּאַר
+אֲדוֹנֵינוּ אֲדֹנֵינוּ לַאֲדוֹנֵינוּ לַאֲדֹנֵינוּ וַאֲדֹנֵינוּ כַּאדוֹנֵינוּ לַאדוֹנֵינוּ
 אֱלִיעֶזֶר אֱלֹהַיִךְ אֱלֹהָיִךְ אֲבוֹתֵינוּ אֲמָתֶךָ אֲנָחְנוּ אִמְרָתֶךָ אִמֶּךָ אִתָּנוּ אֵינֶנּוּ
 אֵלִיָּהוּ אֵלֵינוּ אֵלֶיהָ אֵצֶל אֵשֶׁת אֶלֶף אֶפְרַיִם אֶפְרָיִם אֶפֶס אֶרֶךְ
 אַחֵינוּ אַחֶרֶת אַיִל אַפֶּךָ אָבִיךָ אָבִינוּ אָבֶן אָהַבְתָּ אָהָבְתִּי אָחִיךָ

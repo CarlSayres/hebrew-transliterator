@@ -81,6 +81,20 @@
     return normalize(value).replace(/[\u0591-\u05af\u05bd\u05bf]/g, "");
   }
 
+  // These prayer-book spellings have an undotted sin. Yisrael also lacks
+  // its sh'va, which distinguishes it from a sin carrying a shared holam.
+  const missingSinPointing = new Map([
+    ["וְעָשוּ", "שׂ"], ["לַעֲשות", "שׂ"], ["וְלַעֲשות", "שׂ"], ["רֶמֶש", "שׂ"],
+    ["לְיִשרָאֵל", "שְׂ"], ["וְיִשרָאֵל", "שְׂ"]
+  ].map(([word, reading]) => [normalize(word), reading]));
+
+  function pointedReading(value) {
+    const word = normalize(value);
+    if (!word.includes("ש") || word.includes(MARKS.SIN_DOT) || word.includes(MARKS.SHIN_DOT)) return word;
+    const reading = missingSinPointing.get(stripTropeAndMeteg(word));
+    return reading ? normalize(word.replace("ש", reading)) : word;
+  }
+
   function knownUnvocalizedException(word, ruleset) {
     const normalized = normalize(word);
     const cleaned = stripTropeAndMeteg(word);
@@ -207,6 +221,8 @@
   // Make spelling repairs before tokenization and divine-name matching. The boundary
   // map lets either text column continue to select the original Hebrew characters.
   const readingRepairs = new RegExp([
+    /(?<=(?<![א-ת\p{M}])נֶ)ײ(?=ֽדֶר(?![א-ת\p{M}]))/.source, // Koren Yizkor, bli neder
+    /(?<=(?<![א-ת\p{M}])קַ)ײ(?=ֽלּוּ(?![א-ת\p{M}]))/.source, // Koren Yizkor, II Samuel 1:23
     /(?<=(?<![א-ת\p{M}])יְ)[‐‑-](?=יָ(?![א-ת\p{M}]))/.source,
     /(?<=(?<![א-ת\p{M}])אֱ)[‐‑-](?=לֹהֵינו(?:ּ(?![א-ת\p{M}])| \u05bc(?:לָדַעַת|$)))/.source,
     /(?<=(?<![א-ת\p{M}])(?:וְ)?ת(?:ַּ|ַּ|ַ)רְיַ)["״](?=ג(?![א-ת\p{M}]))/.source,
@@ -253,7 +269,7 @@
       if (mode === "sofPasuq" && tokens.at(-1)?.type === "hebrew") {
         tokens.at(-1).verseEnd = true;
       }
-      if (buffer) tokens.push({ type: mode, value: mode === "other" ? buffer : normalize(buffer),
+      if (buffer) tokens.push({ type: mode, value: mode === "other" ? buffer : pointedReading(buffer),
         sourceStart: bufferStart, sourceEnd: end });
       buffer = "";
     };
@@ -523,6 +539,14 @@
       !getVowelMark(cluster) &&
       !hasMark(cluster, MARKS.SHEVA)
     );
+  }
+
+  function isConsonantalDottedVav(clusters, index) {
+    const next = clusters[index + 1];
+    if (!hasShuruk(clusters[index]) || next?.base !== "ו") return false;
+    // Medial וּ can carry the following mater (הַוּוֹת). At the start of
+    // וּוִדּוּי the second vav has its own vowel and the first supplies /u/.
+    return index > 0 || isHolamMalei(clusters, index + 1) || !(getVowelMark(next) || hasMark(next, MARKS.SHEVA));
   }
 
   function hasPatach(cluster) {
@@ -863,7 +887,7 @@
       index === 0 ||
       cluster.wordFinal ||
       cluster.base === "ה" ||
-      (hasShuruk(cluster) && clusters[index + 1]?.base !== "ו")
+      (hasShuruk(cluster) && !isConsonantalDottedVav(clusters, index))
     ) {
       return false;
     }
@@ -1079,10 +1103,10 @@
         return;
       }
 
-      // In the ָיְ sequence, yod completes the ay diphthong. Its sh'va is
-      // silent, but the yod does not turn the preceding kamatz into qatan.
+      // A yod closing ay is silent. A vav here is usually silent too, with
+      // attested vocal exceptions such as עָוְתָה in Esther 1:16.
       if (
-        ["י", "ו"].includes(cluster.base) &&
+        (cluster.base === "י" || (cluster.base === "ו" && !cluster.forceVocalSheva)) &&
         previous &&
         hasMark(previous, MARKS.QAMATS)
       ) {
@@ -2061,13 +2085,8 @@
         return;
       }
 
-      if (
-        cluster.base === "ו" &&
-        hasMark(cluster, MARKS.DAGESH) &&
-        !getVowelMark(cluster) &&
-        !hasMark(cluster, MARKS.SHEVA)
-      ) {
-        if (clusters[index + 1]?.base === "ו") {
+      if (hasShuruk(cluster)) {
+        if (isConsonantalDottedVav(clusters, index)) {
           add(consonant, clusterOutputStress, true);
           if (isHolamMalei(clusters, index + 1)) add(ruleset.vowels.holam, clusterOutputStress);
           return;
@@ -2664,6 +2683,7 @@
       followsDashedInitialPrefix,
       forceSilentInitialPrefixSheva,
       hasShuruk,
+      isConsonantalDottedVav,
       isDageshChazak,
       isFinalYodVav,
       isFurtivePatach,

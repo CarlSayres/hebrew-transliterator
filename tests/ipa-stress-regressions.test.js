@@ -7,6 +7,58 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("unaccented prayer-book verbs, nouns and Adoneinu retain their attested stress", () => {
+  for (const [plain, marked, expected] of [
+    ["גָּזַלְנוּ", "גָּזַֽלְנוּ", "ga.ˈzal.nu"], ["חָמַסְנוּ", "חָמַֽסְנוּ", "xa.ˈmas.nu"],
+    ["סַרְנוּ", "סַֽרְנוּ", "ˈsaʁ.nu"], ["סָלַחְתִּי", "סָלַ֖חְתִּי", "sa.ˈlax.ti"],
+    ["פֶּסַח", "פֶּ֥סַח", "ˈpe.sax"], ["שֶׁמֶן", "שֶׁ֖מֶן", "ˈʃe.men"],
+    ["פֶּרֶק", "פֶּֽרֶק", "ˈpe.ʁek"], ["נֵצַח", "נֵ֣צַח", "ˈne.t͡sax"],
+    ["נֶגֶב", "נֶ֥גֶב", "ˈne.gev"], ["תֹּאַר", "תֹּ֖אַר", "ˈto.ʔaʁ"],
+    ["אֲדוֹנֵינוּ", "אֲדוֹנֵ֣ינוּ", "ʔa.do.ˈnej.nu"], ["אֲדֹנֵינוּ", "אֲדֹנֵ֑ינוּ", "a.do.ˈnej.nu"]
+  ]) {
+    assert.deepEqual(ipa(plain), [expected], plain);
+    assert.deepEqual(ipa(plain), ipa(marked), marked);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(plain), engine.transliterateWithStressMarks(marked), plain);
+    }
+  }
+  for (const word of ["וַאֲדֹנֵינוּ", "לַאֲדוֹנֵינוּ", "כַּאדונֵינוּ", "לַאדונֵינוּ"]) {
+    assert.match(ipa(word)[0], /ˈnej\.nu$/u, word);
+  }
+  assert.deepEqual(ipa("שֶׁמֶ֥ן"), ["ʃe.ˈmen"]); // A locating accent overrides the fallback.
+});
+
+test("attested undotted sins and Yizkor spellings survive selection and speech preparation", () => {
+  for (const [printed, pointed] of [
+    ["וְעָשוּ", "וְעָשׂוּ"], ["לַעֲשות", "לַעֲשׂוֹת"], ["וְלַעֲשות", "וְלַעֲשׂוֹת"],
+    ["לְיִשרָאֵל", "לְיִשְׂרָאֵל"], ["וְיִשרָאֵל", "וְיִשְׂרָאֵל"], ["רֶמֶש", "רֶמֶשׂ"],
+    ["וְעָש֨וּ", "וְעָשׂ֨וּ"], ["נֶײֽדֶר", "נֶֽדֶר"], ["קַײֽלּוּ", "קַֽלּוּ"]
+  ]) {
+    const source = "שָׁלוֹם " + printed + " כֵּן";
+    for (const choice of ["e", "ei"]) {
+      const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+      const pronunciation = text => speech.prepareAzureHebrew(text, voice).lexicon.map(entry => entry.phoneme);
+      const expected = pronunciation(pointed);
+      assert.equal(expected.length, 1);
+      assert.deepEqual(pronunciation(source), pronunciation(source.replace(printed, pointed)));
+      for (const style of HebrewRulesets.all) {
+        const engine = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice));
+        const result = engine.transliterateWithAlignment(source, "stressMarks");
+        assert.equal(result.text, engine.transliterateWithStressMarks(source.replace(printed, pointed)), printed);
+        assert.equal(result.segments.length, 3);
+        const middle = result.segments[1];
+        assert.equal(source.slice(middle.sourceStart, middle.sourceEnd), printed);
+        const selected = speech.sourceForTargetSelection(source, result.segments, { start: middle.targetStart, end: middle.targetEnd });
+        assert.deepEqual(pronunciation(selected), expected);
+      }
+    }
+  }
+  assert.deepEqual(ipa("וְעָשׁוּ"), ["ve.ʔa.ˈʃu"]); // Keep an explicitly marked shin.
+  const engine = new HebrewTransliterator.Transliterator(HebrewRulesets.mishkanTefilah);
+  assert.equal(engine.transliterate("װײס"), "װײס");
+});
+
 test("printer's hyphens, pronounced taryag and wide letters keep one word and one selection", () => {
   for (const [printed, ordinary] of [
     ["יְ‑יָ", "יְיָ"], ["אֱ‑לֹהֵינוּ", "אֱלֹהֵינוּ"], ["אֱ-לֹהֵינוּ", "אֱלֹהֵינוּ"],

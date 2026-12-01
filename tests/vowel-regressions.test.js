@@ -9,6 +9,31 @@ const styles = runtime.HebrewRulesets.all.map(style => new Transliterator(style)
 const speechEngine = new Transliterator(speech.speechRuleset(runtime.HebrewRulesets.speechEnglish, "e"));
 const ipa = word => speech.prepareAzureHebrew(word, speechEngine).lexicon[0].phoneme;
 
+test("initial shuruk before a pointed consonantal vav keeps its u sound", () => {
+  for (const [word, expected] of [["וּוִדּוּי", "u.vi.ˈduj"], ["וּוִדּוּיָיו", "u.vi.du.ˈjav"]]) {
+    assert.equal(ipa(word), expected);
+    for (const style of styles) assert.match(style.transliterate(word), /^U-?viduy/u);
+  }
+  assert.equal(ipa("הַוּוֹת"), "ha.ˈvot");
+  assert.equal(ipa("וּלְצַוּ֣וֹת"), "ul.t͡sa.ˈvot");
+});
+
+test("reviewed kamatz before sh'va in prayers, Esther and Jeremiah stays gadol", () => {
+  for (const [word, expected] of [
+    ["דָּרְשָׁה", "da.ʁe.ˈʃa"], ["מָשְׁלוּ", "ma.ʃe.ˈlu"],
+    ["תִּכָּנְסִי", "ti.ka.ne.ˈsi"], ["יִנָּתְנוּ", "ji.nat.ˈnu"],
+    ["עָוְתָ֖ה", "ʔa.ve.ˈta"], ["וְרָוְתָ֖ה", "ve.ʁa.ve.ˈta"]
+  ]) {
+    assert.equal(ipa(word), expected, word);
+    for (const style of styles) {
+      const rendered = style.transliterate(word).toLowerCase();
+      assert.ok(rendered.includes("a") && !rendered.includes("o"), word + " " + rendered);
+    }
+  }
+  assert.equal(ipa("חָכְמָה"), "xox.ˈma");
+  assert.equal(ipa("מִצְרָיְמָה"), "mit͡s.ʁaj.ˈma");
+});
+
 test("ordinary and explicit kamatz katan agree in attested words and their suffixes", () => {
   for (const [ordinary, marked, expected] of [
     ["לִשְׁמָרְךָ֖", "לִשְׁמׇרְךָ֖", "liʃ.moʁ.ˈxa"],
