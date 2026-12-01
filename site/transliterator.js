@@ -827,7 +827,10 @@
     } else if (!markedSyllables.size || positionalHelpers.get("\u05ad")?.size === 0) {
       const spelling = clusterLookupKey(clusters, lastWordStart);
       if (penultimateSyllable >= 0 && (ruleset?.exceptions?.penultimateStress?.[spelling] ||
-          (ruleset?.exceptions?.prayerPenultimateStress?.[spelling] &&
+          ((ruleset?.exceptions?.prayerPenultimateStress?.[spelling] ||
+            // The possessive endings -ekha and -einu stress the vowel before
+            // the mater yod (Nehemiah 9:19, Psalm 12:5). Explicit stress wins.
+            /(?:ֶ[ּׁׂ]*יךָ|ֵ[ּׁׂ]*ינוּ)$/u.test(spelling)) &&
             !clusters.some((cluster, index) => index >= lastWordStart &&
               hasEffectiveStressMarker(cluster, index, positionalHelpers))))) {
         primarySyllable = penultimateSyllable;

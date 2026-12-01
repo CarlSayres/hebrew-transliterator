@@ -7,6 +7,25 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("unaccented -ekha and -einu endings retain the stress of their pointed parallels", () => {
+  for (const [plain, marked, expected] of [
+    ["בְּרַחֲמֶיךָ", "בְּרַחֲמֶ֣יךָ", "be.ʁa.xa.ˈme.xa"], // Nehemiah 9:19
+    ["יְדִידֶיךָ", "יְדִידֶ֑יךָ", "je.di.ˈde.xa"], // Psalm 60:7
+    ["חַיֵּינוּ", "חַיֵּ֖ינוּ", "xa.ˈjej.nu"], // Isaiah 38:20
+    ["שְׂפָתֵינוּ", "שְׂפָתֵ֣ינוּ", "se.fa.ˈtej.nu"], // Psalm 12:5
+    ["כָּל־יְדִידֶיךָ", "כָּל־יְדִידֶ֑יךָ", "kol.je.di.ˈde.xa"]
+  ]) {
+    assert.deepEqual(ipa(plain), [expected]);
+    assert.deepEqual(ipa(plain), ipa(marked));
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(plain), engine.transliterateWithStressMarks(marked));
+    }
+  }
+  assert.deepEqual(ipa("יְדִידֶיךָ֔"), ["je.di.de.ˈxa"]); // an explicit final accent
+  assert.deepEqual(ipa("אֹיְבֵיכֶם"), ["ʔo.je.vej.ˈxem"]); // distinct plural ending
+});
+
 test("unaccented prayer-book verbs, nouns and Adoneinu retain their attested stress", () => {
   for (const [plain, marked, expected] of [
     ["גָּזַלְנוּ", "גָּזַֽלְנוּ", "ga.ˈzal.nu"], ["חָמַסְנוּ", "חָמַֽסְנוּ", "xa.ˈmas.nu"],
