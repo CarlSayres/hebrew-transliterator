@@ -482,6 +482,11 @@
 
   function speechRuleset(baseRuleset, tzere) {
     const ruleset = rulesetForTzere(baseRuleset, tzere);
+    // The display convention capitalizes אֵל as El. Its plain tzere still
+    // follows the listener's vowel choice, including inside בֵּית־אֵל.
+    if (ruleset.vowels.tzere === "ei" && ruleset.exceptions?.exactWords?.["אֵל"] === "El") {
+      ruleset.exceptions.exactWords["אֵל"] = "Eil";
+    }
     ruleset.consonants = {
       ...(ruleset.consonants || {}),
       "א": "'",

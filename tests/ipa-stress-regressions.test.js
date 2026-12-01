@@ -7,6 +7,22 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("the audio tzere preference applies to El by itself and in a maqaf group", () => {
+  const { Transliterator } = HebrewTransliterator;
+  for (const choice of ["e", "ei"]) {
+    const voice = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    const name = choice === "ei" ? "ejl" : "el";
+    for (const [input, expected] of [
+      ["אֵל", "ˈ" + name], ["לְבֵֽית־אֵ֖ל", "le.vejt.ˈ" + name], // Genesis 12:8
+      ["אֵל־קַנּוֹא", name + ".ka.ˈno"], // Joshua 24:19
+      ["אֶל", "ˈʔel"] // the preposition has segol
+    ]) assert.deepEqual(speech.prepareAzureHebrew(input, voice).lexicon.map(e => e.phoneme), [expected]);
+    for (const style of HebrewRulesets.all) {
+      assert.equal(new Transliterator(speech.rulesetForTzere(style, choice)).transliterate("אֵל"), "El");
+    }
+  }
+});
+
 test("holam segolate nouns follow their located accents in both full and defective spellings", () => {
   for (const [word, phoneme] of [
     ["נֹעַם", "ˈno.ʔam"], ["נוֹעַם", "ˈno.ʔam"], ["כְּזוֹהַר", "ke.ˈzo.haʁ"],
