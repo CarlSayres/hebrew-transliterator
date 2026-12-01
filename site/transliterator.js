@@ -212,6 +212,8 @@
   addPrayerReading("בַּחשֶׁךְ", "בַּחֹשֶׁךְ"); // 1 Samuel 2:9, Psalm 112:4
   addPrayerReading("לֹאיִל", "לָאַיִל", "ההין בשמן"); // the ram in Numbers 28:14, 15:6
   addPrayerReading("הַוָּוֹת", "הַוּוֹת", "כסא מדבר"); // Psalms 94:20, 91:3
+  addPrayerReading("כְּרב", "כְּרֹב", "", "גדלו"); // Psalm 150:2
+  addPrayerReading("בִּגְבוּרתָיו", "בִּגְבוּרֹתָיו");
 
   function addPrayerReading(spelling, reading, before = "", after = "") {
     const entry = { reading: normalize(reading) };
@@ -257,6 +259,12 @@
   function resolvePrayerPointing(tokens) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew") continue;
+      // The pausal noun in “resounding cymbals” (Psalm 150:5, שָׁ֑מַע)
+      // differs from the verb “he heard”. Keep the reading when selected.
+      if (token.value === "שָׁמַע" && prayerNeighbor(tokens, i, -1) === "בצלצלי") {
+        token.value = token.spokenReading = normalize("שָֽׁמַע");
+        continue;
+      }
       const spelling = stripTropeAndMeteg(token.value);
       const attested = attestedPrayerReadings.get(spelling);
       if (attested && (!attested.before || attested.before.includes(prayerNeighbor(tokens, i, -1)) ||

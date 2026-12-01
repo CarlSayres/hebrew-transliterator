@@ -7,6 +7,33 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("Psalm 150 keeps its missing vowels and the stress of its instruments", () => {
+  const phrase = "הַלְלוּהוּ בִּגְבוּרתָיו הַלְלוּהוּ כְּרב גֻּדְלוֹ";
+  const pointed = "הַלְלוּהוּ בִּגְבוּרֹתָיו הַלְלוּהוּ כְּרֹב גֻּדְלוֹ";
+  assert.deepEqual(ipa(phrase), ipa(pointed));
+  assert.ok(ipa(phrase).includes("big.vu.ʁo.ˈtav"));
+  assert.ok(ipa(phrase).includes("ke.ˈʁov"));
+  for (const style of HebrewRulesets.all) {
+    const engine = new HebrewTransliterator.Transliterator(style);
+    assert.equal(engine.transliterate(phrase), engine.transliterate(pointed));
+    for (const gap of [" ", "־"]) {
+      const source = "בְצִלְצְלֵי" + gap + "שָׁמַע";
+      const witness = source.replace("שָׁמַע", "שָׁ֑מַע");
+      assert.deepEqual(ipa(source), ipa(witness));
+      const aligned = engine.transliterateWithAlignment(source, "stressMarks");
+      assert.equal(aligned.text, engine.transliterateWithStressMarks(witness));
+      const last = aligned.segments.at(-1);
+      assert.deepEqual(ipa(speech.sourceForTargetSelection(source, aligned.segments,
+        { start: last.targetStart, end: last.targetEnd })), ["ˈʃa.ma"]);
+    }
+    assert.equal(engine.transliterateWithStressMarks("בְּתֵקַע בְּנֵבֶל"),
+      engine.transliterateWithStressMarks("בְּתֵ֣קַע בְּנֵ֣בֶל"));
+  }
+  assert.deepEqual(ipa("בְּתֵקַע בְתֵקַע בְּנֵבֶל נֵבֶל"), ["be.ˈte.ka", "ve.ˈte.ka", "be.ˈne.vel", "ˈne.vel"]);
+  assert.deepEqual(ipa("שָׁמַע תֵּקַע"), ["ʃa.ˈma", "te.ˈka"]); // independent verbs
+  assert.equal(ipa("בְצִלְצְלֵי שָׁמַ֔ע").at(-1), "ʃa.ˈma"); // supplied contrary accent
+});
+
 test("the tzere of -enu carries stress with or without a mater yod", () => {
   for (const [plain, marked, sound] of [
     ["מַלְכֵּנוּ", "מַלְכֵּ֖נוּ", "mal.ˈke.nu"], // Isaiah 33:22, Avinu Malkeinu
