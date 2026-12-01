@@ -7,6 +7,37 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("a long vowel before two final sh'vas does not insert a syllable into the coda", () => {
+  for (const [word, display, phoneme] of [
+    ["וַתֵּֽבְךְּ", "Vatevk", "va.ˈtevk"], ["וַיֵּֽבְךְּ", "Vayevk", "va.ˈjevk"],
+    ["נֵרְדְּ", "Nerd", "ˈneʁd"], ["תּ֥וֹסְףְּ", "Tosp", "ˈtosp"]
+  ]) {
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, "e"));
+      assert.equal(engine.transliterate(word), display);
+    }
+    assert.deepEqual(ipa(word), [phoneme]);
+  }
+  assert.deepEqual(ipa("הַקֹּשְׁטְ"), ["ha.ˈkoʃt"]); // incense offering
+  assert.deepEqual(ipa("יִשְׁמְרוּ"), ["jiʃ.me.ˈʁu"]); // medial pair
+  assert.deepEqual(ipa("וּבְצִלְּךְ"), ["uv.ˈt͡si.lex"]); // dagesh in the lamed
+});
+
+test("the daughters' blessing keeps its feminine vowel when selected in either column", () => {
+  const line = "יְשִׂמְךְ אֱלֹהִים כְּשָׂרָה";
+  const pointed = line.replace("מְ", "מֵ");
+  assert.deepEqual(ipa(line), ipa(pointed));
+  assert.equal(ipa("יְשִׂמְךָ אֱלֹהִים")[0], "je.sim.ˈxa");
+  for (const style of HebrewRulesets.all) {
+    const engine = new HebrewTransliterator.Transliterator(style);
+    const aligned = engine.transliterateWithAlignment(line, "stressMarks");
+    assert.equal(aligned.text, engine.transliterateWithStressMarks(pointed));
+    const s = aligned.segments[0];
+    assert.deepEqual(ipa(speech.selectedOrAll(line, { start: s.sourceStart, end: s.sourceEnd }, aligned.segments)), ["je.si.ˈmex"]);
+    assert.deepEqual(ipa(speech.sourceForTargetSelection(line, aligned.segments, { start: s.targetStart, end: s.targetEnd })), ["je.si.ˈmex"]);
+  }
+});
+
 test("prayer-book holam encoded with a left dot preserves consonants and stress", () => {
   for (const [printed, pointed] of [
     ["מִי כָּמׂכָה", "מִי כָּמֹכָה"], ["עׂז", "עֹז"], // Mi Chamocha and Selichot

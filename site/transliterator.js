@@ -204,6 +204,7 @@
   // same edition, e.g. an offering (עֹלָה) or a verb (עָלָה). Keep the
   // original consonants and apply the reading attested in the quoted phrase.
   for (const [spelling, reading, before, after] of [
+    ["יְשִׂמְךְ", "יְשִׂמֵךְ", "", "אלהים"], // Friday-night blessing for daughters
     ["קדֶשׁ", "קֹדֶשׁ", "טהור שמה בהדרת שבת שרפי מקרא אדמת העולה בין"],
     ["יאמֵרוּ", "יֹאמֵרוּ", "נוראתיך מלכותך ברוך"], ["עלַת", "עֹלַת", "", "תמיד שבת התמיד חדש"],
     ["לֵאמר", "לֵאמֹר"], ["עלָה", "עֹלָה", "עצי ליום תקריבו האחד אשה והקרבתם"],
@@ -1450,6 +1451,16 @@
         firstOfIdenticalLetters
       ) {
         cluster.sheva = "vocal";
+        return;
+      }
+
+      // In וַיֵּבְךְּ and נֵרְדְּ the first of two final sh'vas closes the
+      // preceding syllable even after a long vowel. An undotted final khaf
+      // can instead belong to a suffixed prayer form such as זוּלָתְךְ.
+      const last = clusters[index + 1];
+      if (last?.wordFinal && hasMark(last, MARKS.SHEVA) && !hasStressMarker(cluster) &&
+          (last.base !== "ך" || hasMark(last, MARKS.DAGESH))) {
+        cluster.sheva = "silent";
         return;
       }
 
