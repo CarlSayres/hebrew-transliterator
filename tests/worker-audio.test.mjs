@@ -136,14 +136,17 @@ test("uses fixed Hila settings, stores Sefaria audio, and reuses the cache", asy
   assert.equal(state.points.length, 1);
 });
 
-test("Deuteronomy 6:5 keeps an audible brief sh'va and final stress in the verse and the selected word", async () => {
+test("Deuteronomy 6:5 speaks levavekha in one piece in the full verse, maqaf group and selected word", async () => {
   const state = makeEnv();
   const { HebrewTransliterator, HebrewRulesets } = genesisAudit.loadTransliterator();
   const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "ei"));
+  // The full verse as cached by the previous, three-fragment pronunciation.
+  const splitVerseKey = "audio/49411b4f5c54c403bb810d2c30e846edf6a0bdb7c1ce8c7304c1e6e3f467ad5e.mp3";
+  await state.bucket.put(splitVerseKey, new Uint8Array([1]), {customMetadata: {sefariaReferences: "Deuteronomy 6:5"}});
   for (const [input, beginning] of [
     ["לְבָבְךָ", "le.va"], ["בְּכׇל־לְבָבְךָ֥", "be.xol.le.va"],
     ["וְאָ֣הַבְתָּ֔ אֵ֖ת יְהֹוָ֣ה אֱלֹהֶ֑יךָ בְּכׇל־לְבָבְךָ֥ וּבְכׇל־נַפְשְׁךָ֖ וּבְכׇל־מְאֹדֶֽךָ׃", "be.xol.le.va"],
-    ["לְבַבְכֶם לְבָֽבְךָ", null]
+    ["וּבְכׇל לְבַבְכֶם לְבָֽבְךָ", null]
   ]) {
     const {text, lexicon} = speech.prepareAzureHebrew(input, voice);
     const pronunciation = lexicon.map(({grapheme, phoneme}) => [grapheme, phoneme])
@@ -159,8 +162,12 @@ test("Deuteronomy 6:5 keeps an audible brief sh'va and final stress in the verse
     if (!beginning) continue;
     const sentence = state.azureBodies.at(-1).match(/<s>(.*?)<\/s>/u)[1];
     assert.equal(sentence.replace(/<[^>]+>/gu, ""), text);
-    assert.ok(sentence.includes(`ph="${beginning}"`));
-    assert.match(sentence, /<\/phoneme><prosody rate="1\.5"><phoneme alphabet="ipa" ph="ve">בְ<\/phoneme><\/prosody><phoneme alphabet="ipa" ph="ˈxa">ךָ/u);
+    const reading = beginning + ".ve.ˈxa";
+    const target = lexicon.find(entry => entry.phoneme === reading).grapheme;
+    const uninterrupted = `<phoneme alphabet="ipa" ph="${reading}">${target}</phoneme>`;
+    assert.ok(sentence.includes(uninterrupted), sentence);
+    assert.equal((sentence.match(/<phoneme /gu) || []).length, 1);
+    assert.doesNotMatch(sentence, /<break\b/u);
     assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "HIT");
   }
 });

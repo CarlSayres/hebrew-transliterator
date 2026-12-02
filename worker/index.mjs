@@ -394,23 +394,19 @@ function speechSentences(text, maximumLength = 500) {
   return sentences;
 }
 
-// Hila renders the penultimate vocal sh'va of לְבָבְךָ as a full-length /e/.
-// Keep the same phones and explicitly shorten only that unstressed syllable.
-function briefShevaSsml(grapheme, phoneme) {
+// Keep the vocal sh'va and final stress in one utterance. Mid-word prosody
+// boundaries made Hila pause after le-va in the full Shema.
+function levavekhaSsml(grapheme, phoneme) {
   const word = grapheme.normalize("NFC");
   if (!word.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "").endsWith("לְבָבְךָ")) return null;
-  const reading = /^((?:.+\.)?le\.va)\.ve\.ˈxa$/u.exec(phoneme);
-  const parts = /^(.*)(בְ\p{M}*)(ךָ\p{M}*)$/u.exec(word);
-  if (!reading || !parts) return null;
-  const phone = (ipa, hebrew) => `<phoneme alphabet="ipa" ph="${xmlEscape(ipa)}">${xmlEscape(hebrew)}</phoneme>`;
-  return phone(reading[1], parts[1]) +
-    `<prosody rate="1.5">${phone("ve", parts[2])}</prosody>` + phone("ˈxa", parts[3]);
+  if (!/(?:^|\.)le\.va\.ve\.ˈxa$/u.test(phoneme)) return null;
+  return `<prosody rate="0.65"><phoneme alphabet="ipa" ph="${xmlEscape(phoneme)}">${xmlEscape(word)}</phoneme></prosody>`;
 }
 
 function buildSsml(text, lexiconUrl, entries) {
   const timedWords = new Map();
   for (const { grapheme, phoneme } of entries) {
-    const markup = briefShevaSsml(grapheme, phoneme);
+    const markup = levavekhaSsml(grapheme, phoneme);
     if (markup) timedWords.set(grapheme.normalize("NFC"), markup);
   }
   const sentences = speechSentences(text)
@@ -433,7 +429,7 @@ async function audioCacheKey(text, tzere, entries) {
   const identity = JSON.stringify({
     text,
     pronunciation: entries.map(({ grapheme, phoneme }) => [
-      grapheme.normalize("NFC"), briefShevaSsml(grapheme, phoneme) || phoneme
+      grapheme.normalize("NFC"), levavekhaSsml(grapheme, phoneme) || phoneme
     ]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
     voice: AUDIO_VOICE,
     rate: AUDIO_RATE,
