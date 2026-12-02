@@ -394,9 +394,31 @@ function speechSentences(text, maximumLength = 500) {
   return sentences;
 }
 
-function buildSsml(text, lexiconUrl) {
+// Hila renders the penultimate vocal sh'va of לְבָבְךָ as a full-length /e/.
+// Keep the same phones and explicitly shorten only that unstressed syllable.
+function briefShevaSsml(grapheme, phoneme) {
+  const word = grapheme.normalize("NFC");
+  if (!word.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "").endsWith("לְבָבְךָ")) return null;
+  const reading = /^((?:.+\.)?le\.va)\.ve\.ˈxa$/u.exec(phoneme);
+  const parts = /^(.*)(בְ\p{M}*)(ךָ\p{M}*)$/u.exec(word);
+  if (!reading || !parts) return null;
+  const phone = (ipa, hebrew) => `<phoneme alphabet="ipa" ph="${xmlEscape(ipa)}">${xmlEscape(hebrew)}</phoneme>`;
+  return phone(reading[1], parts[1]) +
+    `<prosody rate="1.5">${phone("ve", parts[2])}</prosody>` + phone("ˈxa", parts[3]);
+}
+
+function buildSsml(text, lexiconUrl, entries) {
+  const timedWords = new Map();
+  for (const { grapheme, phoneme } of entries) {
+    const markup = briefShevaSsml(grapheme, phoneme);
+    if (markup) timedWords.set(grapheme.normalize("NFC"), markup);
+  }
   const sentences = speechSentences(text)
-    .map((sentence) => `      <s>${xmlEscape(sentence)}</s>`)
+    .map((sentence) => {
+      const escaped = xmlEscape(sentence);
+      const spoken = timedWords.size ? escaped.replace(/[א-ת][א-ת\p{M}]*/gu, word => timedWords.get(word) || word) : escaped;
+      return `      <s>${spoken}</s>`;
+    })
     .join("\n");
   return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="he-IL">\n  <voice name="${AUDIO_VOICE}">\n    <lexicon uri="${xmlEscape(lexiconUrl)}"/>\n    <mstts:silence type="Sentenceboundary-exact" value="140ms"/>\n    <prosody rate="${AUDIO_RATE}">\n${sentences}\n    </prosody>\n  </voice>\n</speak>`;
 }
@@ -410,7 +432,9 @@ async function sha256Hex(value) {
 async function audioCacheKey(text, tzere, entries) {
   const identity = JSON.stringify({
     text,
-    pronunciation: entries.map(({ grapheme, phoneme }) => [grapheme.normalize("NFC"), phoneme]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
+    pronunciation: entries.map(({ grapheme, phoneme }) => [
+      grapheme.normalize("NFC"), briefShevaSsml(grapheme, phoneme) || phoneme
+    ]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
     voice: AUDIO_VOICE,
     rate: AUDIO_RATE,
     tzere,
@@ -602,7 +626,7 @@ async function generateAudio({ cacheKey, text, payload, sourceRef }, env, rateKe
   // Azure needs a server-to-server URL that does not require a browser challenge.
   const lexiconUrl = `${AUDIO_LEXICON_ORIGIN}/api/audio/lexicon/${lexiconId}.xml`;
   const lexicon = buildLexicon(payload.lexicon);
-  const ssml = buildSsml(text, lexiconUrl);
+  const ssml = buildSsml(text, lexiconUrl, payload.lexicon);
   await env.AUDIO_BUCKET.put(lexiconKey, lexicon, {
     httpMetadata: { contentType: "application/pls+xml; charset=utf-8" }
   });

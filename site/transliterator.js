@@ -364,7 +364,7 @@
     "תַּרְיַג תַרְיַג וְתַרְיַג וְתַּרְיַג חֲזָל וַחֲזָל " +
     "רַמַח רְמַח וּרְמַח לִרְמַח לְרַמַח מֵרְמַח מֵרַמַח לָרְמַח " +
     "שַׁסַה וְשַׁסַהּ מִשַּׁסַהּ וּשְׁסָה מִשְׁסָה " +
-    "דְּצַךְ דְצַךְ עַדַשׁ בְּאַחַב הֵהִין שִׁין יוֹד " +
+    "דְּצַךְ דְצַךְ עַדַשׁ עֲדַשׁ בְּאַחַב הֵהִין שִׁין יוֹד " +
     // Psalm 79:9 in Ten Remembrances; Psalm 103:19 in Menorah Lighting.
     "דְּבַר כְּבוֹד שְׁמֶךָ בְאַפּוֹ יְהֹוָה אֱלֹהֵי יִשְׂרָאֵל מֶלֶךְ וּמַלְכוּתוֹ בַּכֹּל מָשָׁלָה " +
     // The geresh highlights initials in the Rosh Hashanah Musaf acrostic.
@@ -2940,7 +2940,8 @@
       if (exact && this.ruleset.vowels.tzere === "ei") {
         // Change the plain tzere only. A following tzere-yod in Eloheinu or
         // the sh'va in be-Yisrael already has its own spelling.
-        if (cleaned.endsWith("יִשרָאֵל")) exact = exact.replace(/el$/iu, "eil");
+        if (cleaned === "אֵל") exact = "Eil";
+        else if (cleaned.endsWith("יִשרָאֵל")) exact = exact.replace(/el$/iu, "eil");
         else if (/^[וכל]ֵ\p{M}*א/u.test(cleaned)) exact = exact.replace(/e/iu, vowel => vowel + "i");
       }
       const phrase = this.ruleset.exceptions.phraseCapitalization[normalized] || this.ruleset.exceptions.phraseCapitalization[cleaned];

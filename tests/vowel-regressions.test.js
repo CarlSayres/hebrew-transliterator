@@ -52,7 +52,7 @@ test("mixed kamatz readings use the written accent or the surrounding words", ()
     ["קָרְבָ֣ה", "Korvah"], ["קָֽרְבָ֣ה", "Kar'vah"],
     ["הָרְגֵ֤נִי", "Horgeini"], ["הָרְגֵֽנִי", "Har'geini"],
     ["אַחֲרֵי אָכְלָ֥ה", "Aḥarei okhlah"], ["אָכְלָ֥ה", "Akhlah"],
-    ["וַיָּ֨מָד֙ אֶת", "Vayamod et"], ["וַיָּ֙מָד֙ אֵ֣ל", "Vayamad El"],
+    ["וַיָּ֨מָד֙ אֶת", "Vayamod et"], ["וַיָּ֙מָד֙ אֵ֣ל", "Vayamad Eil"],
     ["כְּתָב", "K'tav"], ["כְּתָֽב־הַדָּת", "K'tav ha-dat"]
   ]) assert.equal(lev.transliterate(word), expected, word);
   const phrase = "אַחֲרֵי אָכְלָ֥ה";

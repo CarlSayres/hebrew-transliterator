@@ -62,7 +62,8 @@ test("Adonai paired with the tetragrammaton reads Adonai Elohim in both written 
 test("the repeated Name in Exodus 34:6 and the secular adoni remain distinct", () => {
   const excerpt = "יְהֹוָ֣ה ׀ יְהֹוָ֔ה אֵ֥ל"; // Exodus 34:6, the Thirteen Attributes
   for (const t of styles) {
-    assert.equal(t.transliterate(excerpt).replace(/\s+/gu, " "), "Adonai Adonai El");
+    const name = t.ruleset.vowels.tzere === "ei" ? "Eil" : "El";
+    assert.equal(t.transliterate(excerpt).replace(/\s+/gu, " "), "Adonai Adonai " + name);
     assert.equal(t.transliterate("אֲדֹנָי אֲדֹנָי"), "Adonai Adonai");
     assert.doesNotMatch(t.transliterate("יְהֹוָה֙ אֲדֹנִ֣י"), /Elohim/); // 1 Samuel 25:28
   }

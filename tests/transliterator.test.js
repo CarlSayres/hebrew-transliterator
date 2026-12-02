@@ -638,7 +638,7 @@ const styleCases = [
       ["אֶשְׁתַּחֲוֶה", "Esh·taḥaveh"],
       ["אֲבַקֵּשְׁךָ", "Avakeish'kha"],
       ["יְבָרֶכְךָ", "Y'varekh'kha"],
-      ["הַ֥לְלוּ־יָ֨הּ הַֽלְלוּ־אֵ֥ל בְּקׇדְשׁ֑וֹ הַֽ֝לְל֗וּהוּ בִּרְקִ֥יעַ עֻזּֽוֹ׃", "Hal'luyah hal'lu El b'kodsho hal'luhu birkia uzo:"],
+      ["הַ֥לְלוּ־יָ֨הּ הַֽלְלוּ־אֵ֥ל בְּקׇדְשׁ֑וֹ הַֽ֝לְל֗וּהוּ בִּרְקִ֥יעַ עֻזּֽוֹ׃", "Hal'luyah hal'lu Eil b'kodsho hal'luhu birkia uzo:"],
       ["הַלְל֥וּהוּ בִגְבוּרֹתָ֑יו הַ֝לְל֗וּהוּ כְּרֹ֣ב גֻּדְלֽוֹ׃", "Hal'luhu vigvurotav hal'luhu k'rov gudlo:"],
       ["הַ֭לְלוּהוּ בְּתֵ֣קַע שׁוֹפָ֑ר הַ֝לְל֗וּהוּ בְּנֵ֣בֶל וְכִנּֽוֹר׃", "Hal'luhu b'teika shofar hal'luhu b'neivel v'khinor:"],
       ["הַ֭לְלוּהוּ בְּתֹ֣ף וּמָח֑וֹל הַֽ֝לְל֗וּהוּ בְּמִנִּ֥ים וְעֻגָֽב׃", "Hal'luhu b'tof u-maḥol hal'luhu b'minim v'ugav:"],

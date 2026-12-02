@@ -604,7 +604,7 @@ Examples include:
 | אֱלֹהֶיךָ | Elohekha |
 | אֱלֹהֵיכֶם | Eloheikhem |
 | אֱלֹהֵיכֶן | Eloheikhen |
-| אֵל | El |
+| אֵל | El or Eil, according to the tzere preference |
 | אֱלוֹהַּ | Eloah |
 | אֱלוֹהַי | Elohai |
 | אֱלֹהָיו | Elohav |

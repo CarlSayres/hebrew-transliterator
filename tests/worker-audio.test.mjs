@@ -3,6 +3,8 @@ import test from "node:test";
 import { createHash } from "node:crypto";
 
 import { AudioQueue, handleAudio, handleAudioLexicon } from "../worker/index.mjs";
+import speech from "../site/speech.js";
+import genesisAudit from "../scripts/genesis-audit.js";
 
 class MemoryBucket {
   constructor() {
@@ -132,6 +134,35 @@ test("uses fixed Hila settings, stores Sefaria audio, and reuses the cache", asy
   assert.equal(second.headers.get("X-Audio-Cache"), "HIT");
   assert.equal(state.azureCalls, 1);
   assert.equal(state.points.length, 1);
+});
+
+test("Deuteronomy 6:5 keeps an audible brief sh'va and final stress in the verse and the selected word", async () => {
+  const state = makeEnv();
+  const { HebrewTransliterator, HebrewRulesets } = genesisAudit.loadTransliterator();
+  const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "ei"));
+  for (const [input, beginning] of [
+    ["לְבָבְךָ", "le.va"], ["בְּכׇל־לְבָבְךָ֥", "be.xol.le.va"],
+    ["וְאָ֣הַבְתָּ֔ אֵ֖ת יְהֹוָ֣ה אֱלֹהֶ֑יךָ בְּכׇל־לְבָבְךָ֥ וּבְכׇל־נַפְשְׁךָ֖ וּבְכׇל־מְאֹדֶֽךָ׃", "be.xol.le.va"],
+    ["לְבַבְכֶם לְבָֽבְךָ", null]
+  ]) {
+    const {text, lexicon} = speech.prepareAzureHebrew(input, voice);
+    const pronunciation = lexicon.map(({grapheme, phoneme}) => [grapheme, phoneme])
+      .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    const oldIdentity = JSON.stringify({text, pronunciation, voice: "he-IL-HilaNeural", rate: "-50%",
+      tzere: "ei", rules: "ipa-v7", format: "audio-24khz-48kbitrate-mono-mp3"});
+    const oldKey = `audio/${createHash("sha256").update(oldIdentity).digest("hex")}.mp3`;
+    await state.bucket.put(oldKey, new Uint8Array([1]), {customMetadata: {sefariaReferences: "Deuteronomy 6:5"}});
+    const request = () => audioRequest("sefaria", text, "Deuteronomy 6:5", lexicon);
+    const result = await handleAudio(request(), state.env);
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get("X-Audio-Cache"), beginning ? "MISS" : "HIT");
+    if (!beginning) continue;
+    const sentence = state.azureBodies.at(-1).match(/<s>(.*?)<\/s>/u)[1];
+    assert.equal(sentence.replace(/<[^>]+>/gu, ""), text);
+    assert.ok(sentence.includes(`ph="${beginning}"`));
+    assert.match(sentence, /<\/phoneme><prosody rate="1\.5"><phoneme alphabet="ipa" ph="ve">בְ<\/phoneme><\/prosody><phoneme alphabet="ipa" ph="ˈxa">ךָ/u);
+    assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "HIT");
+  }
 });
 
 test("adds another Sefaria reference to shared cached-audio metadata", async () => {

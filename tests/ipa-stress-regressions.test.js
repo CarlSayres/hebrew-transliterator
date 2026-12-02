@@ -59,7 +59,7 @@ test("prayer-book holam encoded with a left dot preserves consonants and stress"
   }
 });
 
-test("the audio tzere preference applies to El by itself and in a maqaf group", () => {
+test("the tzere preference applies to El in display and speech, alone and joined by maqaf", () => {
   const { Transliterator } = HebrewTransliterator;
   for (const choice of ["e", "ei"]) {
     const voice = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
@@ -70,7 +70,11 @@ test("the audio tzere preference applies to El by itself and in a maqaf group", 
       ["אֶל", "ˈʔel"] // the preposition has segol
     ]) assert.deepEqual(speech.prepareAzureHebrew(input, voice).lexicon.map(e => e.phoneme), [expected]);
     for (const style of HebrewRulesets.all) {
-      assert.equal(new Transliterator(speech.rulesetForTzere(style, choice)).transliterate("אֵל"), "El");
+      const display = new Transliterator(speech.rulesetForTzere(style, choice));
+      const spelling = choice === "ei" ? "Eil" : "El";
+      for (const word of ["אֵל", "אֵ֖ל"]) assert.equal(display.transliterate(word), spelling);
+      assert.ok(display.transliterate("בֵּית־אֵ֖ל").endsWith(spelling));
+      assert.equal(display.transliterate("אֶל").toLowerCase(), "el");
     }
   }
 });
@@ -157,7 +161,8 @@ test("pointed acronyms and words with marked initials keep their printed reading
     ["וַחֲזָ״ל", "וַחֲזָל", "va.xa.ˈzal"], // Koren Prozbul
     ['מֵרַמַ"ח', "מֵרַמַח", "me.ʁa.ˈmax"], ['מִשַּׁסַ"הּ', "מִשַּׁסַהּ", "mi.ʃa.ˈsah"],
     ['הֵהִי"ן', "הֵהִין", "he.ˈhin"], ['דְּצַ"ךְ', "דְּצַךְ", "de.ˈt͡sax"],
-    ['עַדַ"שׁ', "עַדַשׁ", "ʔa.ˈdaʃ"], ['בְּאַחַ"ב', "בְּאַחַב", "be.ʔa.ˈxav"],
+    ['עַדַ"שׁ', "עַדַשׁ", "ʔa.ˈdaʃ"], ['עֲדַ"שׁ', "עֲדַשׁ", "ʔa.ˈdaʃ"],
+    ["עֲדַ״שׁ", "עֲדַשׁ", "ʔa.ˈdaʃ"], ['בְּאַחַ"ב', "בְּאַחַב", "be.ʔa.ˈxav"],
     ['דְּבַ֥"ר', "דְּבַ֥ר", "de.ˈvaʁ"], ['רַ׳חוּם', "רַחוּם", "ʁa.ˈxum"],
     ['שַׁבָּ"ת', "שַׁבָּת", "ʃa.ˈbat"], ['יוֹ״ד', "יוֹד", "ˈjod"]
   ];
@@ -177,6 +182,20 @@ test("pointed acronyms and words with marked initials keep their printed reading
     }
   }
   assert.deepEqual(ipa('אֲדֹנָי יְהֹוָ"ה'), ipa("אֲדֹנָי אֱלֹהִים"));
+});
+
+test("all three Ten Plagues mnemonics are read in Sefaria's Haggadah sentence", () => {
+  const sentence = 'רַבִּי יְהוּדָה הָיָה נוֹתֵן בָּהֶם סִמָּנִים: דְּצַ"ךְ עֲדַ"שׁ בְּאַחַ"ב.';
+  const expectedEndings = {
+    modernSefardi: "Detzakh adash be·aḥav.",
+    levShalem: "D'tzakh adash b'aḥav.",
+    mishkanTefilah: "D'tzach adash b'achav."
+  };
+  for (const style of HebrewRulesets.all) {
+    const engine = new HebrewTransliterator.Transliterator(style);
+    assert.ok(engine.transliterate(sentence).endsWith(expectedEndings[style.id]));
+  }
+  assert.deepEqual(ipa(sentence).slice(-3), ["de.ˈt͡sax", "ʔa.ˈdaʃ", "be.ʔa.ˈxav"]);
 });
 
 test("selecting a letter inside a Hebrew abbreviation uses the whole abbreviation", () => {
@@ -690,7 +709,7 @@ test("Tashlich's vav + zero-width joiner + holam stays one word in display, sele
     assert.deepEqual(speech.prepareAzureHebrew(word, audio), speech.prepareAzureHebrew(standard, audio));
   }
   const display = new HebrewTransliterator.Transliterator(HebrewRulesets.mishkanTefilah);
-  assert.equal(display.transliterate("מִי אֵל כָּמֽוֹךָ: נֹשֵׂא עָו\u200dֹן:"), "Mi El kamocha: Nosei avon:");
+  assert.equal(display.transliterate("מִי אֵל כָּמֽוֹךָ: נֹשֵׂא עָו\u200dֹן:"), "Mi Eil kamocha: Nosei avon:");
   assert.deepEqual(ipa(words[0]), ["ʔa.ˈvon"]);
   assert.deepEqual(ipa("אוֹר"), ["ˈʔoʁ"]);
   assert.equal(display.transliterate("👩‍🏫"), "👩‍🏫");
