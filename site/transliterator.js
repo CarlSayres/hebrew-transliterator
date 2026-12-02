@@ -642,6 +642,7 @@
           primaryStress: false,
           secondaryStress: false,
           displaySecondaryStress: false,
+          audioSecondaryStress: false,
           wordFinal: false
         });
       } else if (clusters.length && /[\u0591-\u05c7]/.test(char)) {
@@ -1113,6 +1114,15 @@
         }
         const marks = syllableMarks.get(syllableIndex) || { meteg: false, trope: false, directTrope: false, forwardedSheva: false };
         const trope = hasEffectiveStressMarker(cluster, index, positionalHelpers, false);
+        // A sign printed at its obligatory edge doesn't locate a secondary beat.
+        marks.locatingTrope ||= trope && cluster.marks.some(mark => {
+          if (mark < "\u0591" || mark > "\u05ae" || (mark === "\u059d" && cluster.prepositiveGeresh)) return false;
+          if (positionalHelpers.has(mark)) return positionalHelpers.get(mark).has(index);
+          const edge = POSITIONAL_TROPE_EDGES.get(mark);
+          if (edge === "end") return !cluster.wordFinal;
+          if (edge === "start") return index > 0 && !clusters[index - 1].wordFinal;
+          return true;
+        });
         const forwarded = isForwardedShevaStressMarker(clusters, index);
         marks.meteg = marks.meteg || hasMeteg(cluster);
         marks.trope = marks.trope || trope;
@@ -1163,6 +1173,11 @@
 
     const primaryMarks = syllableMarks.get(primarySyllable) || {};
     const primaryHasExplicitMarker = Boolean(primaryMarks.trope || primaryMarks.meteg);
+    for (const [syllable, marks] of syllableMarks) {
+      if (syllable !== primarySyllable && (marks.locatingTrope || (primaryHasExplicitMarker && marks.meteg))) {
+        nuclei[syllable].cluster.audioSecondaryStress = true;
+      }
+    }
 
     clusters.forEach((cluster, index) => {
       const syllableIndex = syllableIndexForCluster(nuclei, index, clusters);
@@ -1925,12 +1940,14 @@
     return cluster.vowelOut;
   }
 
-  function outputStressForCluster(clusters, index) {
+  function outputStressForCluster(clusters, index, forIPA = false) {
     const cluster = clusters[index];
     const next = clusters[index + 1];
 
+    const kind = c => forIPA && !c?.primaryStress
+      ? (c?.audioSecondaryStress ? "secondary" : "") : displayedStressKind(c);
     const combinedStressKind = () => cluster?.primaryStress || next?.primaryStress
-      ? "primary" : displayedStressKind(cluster) || displayedStressKind(next);
+      ? "primary" : kind(cluster) || kind(next);
 
     if (isHolamMalei(clusters, index + 1) ||
         (next && cluster.vowelName === "holam" && isUnmarkedVav(next))) {
@@ -1948,7 +1965,7 @@
       return combinedStressKind();
     }
 
-    return displayedStressKind(cluster);
+    return kind(cluster);
   }
 
   function isFurtivePatach(clusters, index) {
@@ -2258,13 +2275,13 @@
     return output;
   }
 
-  function accentFirstVowel(value) {
-    return String(value).replace(/[aeiou]/i, (vowel) => `${vowel}\u0301`);
+  function accentFirstVowel(value, mark = "\u0301") {
+    return String(value).replace(/[aeiou]/i, vowel => vowel + mark);
   }
 
   function stressMarkedVowelGroup(value, override) {
     const text = String(value);
-    const matches = Array.from(text.matchAll(/ei|ai|oi|[aeiou]/gi));
+    const matches = Array.from(text.matchAll(/[eao][\u0300\u0301]?i|[aeiou]/gi));
     if (!matches.length || !override?.vowelFromEnd) {
       return text;
     }
@@ -2276,6 +2293,16 @@
 
     const start = target.index;
     return `${text.slice(0, start)}${accentFirstVowel(text.slice(start))}`;
+  }
+
+  // A spelling exception can contract or expand the Hebrew vowels. Transfer
+  // secondary stress only when their positions correspond to the reading.
+  function addSecondaryToSpelling(spelling, secondaryVowels) {
+    if (!secondaryVowels.includes(true)) return spelling;
+    const vowels = /[eao][\u0300\u0301]?i|[aeiou]/giu;
+    if (Array.from(spelling.matchAll(vowels)).length !== secondaryVowels.length) return spelling;
+    let index = 0;
+    return spelling.replace(vowels, vowel => secondaryVowels[index++] ? accentFirstVowel(vowel, "\u0300") : vowel);
   }
 
   function stressMarksFromChunks(chunks) {
@@ -2383,14 +2410,16 @@
     let output = "";
     const chunks = [];
     const options = outputOptions(ruleset);
+    const forIPA = format === "phonemeStress";
     const add = (value, stressKind = "", consonant = false) => {
       output += value;
       if (usesStressMarks(format) && value) {
         // The IPA tokenizer reads each Hebrew consonant atomically: e.g. shin is
         // |sh, but a sin followed by he is |s|h. This is never a syllable break.
         chunks.push({
-          value: format === "phonemeStress" && consonant ? "|" + value : value,
-          stressKind: (format === "primaryStress" || format === "phonemeStress") && stressKind === "secondary" ? "" : stressKind
+          value: forIPA && consonant ? "|" + value :
+            forIPA && stressKind === "secondary" ? accentFirstVowel(value, "\u0300") : value,
+          stressKind: (format === "primaryStress" || forIPA) && stressKind === "secondary" ? "" : stressKind
         });
       }
     };
@@ -2404,6 +2433,8 @@
         return;
       }
 
+      const clusterOutputStress = outputStressForCluster(clusters, index, forIPA);
+      const vowelStress = forIPA && cluster.audioSecondaryStress ? "secondary" : cluster.primaryStress;
       if (isFinalYodVav(clusters, index)) {
         // Final יו after hiriq is long i plus consonantal v (זִיו, פִּיו,
         // אָחִיו, אָבִיו). After qamatz it is the -av ending (עָלָיו).
@@ -2411,7 +2442,7 @@
           clusters[index - 1]?.vowelName === "hiriq"
             ? "v"
             : (output.endsWith("a") ? "v" : "av"),
-          cluster.primaryStress
+          vowelStress
         );
         return;
       }
@@ -2424,7 +2455,6 @@
         previous && isSyllableNucleus(previous) && !hasShuruk(clusters[index + 1]) &&
         !isHolamMalei(clusters, index + 1);
       const consonant = quiescentAlef ? "" : consonantWithDageshDoubling(clusters, index, ruleset, options);
-      const clusterOutputStress = outputStressForCluster(clusters, index);
 
       if (
         cluster.base === "ו" &&
@@ -2432,7 +2462,7 @@
         clusters[index - 1]?.base === "י" &&
         !clusters[index - 1]?.vowelName
       ) {
-        add(ruleset.vowels.holam, cluster.primaryStress);
+        add(ruleset.vowels.holam, vowelStress);
         return;
       }
 
@@ -2463,7 +2493,7 @@
         ) {
           add(options.vowelSeparator);
         }
-        add(index === 0 ? options.conjunctiveShuruk : ruleset.vowels.shuruk, cluster.primaryStress);
+        add(index === 0 ? options.conjunctiveShuruk : ruleset.vowels.shuruk, vowelStress);
         return;
       }
 
@@ -2956,13 +2986,18 @@
       if (exact && !useRuleStress) {
         // An exception supplies a spelling. A cantillation mark can still
         // locate its stressed vowel, including when "ai" spells one vowel.
-        if (!stressOverride && usesStressMarks(format) && !niqqudless) {
+        if (usesStressMarks(format) && !niqqudless && (!stressOverride || format === "phonemeStress")) {
           const marked = wordClusters;
           const furtive = isFurtivePatach(marked, marked.length - 1);
           if (!stressAssigned) assignStress(marked, this.ruleset, verseEnd);
           const nuclei = getSyllableNuclei(marked);
+          if (format === "phonemeStress") {
+            const secondary = nuclei.map(({ cluster }) => Boolean(cluster.audioSecondaryStress));
+            if (furtive) secondary.push(false);
+            exact = addSecondaryToSpelling(exact, secondary);
+          }
           const primary = nuclei.findIndex(({ cluster }) => cluster.primaryStress);
-          if (primary >= 0 && (furtive || primary < nuclei.length - 1 ||
+          if (!stressOverride && primary >= 0 && (furtive || primary < nuclei.length - 1 ||
               (format !== "stressMarks" && /[\u0591-\u05ae\u05bd]/u.test(normalized)))) {
             return stressMarkedVowelGroup(exact, { vowelFromEnd: nuclei.length - primary + Number(furtive) });
           }
@@ -3015,7 +3050,11 @@
       const rendered = transliterateClusters(wordClusters, this.ruleset, format);
       if (exact && useRuleStress) {
         // Keep the style's spelling and transfer the accent by vowel group.
-        const nuclei = rendered.match(/[aeiou][aeiou\u0301]*/gi) || [];
+        if (format === "phonemeStress") {
+          const vowels = rendered.match(/(?:[eao][\u0300\u0301]?i|[aeiou])[\u0300\u0301]*/giu) || [];
+          exact = addSecondaryToSpelling(exact, vowels.map(vowel => vowel.includes("\u0300")));
+        }
+        const nuclei = rendered.replace(/\u0300/gu, "").match(/[aeiou][aeiou\u0301]*/gi) || [];
         const stressed = nuclei.findIndex((nucleus) => nucleus.includes("\u0301"));
         return stressed < 0 ? exact : stressMarkedVowelGroup(exact, { vowelFromEnd: nuclei.length - stressed });
       }

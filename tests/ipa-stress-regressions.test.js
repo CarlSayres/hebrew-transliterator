@@ -65,7 +65,7 @@ test("the tzere preference applies to El in display and speech, alone and joined
     const voice = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
     const name = choice === "ei" ? "ejl" : "el";
     for (const [input, expected] of [
-      ["אֵל", "ˈ" + name], ["לְבֵֽית־אֵ֖ל", "le.vejt.ˈ" + name], // Genesis 12:8
+      ["אֵל", "ˈ" + name], ["לְבֵֽית־אֵ֖ל", "le.ˌvejt.ˈ" + name], // Genesis 12:8
       ["אֵל־קַנּוֹא", name + ".ka.ˈno"], // Joshua 24:19
       ["אֶל", "ˈʔel"] // the preposition has segol
     ]) assert.deepEqual(speech.prepareAzureHebrew(input, voice).lexicon.map(e => e.phoneme), [expected]);
@@ -102,7 +102,7 @@ test("holam segolate nouns follow their located accents in both full and defecti
 test("bracketed readings joined by maqaf retain one spoken unit and their printed brackets", () => {
   for (const [printed, expected] of [
     ["יִשְׁאַל־[אִ֖ישׁ]", "jiʃ.ʔal.ˈʔiʃ"],       // II Samuel 16:23
-    ["כִּֽי־עַל־[כֵּ֥ן]", "ki.ʔal.ˈken"],        // II Samuel 18:20
+    ["כִּֽי־עַל־[כֵּ֥ן]", "ˌki.ʔal.ˈken"],       // II Samuel 18:20
     ["אַל־יְהִי־[לָהּ֙]", "ʔal.je.hi.ˈlah"],     // Jeremiah 50:29
     ["[אֶל]־[מֶלֶךְ]", "ʔel.ˈme.lex"]
   ]) {
@@ -465,7 +465,7 @@ test("prayer quotations restore missing holam haser before stress and selection"
 
 test("a holam encoded in place of a sin dot preserves the letter's actual vowel", () => {
   for (const [printed, pointed, expected] of [
-    ["תַּֽעֲשֶֹ֖ה", "תַּֽעֲשֶׂ֖ה", "ta.ʔa.ˈse"],
+    ["תַּֽעֲשֶֹ֖ה", "תַּֽעֲשֶׂ֖ה", "ˌta.ʔa.ˈse"],
     ["כְּבָשִֹ֨ים", "כְּבָשִׂ֨ים", "ke.va.ˈsim"],
     ["מַעֲשֵֹ֣ה", "מַעֲשֵׂ֣ה", "ma.ʔa.ˈse"],
     ["יִשָֹרָאֵל", "יִשְׂרָאֵל", "jis.ʁa.ˈʔel"],
@@ -497,7 +497,7 @@ test("paired poetic geresh marks the word opening while revia locates the stress
       assert.equal(engine.transliterateWithAllStressMarks(word), engine.transliterateWithAllStressMarks(word.replace("\u059d", "")));
     }
   }
-  assert.deepEqual(ipa("וּֽ֝צְדָקָ֗ה"), ["u.t͡se.da.ˈka"]); // independent meteg
+  assert.deepEqual(ipa("וּֽ֝צְדָקָ֗ה"), ["ˌu.t͡se.da.ˈka"]); // independent meteg
   assert.deepEqual(ipa("נָ֝וְךָ֗"), ["nav.ˈxa"]); // Job 5:24 retains the written gadol
 });
 
@@ -837,18 +837,18 @@ test("the WLC kadma-shaped pashta helper and the MAM repeated pashta locate the 
   assert.deepEqual(ipa("וּפָקְדֵ֨נִי֙"), ["u.fok.ˈde.ni"]);
   assert.deepEqual(ipa("וּפָקְדֵ֨נִי֙"), ipa("וּפׇקְדֵ֙נִי֙")); // Jeremiah 15:15
   assert.deepEqual(ipa("וַיָּ֨מָד֙ אֶת"), ["va.ˈja.mod", "ˈʔet"]);
-  assert.deepEqual(ipa("לְךָ֨־שָׁלוֹם֙"), ["le.xa.ʃa.ˈlom"]);
+  assert.deepEqual(ipa("לְךָ֨־שָׁלוֹם֙"), ["le.ˌxa.ʃa.ˈlom"]);
 });
 
 test("verse-final silluq outranks earlier meteg, including in maqaf groups", () => {
   for (const [verseFinal, expected] of [
-    ["יִֽהְיֽוּ׃", "jih.ˈju"], ["וִֽחְיֽוּ׃", "vix.ˈju"], ["אֶת־יִֽהְיֽוּ׃", "ʔet.jih.ˈju"]
+    ["יִֽהְיֽוּ׃", "ˌjih.ˈju"], ["וִֽחְיֽוּ׃", "ˌvix.ˈju"], ["אֶת־יִֽהְיֽוּ׃", "ʔet.ˌjih.ˈju"]
   ]) {
     assert.deepEqual(ipa(verseFinal), [expected]);
     assert.match(audio.transliterateWithAllStressMarks(verseFinal, { primaryOnly: true }), /u\u0301:$/u);
   }
   // Outside a verse ending, keep the established meteg interpretation.
-  assert.deepEqual(ipa("יִֽהְיֽוּ"), ["ˈjih.ju"]);
+  assert.deepEqual(ipa("יִֽהְיֽוּ"), ["ˈjih.ˌju"]);
 });
 
 test("identical medial and verse-final spellings keep distinct IPA in one lexicon", () => {

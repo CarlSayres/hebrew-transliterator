@@ -54,14 +54,18 @@ test("selecting a complete verse-final word keeps its silluq in speech", () => {
   const fromLatin = speech.sourceForTargetSelection(source, segments, { start: last.targetStart, end: last.targetEnd });
   assert.equal(fromHebrew, "יִֽהְיֽוּ׃");
   assert.equal(fromLatin, fromHebrew);
-  assert.equal(speech.prepareAzureHebrew(fromHebrew, t).lexicon[0].phoneme, "jih.ˈju");
+  assert.equal(speech.prepareAzureHebrew(fromHebrew, t).lexicon[0].phoneme, "ˌjih.ˈju");
 });
 
 test("the IPA stresses the trope when the same word also has a secondary meteg", () => {
   const engine = require("../scripts/genesis-audit").loadTransliterator();
   const t = new engine.HebrewTransliterator.Transliterator(speech.speechRuleset(engine.HebrewRulesets.speechEnglish, "e"));
   for (const [word, expected] of [
-    ["תַּֽדְשֵׁ֤א", "tad.ˈʃe"], ["הַֽחַיָּ֣ה", "ha.xa.ˈja"], ["לָֽרָקִ֖יעַ", "la.ʁa.ˈki.a"]
+    ["תַּֽדְשֵׁ֤א", "ˌtad.ˈʃe"], ["הַֽחַיָּ֣ה", "ˌha.xa.ˈja"], ["לָֽרָקִ֖יעַ", "ˌla.ʁa.ˈki.a"],
+    ["וְאָ֣הַבְתָּ֔", "ve.ˌʔa.hav.ˈta"], ["וְאָהַבְתָּ", "ve.ʔa.hav.ˈta"],
+    ["וַֽיְהִי־אֽוֹר", "ˌva.je.hi.ˈʔoʁ"], ["אֱֽלֹהִ֔ים", "ˌe.lo.ˈhim"],
+    ["לְבָבְךָ", "le.ˌva.ve.ˈxa"], ["לְבָֽבְךָ", "le.ˈva.ve.xa"], ["מִצְרַ֒יִם֒", "mit͡s.ˈʁa.jim"],
+    ["שָׁלוֹם־אבג", "ʃa.ˈlom"] // An omitted unpointed member leaves a standalone reading.
   ]) {
     assert.equal(speech.prepareAzureHebrew(word, t).lexicon[0].phoneme, expected, word);
   }
@@ -84,7 +88,8 @@ test("secondary meteg preserves primary audio stress across the Genesis fixture"
         const marked = displayIPA(word), unmarked = displayIPA(withoutMeteg);
         // Some metegs affect the vowel itself. Compare only a difference in stress.
         if (marked !== unmarked && withoutStress(marked) === withoutStress(unmarked)) {
-          assert.equal(spokenIPA(word), spokenIPA(withoutMeteg), "Genesis " + chapter.chapter + ":" + verse.verse + " " + word);
+          assert.equal(spokenIPA(word).replaceAll("ˌ", ""), spokenIPA(withoutMeteg).replaceAll("ˌ", ""),
+            "Genesis " + chapter.chapter + ":" + verse.verse + " " + word);
         }
       }
     }

@@ -367,7 +367,7 @@
     const normalized = String(value || "")
       .normalize("NFD")
       .toLowerCase()
-      .replace(/([eao])\u0301i/gu, "$1i\u0301");
+      .replace(/([eao])([\u0300\u0301])i/gu, "$1i$2");
     const units = [];
     let index = 0;
     while (index < normalized.length) {
@@ -377,10 +377,9 @@
         index += 1;
         continue;
       }
-      if (tail[0] === "\u0301") {
-        if (units.length) {
-          units[units.length - 1].stressed = true;
-        }
+      if (tail[0] === "\u0301" || tail[0] === "\u0300") {
+        const vowel = units.at(-1);
+        if (vowel?.type === "vowel" && vowel.stress !== "ˈ") vowel.stress = tail[0] === "\u0301" ? "ˈ" : "ˌ";
         index += 1;
         continue;
       }
@@ -391,7 +390,7 @@
       }
       const vowel = [...ipaVowels.keys()].find((candidate) => tail.startsWith(candidate));
       if (vowel) {
-        units.push({ type: "vowel", value: ipaVowels.get(vowel), stressed: false });
+        units.push({ type: "vowel", value: ipaVowels.get(vowel) });
         index += vowel.length;
         continue;
       }
@@ -461,17 +460,22 @@
   }
 
   function ipaFromTransliteration(value, options = {}) {
-    const syllables = syllabifyIpaUnits(ipaUnits(value));
+    return renderIpa(syllabifyIpaUnits(ipaUnits(value)), options);
+  }
+
+  function renderIpa(syllables, options) {
     if (!syllables.length) {
       return "";
     }
-    let stressedIndex = syllables.findIndex((syllable) => syllable.some((unit) => unit.stressed));
+    let stressedIndex = syllables.findIndex(syllable => syllable.some(unit => unit.stress === "ˈ"));
     if (stressedIndex < 0) {
       stressedIndex = syllables.length - 1;
     }
     let result = syllables.map((syllable, index) => {
       const rendered = syllable.map((unit) => unit.value).join("");
-      return `${index === stressedIndex ? "ˈ" : ""}${rendered}`;
+      const secondary = syllable.some(unit => unit.stress === "ˌ");
+      const stress = index === stressedIndex && !options.omitPrimary ? "ˈ" : secondary ? "ˌ" : "";
+      return stress + rendered;
     }).join(".");
     result = result.replace(/ʔ$/u, "");
     if (!options.preserveFinalH) {
@@ -509,20 +513,23 @@
       const rendered = parts.length > 1
         ? transliterator.transliterateMaqafParts(parts, "phonemeStress", Boolean(verseEnding)).parts
         : [transliterator.transliterateWithAllStressMarks(unit + verseEnding, { forIPA: true })];
-      const partEntries = parts.map((grapheme, index) => ({
-        grapheme,
-        phoneme: ipaFromTransliteration(rendered[index], {
+      const syllables = rendered.map(value => syllabifyIpaUnits(ipaUnits(value)));
+      const joined = parts.length > 1 && syllables.every(part => part.length > 0);
+      const partEntries = parts.map((grapheme, index) => {
+        let phoneme = renderIpa(syllables[index], {
+          omitPrimary: joined && index < parts.length - 1,
           preserveFinalH: /ה[^א-ת]*\u05bc[^א-ת]*$/u.test(grapheme)
-        })
-      }));
-      if (parts.length > 1 && partEntries.every((entry) => entry.phoneme)) {
+        });
+        // A teaching pronunciation for levavekha only. A written accent or
+        // different primary stress already present in the IPA takes priority.
+        if (phoneme === "le.va.ve.ˈxa" && grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "") === "לְבָבְךָ") {
+          phoneme = "le.ˌva.ve.ˈxa";
+        }
+        return { grapheme, phoneme };
+      });
+      if (joined) {
         const grapheme = parts.join("").normalize("NFC");
-        const phoneme = partEntries.map((entry, index) => {
-          const value = index < partEntries.length - 1
-            ? entry.phoneme.replace(/[ˈˌ]/gu, "")
-            : entry.phoneme;
-          return value.replace(/^\.+|\.+$/gu, "");
-        }).filter(Boolean).join(".").replace(/\.{2,}/gu, ".");
+        const phoneme = partEntries.map(entry => entry.phoneme).join(".");
         entries.set(grapheme, { grapheme, phoneme });
       } else {
         for (const entry of partEntries) {

@@ -38,7 +38,7 @@ test("ordinary and explicit kamatz katan agree in attested words and their suffi
   for (const [ordinary, marked, expected] of [
     ["לִשְׁמָרְךָ֖", "לִשְׁמׇרְךָ֖", "liʃ.moʁ.ˈxa"],
     ["פָּקְדִ֔י", "פׇּקְדִ֔י", "pok.ˈdi"],
-    ["אֶֽעֱזָבְךָ֔", "אֶֽעֱזׇבְךָ֔", "ʔe.ʔe.zov.ˈxa"]
+    ["אֶֽעֱזָבְךָ֔", "אֶֽעֱזׇבְךָ֔", "ˌʔe.ʔe.zov.ˈxa"]
   ]) {
     for (const style of styles) assert.equal(style.transliterate(ordinary), style.transliterate(marked));
     assert.equal(ipa(ordinary), expected);

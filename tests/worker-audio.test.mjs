@@ -144,8 +144,8 @@ test("Deuteronomy 6:5 speaks levavekha in one piece in the full verse, maqaf gro
   const splitVerseKey = "audio/49411b4f5c54c403bb810d2c30e846edf6a0bdb7c1ce8c7304c1e6e3f467ad5e.mp3";
   await state.bucket.put(splitVerseKey, new Uint8Array([1]), {customMetadata: {sefariaReferences: "Deuteronomy 6:5"}});
   for (const [input, beginning] of [
-    ["לְבָבְךָ", "le.va"], ["בְּכׇל־לְבָבְךָ֥", "be.xol.le.va"],
-    ["וְאָ֣הַבְתָּ֔ אֵ֖ת יְהֹוָ֣ה אֱלֹהֶ֑יךָ בְּכׇל־לְבָבְךָ֥ וּבְכׇל־נַפְשְׁךָ֖ וּבְכׇל־מְאֹדֶֽךָ׃", "be.xol.le.va"],
+    ["לְבָבְךָ", "le.ˌva"], ["בְּכׇל־לְבָבְךָ֥", "be.xol.le.ˌva"],
+    ["וְאָ֣הַבְתָּ֔ אֵ֖ת יְהֹוָ֣ה אֱלֹהֶ֑יךָ בְּכׇל־לְבָבְךָ֥ וּבְכׇל־נַפְשְׁךָ֖ וּבְכׇל־מְאֹדֶֽךָ׃", "be.xol.le.ˌva"],
     ["וּבְכׇל לְבַבְכֶם לְבָֽבְךָ", null]
   ]) {
     const {text, lexicon} = speech.prepareAzureHebrew(input, voice);

@@ -399,7 +399,7 @@ function speechSentences(text, maximumLength = 500) {
 function levavekhaSsml(grapheme, phoneme) {
   const word = grapheme.normalize("NFC");
   if (!word.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "").endsWith("לְבָבְךָ")) return null;
-  if (!/(?:^|\.)le\.va\.ve\.ˈxa$/u.test(phoneme)) return null;
+  if (!/(?:^|\.)le\.(?:ˌ)?va\.ve\.ˈxa$/u.test(phoneme)) return null;
   return `<prosody rate="0.65"><phoneme alphabet="ipa" ph="${xmlEscape(phoneme)}">${xmlEscape(word)}</phoneme></prosody>`;
 }
 
