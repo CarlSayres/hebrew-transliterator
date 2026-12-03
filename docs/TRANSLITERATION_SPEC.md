@@ -510,7 +510,7 @@ Some common liturgical forms lack meteg or trope in siddur sources but have non-
 
 When optional stress marks are enabled, ordinary final stress is not marked. Single-syllable words such as `אֶת`, `אֵל`, and `כָּל` are left unmarked. Non-final stress is marked, and a second accent may also be shown for a true secondary accent, as in `וְאָ֣הַבְתָּ֔` -> `ve·áhavtá`, `תַּֽדְשֵׁ֤א` -> `tádshé`, `עֹֽשֶׂה־פְּרִ֛י` -> `óseh-perí`, and `וַֽיְהִי־אֽוֹר` -> `váyehi-ór`. Internal secondary stress inferred only for analysis is not displayed as an extra stress mark.
 
-Audio encodes primary stress with IPA `ˈ` and secondary stress with `ˌ`. A locating trope can supply secondary stress. A meteg on another syllable supplies secondary stress when the primary syllable also has an explicit accent. A maqaf group keeps its earlier marked secondary stresses and has one primary accent. In Deuteronomy 6:5, `וְאָ֣הַבְתָּ֔` is `ve.ˌʔa.hav.ˈta`. For the teaching pronunciation of `לְבָבְךָ`, audio gives the first vet a light secondary beat when the reading otherwise has final stress alone, yielding `le.ˌva.ve.ˈxa`.
+Audio encodes primary stress with IPA `ˈ` and secondary stress with `ˌ`. A locating trope can supply secondary stress. A meteg on another syllable supplies secondary stress when the primary syllable also has an explicit accent. A maqaf group normally keeps its earlier marked secondary stresses and has one primary accent. In Deuteronomy 6:5, `וְאָ֣הַבְתָּ֔` is `ve.ˌʔa.hav.ˈta`. For the teaching pronunciation of final-stressed `לְבָבְךָ`, Hila receives full stress on both VA and KHA (`le.ˈva.ve.ˈxa`), including after maqaf (`be.xol.le.ˈva.ve.ˈxa`).
 
 ## 10. Furtive Patach
 

@@ -64,7 +64,7 @@ test("the IPA stresses the trope when the same word also has a secondary meteg",
     ["תַּֽדְשֵׁ֤א", "ˌtad.ˈʃe"], ["הַֽחַיָּ֣ה", "ˌha.xa.ˈja"], ["לָֽרָקִ֖יעַ", "ˌla.ʁa.ˈki.a"],
     ["וְאָ֣הַבְתָּ֔", "ve.ˌʔa.hav.ˈta"], ["וְאָהַבְתָּ", "ve.ʔa.hav.ˈta"],
     ["וַֽיְהִי־אֽוֹר", "ˌva.je.hi.ˈʔoʁ"], ["אֱֽלֹהִ֔ים", "ˌe.lo.ˈhim"],
-    ["לְבָבְךָ", "le.ˌva.ve.ˈxa"], ["לְבָֽבְךָ", "le.ˈva.ve.xa"], ["מִצְרַ֒יִם֒", "mit͡s.ˈʁa.jim"],
+    ["לְבָבְךָ", "le.ˈva.ve.ˈxa"], ["לְבָֽבְךָ֥", "le.ˈva.ve.ˈxa"], ["לְבָֽבְךָ", "le.ˈva.ve.xa"], ["מִצְרַ֒יִם֒", "mit͡s.ˈʁa.jim"],
     ["שָׁלוֹם־אבג", "ʃa.ˈlom"] // An omitted unpointed member leaves a standalone reading.
   ]) {
     assert.equal(speech.prepareAzureHebrew(word, t).lexicon[0].phoneme, expected, word);

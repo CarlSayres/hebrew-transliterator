@@ -144,8 +144,8 @@ test("Deuteronomy 6:5 speaks levavekha in one piece in the full verse, maqaf gro
   const splitVerseKey = "audio/49411b4f5c54c403bb810d2c30e846edf6a0bdb7c1ce8c7304c1e6e3f467ad5e.mp3";
   await state.bucket.put(splitVerseKey, new Uint8Array([1]), {customMetadata: {sefariaReferences: "Deuteronomy 6:5"}});
   for (const [input, beginning] of [
-    ["לְבָבְךָ", "le.ˌva"], ["בְּכׇל־לְבָבְךָ֥", "be.xol.le.ˌva"],
-    ["וְאָ֣הַבְתָּ֔ אֵ֖ת יְהֹוָ֣ה אֱלֹהֶ֑יךָ בְּכׇל־לְבָבְךָ֥ וּבְכׇל־נַפְשְׁךָ֖ וּבְכׇל־מְאֹדֶֽךָ׃", "be.xol.le.ˌva"],
+    ["לְבָבְךָ", "le.ˈva"], ["בְּכׇל־לְבָבְךָ֥", "be.xol.le.ˈva"],
+    ["וְאָ֣הַבְתָּ֔ אֵ֖ת יְהֹוָ֣ה אֱלֹהֶ֑יךָ בְּכׇל־לְבָבְךָ֥ וּבְכׇל־נַפְשְׁךָ֖ וּבְכׇל־מְאֹדֶֽךָ׃", "be.xol.le.ˈva"],
     ["וּבְכׇל לְבַבְכֶם לְבָֽבְךָ", null]
   ]) {
     const {text, lexicon} = speech.prepareAzureHebrew(input, voice);
@@ -155,6 +155,13 @@ test("Deuteronomy 6:5 speaks levavekha in one piece in the full verse, maqaf gro
       tzere: "ei", rules: "ipa-v7", format: "audio-24khz-48kbitrate-mono-mp3"});
     const oldKey = `audio/${createHash("sha256").update(oldIdentity).digest("hex")}.mp3`;
     await state.bucket.put(oldKey, new Uint8Array([1]), {customMetadata: {sefariaReferences: "Deuteronomy 6:5"}});
+    if (beginning) {
+      const previousLexicon = lexicon.map(entry => ({
+        ...entry, phoneme: entry.phoneme.replace("le.ˈva.ve.ˈxa", "le.ˌva.ve.ˈxa")
+      }));
+      const previous = await handleAudio(audioRequest("sefaria", text, "Deuteronomy 6:5", previousLexicon), state.env);
+      assert.equal(previous.headers.get("X-Audio-Cache"), "MISS");
+    }
     const request = () => audioRequest("sefaria", text, "Deuteronomy 6:5", lexicon);
     const result = await handleAudio(request(), state.env);
     assert.equal(result.status, 200);
@@ -165,7 +172,7 @@ test("Deuteronomy 6:5 speaks levavekha in one piece in the full verse, maqaf gro
     const reading = beginning + ".ve.ˈxa";
     const target = lexicon.find(entry => entry.phoneme === reading).grapheme;
     const uninterrupted = `<phoneme alphabet="ipa" ph="${reading}">${target}</phoneme>`;
-    assert.ok(sentence.includes(uninterrupted), sentence);
+    assert.ok(sentence.includes(`<prosody rate="0.65">${uninterrupted}</prosody>`), sentence);
     assert.equal((sentence.match(/<phoneme /gu) || []).length, 1);
     assert.doesNotMatch(sentence, /<break\b/u);
     assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "HIT");

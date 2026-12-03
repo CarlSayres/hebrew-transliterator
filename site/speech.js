@@ -520,10 +520,9 @@
           omitPrimary: joined && index < parts.length - 1,
           preserveFinalH: /ה[^א-ת]*\u05bc[^א-ת]*$/u.test(grapheme)
         });
-        // A teaching pronunciation for levavekha only. A written accent or
-        // different primary stress already present in the IPA takes priority.
-        if (phoneme === "le.va.ve.ˈxa" && grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "") === "לְבָבְךָ") {
-          phoneme = "le.ˌva.ve.ˈxa";
+        // For final-stressed levavekha, Hila needs full stress on VA as well as KHA.
+        if (/^le\.ˌ?va\.ve\.ˈxa$/u.test(phoneme) && grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "") === "לְבָבְךָ") {
+          phoneme = "le.ˈva.ve.ˈxa";
         }
         return { grapheme, phoneme };
       });
