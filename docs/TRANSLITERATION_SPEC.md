@@ -592,6 +592,14 @@ Ordinary אַתָּה (“you”) follows sentence capitalization. In Genesis 7:
 
 The Adonai rules include the tetragrammaton and its familiar abbreviations, such as ה׳ and יְיָ. The short blessing excerpt `Barukh Atah` keeps its conventional capital when the text ends there. In a blessing addressed to people, such as בָּרוּךְ אַתָּה בָּעִיר in Deuteronomy 28:3, the pronoun is lowercase.
 
+Recognized prayer formulas also capitalize pronouns that refer to God. Examples include שָׁאַתָּה הוּא in Modim, הָרַחֲמָן הוּא יְבָרֵךְ in Birkat Hamazon, and בִּמְרוֹמָיו הוּא יַעֲשֶׂה שָׁלוֹם in Oseh Shalom. With an attached prefix, the pronoun itself receives the capital. Each style keeps its spelling and accent marks. The full Adon Olam refrain is recognizable in pasted text. For a short fragment such as וְהוּא יִהְיֶה בְּתִפְאָרָה, the imported Adon Olam reference identifies the subject.
+
+The two-word excerpt בָּרוּךְ הוּא takes the conventional prayer reading `Barukh Hu`. The Haggadah's בָּרוּךְ הַמָּקוֹם בָּרוּךְ הוּא and the response בָּרוּךְ הוּא וּבָרוּךְ שְׁמוֹ also take a capital. In Numbers 22:12, `hu` refers to the people whom Balaam is told to spare. In Ruth 2:20, Naomi is blessing Boaz. Both take lowercase.
+
+In הַקָּדוֹשׁ בָּרוּךְ הוּא, all three words of the divine title take capitals, including mid-sentence. Mishkan Tefilah gives `Hakadosh Baruch Hu` with its default spelling. An attached conjunction or preposition retains its ordinary casing, so Lev Shalem gives `she-Hakadosh Barukh Hu`.
+
+In reviewed Tanach passages, the words surrounding each pronoun identify its referent, including when the passage is quoted in a prayer. Joshua 22:22 gives `Hu` for God and `hu` for Israel. In Deuteronomy 31:3 the first two instances refer to God and the third to Joshua, giving `Hu`, `Hu`, `hu`. These capitalization rules apply to displayed transliteration.
+
 The tetragrammaton normally reads `Adonai`. When it appears beside a separately written `אֲדֹנָי`, this site's convention is `Adonai Elohim` in either order, including Genesis 15:2 and Habakkuk 3:19. The repeated tetragrammaton in Exodus 34:6 reads `Adonai Adonai`. A tetragrammaton pointed for Elohim in isolation also reads `Elohim`. Selecting one of the paired names for audio keeps its reading in that passage.
 
 | Hebrew | Output |

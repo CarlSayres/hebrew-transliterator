@@ -86,11 +86,32 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       const file = path.join(__dirname, "../site", url.pathname === "/" ? "index.html" : url.pathname);
       return route.fulfill({ path: file });
     });
+    await page.goto(site + "/about.html");
     await page.goto(site);
     const editor = page.locator("#hebrewInput");
     const output = page.locator("#transliterationOutput");
     await editor.fill("לָךְ מֶלֶךְ");
     assert.equal(await output.textContent(), "Lach melech");
+    // Native mouse Back, browser Forward and the green button share a history.
+    await page.locator('[data-sefaria-start="torah"]').click();
+    const genesisBook = page.getByRole("button", { name: "Browse sections in Genesis", exact: true });
+    const genesisChapter = page.getByRole("button", { name: "Import Genesis 1", exact: true });
+    await genesisBook.click();
+    await genesisChapter.waitFor();
+    const mouse = await page.context().newCDPSession(page);
+    await mouse.send("Input.dispatchMouseEvent", { type: "mousePressed", x: 5, y: 5, button: "back", buttons: 8, clickCount: 1 });
+    await mouse.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: 5, y: 5, button: "back", buttons: 0, clickCount: 1 });
+    await mouse.detach();
+    await genesisBook.waitFor();
+    assert.equal(await editor.inputValue(), "לָךְ מֶלֶךְ");
+    await page.goForward();
+    await genesisChapter.waitFor();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await genesisBook.waitFor();
+    await page.goBack();
+    assert.equal(new URL(page.url()).pathname, "/about.html");
+    await page.goForward();
+    await genesisBook.waitFor();
     await page.selectOption("#styleSelect", "levShalem");
     await page.selectOption("#chetOverride", "ch");
     await page.selectOption("#khafOverride", "ḥ");
@@ -334,7 +355,21 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await page.getByRole("button", { name: "Import Siddur Demo, " + amida + ", Avot", exact: true }).waitFor();
     assert.deepEqual(await page.locator("#sefariaResults .page-button").allTextContents(), ["Avot", "Gevurot", "Kedusha"]);
     assert.deepEqual(await page.locator(".sefaria-breadcrumb-button").allTextContents(), ["Siddur Demo", amida]);
+    const textBeforeBack = await editor.inputValue();
+    await page.goBack();
+    await folder.waitFor();
+    await page.goForward();
+    const avotRef = "Siddur Demo, " + amida + ", Avot";
+    const avot = page.getByRole("button", { name: "Import " + avotRef, exact: true });
+    await avot.waitFor();
+    assert.equal(await editor.inputValue(), textBeforeBack);
+    await page.reload();
+    await avot.waitFor();
+    assert.equal(await page.inputValue("#sefariaQuery"), "Siddur Demo");
+    await avot.click();
+    await page.waitForFunction(ref => document.querySelector("#sefariaStatus").textContent.startsWith("Imported " + ref + "."), avotRef);
     await page.locator(".sefaria-breadcrumb-button").first().click();
+    await folder.waitFor();
     // Defer a result even beyond cancellation to check the stale-render guard.
     await page.evaluate(() => {
       const client = window.HebrewTransliteratorSefariaClient.SefariaClient.prototype;
@@ -377,6 +412,13 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       ["ʔa.ʃeʁ.ˈlo", "xa.ˈtat", "liʃ.moʁ.ˈxa", "ʔej.ˈnej.nu"]);
     await editor.fill("יְהֹוָ֣ה ׀ יְהֹוָ֔ה");
     assert.equal((await output.textContent()).replace(/\s+/gu, " "), "Adonai Adonai");
+    const prayerRef = "Weekday Siddur Sefard Linear, The Morning Prayers, Adon Olam 9";
+    passage = ["וְהוּא יִהְיֶה בְּתִפְאָרָה"];
+    await importRef(prayerRef);
+    await page.waitForFunction(ref => document.querySelector("#sefariaStatus").textContent.startsWith("Imported " + ref + "."), prayerRef);
+    assert.match(await output.textContent(), /Hu /u);
+    await editor.fill("דָּוִד " + passage[0]);
+    assert.match(await output.textContent(), /hu /u);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

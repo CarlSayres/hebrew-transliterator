@@ -9,6 +9,19 @@ const styles = runtime.HebrewRulesets.all.map(style => new Transliterator(style)
 const speechEngine = new Transliterator(speech.speechRuleset(runtime.HebrewRulesets.speechEnglish, "e"));
 const ipa = word => speech.prepareAzureHebrew(word, speechEngine).lexicon[0].phoneme;
 
+test("Ha Lachma Anya reads both occurrences of hashata with an initial a in display and audio", () => {
+  const word = "הָשַּׁתָּא";
+  const line = word + " הָכָא, לְשָׁנָה הַבָּאָה בְּאַרְעָא דְיִשְׂרָאֵל. " + word + " עַבְדֵי";
+  for (const style of styles) {
+    assert.deepEqual(style.transliterate(line).match(/\bHashata\b/gu), ["Hashata", "Hashata"]);
+    assert.equal(style.transliterate("הָשַׁתָּא"), "Hashata"); // edition without the dagesh in shin
+  }
+  assert.equal(ipa(word), "ha.ʃa.ˈta");
+  const entry = speech.prepareAzureHebrew(line, speechEngine).lexicon.find(e => e.grapheme.normalize("NFC") === word.normalize("NFC"));
+  assert.equal(entry?.phoneme, "ha.ʃa.ˈta");
+  assert.equal(ipa("הׇשַּׁתָּא"), "ho.ʃa.ˈta"); // an explicitly marked katan still wins
+});
+
 test("initial shuruk before a pointed consonantal vav keeps its u sound", () => {
   for (const [word, expected] of [["וּוִדּוּי", "u.vi.ˈduj"], ["וּוִדּוּיָיו", "u.vi.du.ˈjav"]]) {
     assert.equal(ipa(word), expected);

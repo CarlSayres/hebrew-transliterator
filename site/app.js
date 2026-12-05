@@ -223,7 +223,7 @@
 
   const rulesets = window.HebrewRulesets.all || [window.HebrewRulesets.modernSefardi];
   let transliterator = new window.HebrewTransliterator.Transliterator(rulesets[0]);
-  let sefariaNavigationStack = [];
+  let sefariaParentRefs = [];
   let currentSefariaResults = null;
   let activeSefariaController = null;
   let editorRevision = 0;
@@ -303,7 +303,8 @@
     speechSelectionSnapshot = null;
     currentAlignment = transliterator.transliterateWithAlignment(
       input.value,
-      stressMarkToggle?.checked ? "stressMarks" : "text"
+      stressMarkToggle?.checked ? "stressMarks" : "text",
+      currentSefariaRef()
     );
     renderAlignedOutput();
     resizeHebrewInputToContent();
@@ -398,10 +399,13 @@
     return { start, end: start + range.toString().length };
   }
 
-  function hebrewForAudio() {
+  function currentSefariaRef() {
     const imported = lastImportedSefariaContext;
-    const ref = imported && speechTools.audioSourceType(input.value, imported.text) === "sefaria" ? imported.ref : "";
-    return speechTools.withoutHebrewListNumbers(input.value, ref);
+    return imported && speechTools.audioSourceType(input.value, imported.text) === "sefaria" ? imported.ref : "";
+  }
+
+  function hebrewForAudio() {
+    return speechTools.withoutHebrewListNumbers(input.value, currentSefariaRef());
   }
 
   function updateLinkedHighlightsFromSelection() {
@@ -1116,12 +1120,12 @@
       );
     }
     setLineNumberAvailability(result);
-    insertImportedText(lineNumbersToggle.checked ? addLineNumbers(result.text) : result.text);
     lastImportedSefariaContext = {
       ref: result.ref || reference,
       versionTitle: result.versionTitle || "",
       text: result.text
     };
+    insertImportedText(lineNumbersToggle.checked ? addLineNumbers(result.text) : result.text);
     const ref = lastImportedSefariaContext.ref;
     setHebrewSourceHeading(ref, result.source === "schemaLeaf" ? result.displayLabel : "");
     const warning = result.quality?.status === "unvocalized"
@@ -1163,6 +1167,7 @@
         }
         const payload = await sefariaClient.loadText(referenceInfo.ref, { signal: controller.signal });
         result = {
+          ...preparedResult,
           ...referenceInfo,
           ...payload,
           sourceUrl: referenceInfo.sourceUrl,
@@ -1320,9 +1325,6 @@
         const pageSize = 30;
         const validated = await validateSefariaResults(childResults.slice(0, pageSize), "", controller.signal, pageSize);
         if (controller.signal.aborted) return;
-        if (currentSefariaResults) {
-          sefariaNavigationStack.push(currentSefariaResults);
-        }
         renderRefResults(validated.results, {
           parentRef: trimmed,
           pathParts,
@@ -1335,7 +1337,7 @@
             pageSize,
             total: childResults.length
           }
-        });
+        }, "child");
         return;
       }
       setSefariaStatus(`This is a collection rather than a directly importable text. Use “View on Sefaria” to browse all of its sections.${sefariaProblemWarning()}`);
@@ -1371,7 +1373,7 @@
           ...pagination,
           page: nextPage
         }
-      }, { preserveStack: true });
+      });
     } catch (error) {
       if (activeSefariaController !== controller) return;
       setSefariaStatus(sefariaErrorMessage(error));
@@ -1381,7 +1383,7 @@
   }
 
   function handleSefariaResultClick(result) {
-    if (result.availability === "import" && result.text) {
+    if (result.availability === "import") {
       importSefariaReference(result.ref, result);
       return;
     }
@@ -1397,16 +1399,13 @@
         availability: "import-reference",
         source: "chapter"
       }));
-      if (currentSefariaResults) {
-        sefariaNavigationStack.push(currentSefariaResults);
-      }
       renderRefResults(chapters, {
         parentRef: result.ref,
         alreadyValidated: true,
         chapterStrip: true,
         showAll: true,
         statusMessage: `Choose a chapter from ${result.ref}.`
-      });
+      }, "child");
       return;
     }
     if (result.availability === "browse") {
@@ -1414,47 +1413,53 @@
     }
   }
 
-  function goBackSefariaResults() {
-    const previous = sefariaNavigationStack.pop();
-    if (previous) {
-      cancelSefariaRequest();
-      renderRefResults(previous.results, previous.options, { preserveStack: true });
-    }
+  function saveSefariaMenu(method, query = history.state?.sefariaMenu?.query ?? sefariaQuery.value) {
+    // Store just the visible menu and its ancestry. Full passages belong in
+    // the Sefaria client cache; selecting a restored result can load it there.
+    const menu = {
+      query,
+      parents: sefariaParentRefs,
+      results: currentSefariaResults?.results.map(({ text, verseNumbers, ...item }) => item) ?? null,
+      options: currentSefariaResults?.options
+    };
+    history[method]({ ...history.state, sefariaMenu: menu }, "");
   }
 
-  function findSefariaBreadcrumbStateIndex(targetRef) {
-    const target = normalizeRefPart(targetRef);
-    return sefariaNavigationStack.findLastIndex(
-      (state) => normalizeRefPart(state.options?.parentRef) === target
-    );
-  }
-
-  function goToSefariaBreadcrumb(targetRef) {
-    const stateIndex = findSefariaBreadcrumbStateIndex(targetRef);
-    if (stateIndex < 0) {
-      return;
-    }
-
-    const targetState = sefariaNavigationStack[stateIndex];
+  function restoreSefariaMenu(menu) {
+    if (!menu) return;
     cancelSefariaRequest();
-    sefariaNavigationStack = sefariaNavigationStack.slice(0, stateIndex);
-    renderRefResults(targetState.results, targetState.options, { preserveStack: true });
+    sefariaProblemDuringRequest = false;
+    sefariaQuery.value = menu.query;
+    lastSefariaSearch = menu.query;
+    sefariaParentRefs = menu.parents;
+    if (menu.results) {
+      renderRefResults(menu.results, menu.options, "restore");
+    } else {
+      currentSefariaResults = null;
+      sefariaResults.replaceChildren();
+      setSefariaStatus("");
+    }
+  }
+
+  function goToSefariaAncestor(index) {
+    cancelSefariaRequest();
+    history.go(index - sefariaParentRefs.length);
   }
 
   function renderSefariaNavigation(options) {
-    if (!options.parentRef && !sefariaNavigationStack.length) {
+    if (!options.parentRef && !sefariaParentRefs.length) {
       return;
     }
 
     const nav = document.createElement("div");
     nav.className = "sefaria-navigation";
 
-    if (sefariaNavigationStack.length) {
+    if (sefariaParentRefs.length) {
       const backButton = document.createElement("button");
       backButton.className = "result-button back-button";
       backButton.type = "button";
       backButton.textContent = "Back";
-      backButton.addEventListener("click", goBackSefariaResults);
+      backButton.addEventListener("click", () => goToSefariaAncestor(sefariaParentRefs.length - 1));
       nav.appendChild(backButton);
     }
 
@@ -1475,7 +1480,7 @@
 
         const targetRef = pathParts.slice(0, index + 1).join(", ");
         const isCurrent = index === pathParts.length - 1;
-        const stateIndex = findSefariaBreadcrumbStateIndex(targetRef);
+        const stateIndex = sefariaParentRefs.findLastIndex(ref => normalizeRefPart(ref) === normalizeRefPart(targetRef));
         const breadcrumbButton = document.createElement("button");
         breadcrumbButton.className = "sefaria-breadcrumb-button";
         breadcrumbButton.type = "button";
@@ -1485,7 +1490,7 @@
           breadcrumbButton.disabled = true;
           breadcrumbButton.setAttribute("aria-current", "location");
         } else if (stateIndex >= 0) {
-          breadcrumbButton.addEventListener("click", () => goToSefariaBreadcrumb(targetRef));
+          breadcrumbButton.addEventListener("click", () => goToSefariaAncestor(stateIndex));
         } else {
           breadcrumbButton.disabled = true;
         }
@@ -1651,11 +1656,10 @@
     return uniqueResults.length;
   }
 
-  function renderRefResults(results, options = {}, renderOptions = {}) {
-    if (!renderOptions.preserveStack && !options.parentRef) {
-      sefariaNavigationStack = [];
-    }
+  function renderRefResults(results, options = {}, navigation = "replace") {
+    if (navigation === "child") sefariaParentRefs = [...sefariaParentRefs, currentSefariaResults.options.parentRef || ""];
     currentSefariaResults = { results, options };
+    if (navigation !== "restore") saveSefariaMenu(navigation === "child" ? "pushState" : "replaceState");
     const count = renderSefariaResultList(results, options);
     const sourceWarning = options.partialMessage ? ` ${options.partialMessage}` : "";
     if (!count) {
@@ -1716,6 +1720,11 @@
       return;
     }
     lastSefariaSearch = trimmed;
+    const previousMenu = history.state?.sefariaMenu;
+    const newSearch = previousMenu?.results && (previousMenu.parents.length > 0 || previousMenu.query !== trimmed);
+    sefariaParentRefs = [];
+    currentSefariaResults = null;
+    saveSefariaMenu(newSearch ? "pushState" : "replaceState", trimmed);
 
     const catalogKey = sefariaCatalog.keyForQuery(trimmed);
     if (catalogKey && !sefariaCatalog.requiresValidation(catalogKey)) {
@@ -1744,8 +1753,6 @@
     setSefariaStatus(`Searching Sefaria for ${trimmed}...`);
     sefariaImportSource.textContent = "";
     sefariaResults.textContent = "";
-    sefariaNavigationStack = [];
-    currentSefariaResults = null;
 
     try {
       const catalogResults = sefariaCatalog.resultsForQuery(trimmed);
@@ -2068,10 +2075,12 @@
     clearPreparedAudio();
   });
 
+  window.addEventListener("popstate", event => restoreSefariaMenu(event.state?.sefariaMenu));
   populateStyleSelect();
   restorePreferences();
   updateAudioSpeed();
   refreshTransliterator();
+  restoreSefariaMenu(history.state?.sefariaMenu);
   if (new URLSearchParams(location.search).get("feedback") === "1") {
     window.requestAnimationFrame(openFeedbackDialog);
   }

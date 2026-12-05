@@ -253,6 +253,8 @@
   }
   // Siddur Aramaic not present in the Tanakh-derived MAM table.
   forcedKamatzGadol["עָלְמִין".normalize("NFD")] = [0];
+  // Ha Lachma Anya reads hashata even when the shin carries a dagesh.
+  forcedKamatzGadol["הָשַּׁתָּא".normalize("NFD")] = [0];
   // Siddurim can omit the conjunction from the MAM-attested
   // וְיִכָּלְמוּ while retaining the same pointed stem.
   forcedKamatzGadol["יִכָּלְמוּ".normalize("NFD")] = [1];

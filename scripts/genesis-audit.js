@@ -155,6 +155,7 @@ function loadTransliterator() {
     "site/rulesets/mam-forced-kamatz-gadol.js",
     "site/rulesets/lev-shalem-forced-kamatz.js",
     "site/rulesets/modern-sefardi.js",
+    "site/rulesets/divine-pronoun-verses.js",
     "site/transliterator.js"
   ]) {
     const source = fs.readFileSync(path.join(ROOT, file), "utf8");

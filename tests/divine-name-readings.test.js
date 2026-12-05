@@ -65,6 +65,140 @@ test("Atah Adonai, Atah Hu Adonai and Atah Eloheinu use capitals within a senten
   }
 });
 
+// * marks a capital on the pronoun, ~ marks lowercase. The markers are test
+// annotations only. Check the rendered span of that exact source occurrence.
+function checkPronouns(engine, marked, format, sourceRef = "") {
+  const targets = [];
+  const source = marked.replace(/([*~])([א-ת][א-ת\p{M}]*)/gu, (_, sign, word, offset) => {
+    targets.push({ start: offset - targets.length, word, capital: sign === "*" });
+    return word;
+  });
+  assert.ok(targets.length);
+  const { text, segments } = engine.transliterateWithAlignment(source, format, sourceRef);
+  for (const { start, word, capital } of targets) {
+    const span = segments.find(s => s.sourceStart === start);
+    assert.ok(span && source.slice(start, span.sourceEnd) === word, source);
+    const spelling = text.slice(span.targetStart, span.targetEnd).normalize("NFD").replace(/\p{M}/gu, "");
+    assert.match(spelling, capital ? /(?:Att?ah?|Hu)$/u : /(?:att?ah?|hu)$/u, source + " → " + text);
+  }
+}
+
+test("siddur formulas capitalize the pronoun inside its prefix and across printed prayer cadences", () => {
+  const samples = [
+    "מוֹדִים אֲנַחְנוּ לָךְ *שָׁאַתָּה *הוּא יְהֹוָה אֱלֹהֵינוּ",
+    "מָגֵן יִשְׁעֵנוּ *אַתָּה *הוּא לְדוֹר וָדוֹר",
+    "כִּי *אַתָּה *הוּא בַּעַל הָרַחֲמִים",
+    "מְחַיֵּה מֵתִים *אַתָּה. רַב לְהוֹשִׁיעַ. וְנֶאֱמָן *אַתָּה לְהַחֲיוֹת מֵתִים",
+    "כִּי *אַתָּה שׁוֹמֵעַ תְּפִלַּת עַמְּךָ יִשְׂרָאֵל",
+    "אָבִינוּ מַלְכֵּנוּ אֵין לָנוּ מֶלֶךְ אֶלָּא *אַתָּה",
+    "אֵל אֶרֶךְ אַפַּיִם *אַתָּה. וּבַעַל הָרַחֲמִים נִקְרֵאתָ",
+    "וְעַל הַנִּסִּים *וְאַתָּה בְּרַחֲמֶיךָ הָרַבִּים עָמַדְתָּ לָהֶם",
+    "אַתָּה נְפַחְתָּהּ בִּי. *וְאַתָּה מְשַׁמְּרָהּ בְּקִרְבִּי",
+    "הָרַחֲמָן *הוּא יְבָרֵךְ אֶת הַבַּיִת",
+    "הָרַחֲמָן ~הוּא יֶלֶד",
+    "עֹשֶׂה שָׁלוֹם בִּמְרוֹמָיו *הוּא יַעֲשֶׂה שָׁלוֹם עָלֵינוּ",
+    "שְׁמֵהּ דְּקֻדְשָׁא. בְּרִיךְ *הוּא",
+    "הַקָּדוֹשׁ בָּרוּךְ *הוּא: *שֶׁהוּא נוֹטֶה שָׁמַיִם וְיוֹסֵד אָרֶץ",
+    "בָּרוּךְ שֶׁאָמַר וְהָיָה הָעוֹלָם. בָּרוּךְ *הוּא",
+    "מִי שֶׁעָנָה לְאַבְרָהָם בְּהַר הַמּוֹרִיָּה *הוּא יַעֲנֵנוּ",
+    "מִי שֶׁבֵּרַךְ אֲבוֹתֵינוּ אַבְרָהָם יִצְחָק וְיַעֲקֹב *הוּא יְבָרֵךְ אֶת הַחוֹלֶה",
+    "אַנְתְּ *הוּא מַלְכָּא מֶלֶךְ מַלְכַיָּא",
+    "כִּי *הוּא אֱלֹהֵינוּ *הוּא אָבִינוּ. *הוּא מַלְכֵּנוּ *הוּא מוֹשִׁיעֵנוּ *וְהוּא יַשְׁמִיעֵנוּ בְּרַחֲמָיו שֵׁנִית",
+    "כִּי יְהֹוָה *הוּא הָאֱלֹהִים בַּשָּׁמַיִם",
+    "*וְהוּא הָיָה. *וְהוּא הֹוֶה. *וְהוּא יִהְיֶה בְּתִפְאָרָה",
+    "בָּרוּךְ *אַתָּה יִהִוִהִ מְבָרֵךְ הַשָּׁנִים"
+  ];
+  for (const style of styles) {
+    for (const sample of samples) {
+      checkPronouns(style, sample, "text");
+      checkPronouns(style, sample, "stressMarks");
+    }
+    const doubled = new Transliterator({ ...style.ruleset, output: { ...style.ruleset.output, doubleDageshChazak: true } });
+    checkPronouns(doubled, samples[0], "stressMarks");
+    assert.match(style.transliterate(samples.at(-1).replace("*","")), / Atah Elohim /u);
+  }
+});
+
+test("Barukh Hu is capitalized in the prayer response and lowercase when blessing a person or people", () => {
+  for (const style of styles) {
+    for (const format of ["text", "stressMarks"]) {
+      for (const sample of [
+        "בָּרוּךְ *הוּא", " (בָּרוּךְ *הוּא). ", "בָּרוּךְ *הוּא׃",
+        "בָּרוּךְ הַמָּקוֹם, בָּרוּךְ *הוּא. בָּרוּךְ שֶׁנָּתַן תּוֹרָה לְעַמּוֹ יִשְׂרָאֵל, בָּרוּךְ *הוּא.",
+        "בָּרוּךְ שׁוֹמֵר הַבְטָחָתוֹ לְיִשְׂרָאֵל בָּרוּךְ *הוּא",
+        "בָּרוּךְ *הוּא וּבָרוּךְ שְׁמוֹ",
+        "בָּרוּךְ *הוּא אֱלֹהֵינוּ אֲשֶׁר טוֹב",
+        "לֹ֤א תָאֹר֙ אֶת־הָעָ֔ם כִּ֥י בָר֖וּךְ ~הֽוּא׃", // Numbers 22:12, the people
+        "בָּר֥וּךְ ~הוּא֙ לַיהֹוָ֔ה", // Ruth 2:20, Boaz
+        "בָּרוּךְ ~הוּא מִפִּי עֶלְיוֹן", // Lag BaOmer song about Rabbi Shimon bar Yochai
+        "דָּוִד. בָּרוּךְ ~הוּא."
+      ]) checkPronouns(style, sample, format);
+    }
+  }
+});
+
+test("Hakadosh Baruch Hu capitalizes all three title words even after a prefix", () => {
+  const title = "הַקָּדוֹשׁ בָּרוּךְ הוּא";
+  const titles = {
+    modernSefardi: "Hakadosh Barukh Hu",
+    levShalem: "Ha-kadosh Barukh Hu",
+    mishkanTefilah: "Hakadosh Baruch Hu"
+  };
+  for (const style of styles) {
+    assert.equal(style.transliterate("אָמַר " + title), "Amar " + titles[style.ruleset.id]);
+    assert.doesNotMatch(style.transliterate("אָמַר הַקָּדוֹשׁ בָּרוּךְ הָאִישׁ"), /H[aá]|B[aá]/u);
+    assert.match(style.transliterate("כִּי הַקֹּדֶשׁ בָּרוּךְ הוּא"), / b[a-z]+ hu$/u);
+    for (const engine of [style, new Transliterator({ ...style.ruleset, output: { ...style.ruleset.output, doubleDageshChazak: true } })]) {
+      for (const phrase of [
+        "אָמַר שֶׁהַקָּדוֹשׁ בָּרוּךְ הוּא", "אָמַר וְהַקָּדוֹשׁ בָּרוּךְ הוּא",
+        "אָמַר וְשֶׁהַקָּדֹשׁ־בָּרוּךְ־הוּא", "אָמַר לְהַקָּדוֹשׁ בָּרוּךְ הוּא"
+      ]) {
+        const { text, segments } = engine.transliterateWithAlignment(phrase, "stressMarks");
+        const words = segments.slice(1).map(s => text.slice(s.targetStart, s.targetEnd).normalize("NFD").replace(/\p{M}/gu, ""));
+        assert.match(words[0], /^[a-z'-]+Ha-?k{1,2}adosh$/u, text);
+        assert.match(words[1], /^Baru(?:ch|kh)$/u, text);
+        assert.equal(words[2], "Hu", text);
+      }
+    }
+  }
+});
+
+test("an isolated Adon Olam refrain uses its imported source to identify Hu", () => {
+  const ref = "Weekday Siddur Sefard Linear, The Morning Prayers, Adon Olam 9";
+  for (const style of styles) {
+    for (const fragment of ["וְהוּא יִהְיֶה בְּתִפְאָרָה", "וְהוּא אֶחָד וְאֵין שֵׁנִי"]) {
+      checkPronouns(style, "*" + fragment, "text", ref);
+      checkPronouns(style, "~" + fragment, "text");
+      checkPronouns(style, "~" + fragment, "text", "Genesis 1:1");
+    }
+    checkPronouns(style, "דָּוִד ~הוּא הַמֶּלֶךְ", "text", ref);
+  }
+});
+
+test("Tanach readings distinguish separate referents within a verse and in closely matching verses", () => {
+  const passages = [
+    // Joshua 22:22. God knows; Israel will know.
+    "אֵל֩ ׀ אֱלֹהִ֨ים ׀ יְהֹוָ֜ה אֵ֣ל ׀ אֱלֹהִ֤ים ׀ יְהֹוָה֙ *ה֣וּא יֹדֵ֔עַ וְיִשְׂרָאֵ֖ל ~ה֣וּא יֵדָ֑ע אִם־בְּמֶ֤רֶד וְאִם־בְּמַ֙עַל֙ בַּיהֹוָ֔ה אַל־תּוֹשִׁיעֵ֖נוּ הַיּ֥וֹם הַזֶּֽה׃",
+    // Deuteronomy 31:3. The third pronoun refers to Joshua.
+    "יְהֹוָ֨ה אֱלֹהֶ֜יךָ *ה֣וּא ׀ עֹבֵ֣ר לְפָנֶ֗יךָ *הֽוּא־יַשְׁמִ֞יד אֶת־הַגּוֹיִ֥ם הָאֵ֛לֶּה מִלְּפָנֶ֖יךָ וִירִשְׁתָּ֑ם יְהוֹשֻׁ֗עַ ~ה֚וּא עֹבֵ֣ר לְפָנֶ֔יךָ כַּאֲשֶׁ֖ר דִּבֶּ֥ר יְהֹוָֽה׃",
+    "לֹא־אִירָא רָע כִּי־*אַתָּה עִמָּדִי שִׁבְטְךָ וּמִשְׁעַנְתֶּךָ", // Psalm 23:4
+    "כִּי־מִשְׁמֶרֶת ~אַתָּה עִמָּדִי", // I Samuel 22:23
+    "אֵלִי *אַתָּה וְאוֹדֶךָּ אֱלֹהַי אֲרוֹמְמֶךָּ", // Psalm 118:28
+    "וַיֹּאמַר הַצִּילֵנִי כִּי אֵלִי ~אָתָּה", // Isaiah 44:17, addressed to an idol
+    "יוֹד֣וּ שִׁ֭מְךָ גָּד֥וֹל וְנוֹרָ֗א קָד֥וֹשׁ ~הֽוּא׃", // Psalm 99:3, possibly referring to the Name
+    "כִּי *אַתָּ֣ה מ֭וֹשֵׁל בְּגֵא֣וּת הַיָּ֑ם בְּשׂ֥וֹא גַ֝לָּ֗יו *אַתָּ֥ה תְשַׁבְּחֵֽם׃", // Psalm 89:10 quoted mid-sentence
+    "עֵינֵי־כֹל אֵלֶיךָ יְשַׂבֵּרוּ *וְאַתָּה נוֹתֵן־לָהֶם אֶת־אׇכְלָם בְּעִתּוֹ", // Ashrei, Psalm 145:15
+    "בָּרוּךְ ~אַתָּה בָּעִיר וּבָרוּךְ ~אַתָּה בַּשָּׂדֶה",
+    "וְיִשְׂרָאֵל ~הוּא יֵדָע", "כִּי ~הוּא יַעֲשֶׂה שָׁלוֹם"
+  ];
+  for (const style of styles) {
+    for (const format of ["text", "stressMarks"]) {
+      for (const passage of passages) checkPronouns(style, passage, format);
+      checkPronouns(style, "22. " + passages[0] + "\n3. " + passages[1], format);
+    }
+  }
+});
+
 test("a pointed soft vet on the Name stays /v/ in the verse and in a selection", () => {
   for (const [printed, display, phoneme] of [
     ["בַֽיהֹוָ֖ה", "Vadonai", "va.do.ˈnaj"], // Isaiah 26:4, repeated in Neilah

@@ -550,7 +550,7 @@
     return (value.startsWith("]") ? "]" : "") + separator + (value.endsWith("[") ? "[" : "");
   }
 
-  function splitInput(text) {
+  function splitInput(text, displaySourceRef = null) {
     const { text: source, offsets } = analysisInput(String(text || ""));
     const brackets = maqafBrackets(source);
     const tokens = [];
@@ -624,6 +624,8 @@
       }
     }
     resolvePrayerPointing(tokens);
+    // Match the written Name, including a specially pointed Name read as Elohim.
+    if (displaySourceRef !== null) markDivineAddress(tokens, displaySourceRef);
     resolveDivineNames(tokens);
     resolveKamatzReadings(tokens);
     return tokens;
@@ -2278,15 +2280,31 @@
     "מַלְכֵּנוּ מַלְכֵּינוּ מוֹשִׁיעֵנוּ מוֹשִׁיעֵינוּ מושִׁיעֵנוּ מושִׁיעֵינוּ מֹשִׁיעֵנוּ"
   ).split(" ").map(normalize));
 
-  function markDivineAddress(tokens) {
+  // Match the pronoun inside any attached prefix, preserving the style's
+  // accents, separators and optional doubling.
+  const divinePronoun = /(?:a[\u0300\u0301]*tt?a[\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
+
+  function markDivineAddress(tokens, sourceRef) {
+    // A two-word excerpt conventionally quotes the prayer response. With
+    // surrounding text, use its subject (compare Numbers 22:12 and Ruth 2:20).
+    const excerptPunctuation = t => t.type === "sofPasuq" || t.type === "maqaf" ||
+      (t.type === "other" && /^[\s\p{P}]+$/u.test(t.value));
+    const first = tokens.findIndex(t => !excerptPunctuation(t));
+    if (tokens[first]?.type === "hebrew" && stripMarks(tokens[first].value) === "ברוך") {
+      const hu = nextAddressWord(tokens, first);
+      if (hu >= 0 && stripMarks(tokens[hu].value) === "הוא" && tokens.slice(hu + 1).every(excerptPunctuation)) {
+        tokens[hu].capitalize = divinePronoun;
+      }
+    }
+    markPronounsInPhrases(tokens, sourceRef);
     for (const [i, atah] of tokens.entries()) {
-      if (atah.type !== "hebrew" || !atah.value.startsWith("א") || stripMarks(atah.value) !== "אתה") continue;
+      if (atah.type !== "hebrew" || !/^[וש]?אתה$/u.test(stripMarks(atah.value))) continue;
       const next = nextAddressWord(tokens, i);
       if (next < 0) {
         // Retain the familiar blessing when the excerpt ends with “Barukh Atah”.
         const tail = tokens[i + 1];
         if ((!tail || (!tokens[i + 2] && /^[\s\p{P}]+$/u.test(tail.value))) && prayerNeighbor(tokens, i, -1) === "ברוך") {
-          atah.capitalize = true;
+          atah.capitalize = divinePronoun;
         }
         continue;
       }
@@ -2296,12 +2314,123 @@
       const eloheinu = ["אלהינו", "אלוהינו", "אלהנו", "אלוהנו"].includes(letters);
       const divineName = name && (letters === "יהוה" || isWrittenAdonai(name.value) || eloheinu);
       const titled = hu && name && atahHuTitles.has(stripTropeAndMeteg(name.value));
-      const standalone = hu && atClauseBoundary(tokens, i, -1) && atClauseBoundary(tokens, next, 1);
+      const standalone = hu && stripMarks(atah.value) === "אתה" && atClauseBoundary(tokens, i, -1) && atClauseBoundary(tokens, next, 1);
       if (divineName || titled || standalone) {
-        atah.capitalize = true;
-        if (hu) tokens[next].capitalize = true;
+        atah.capitalize = divinePronoun;
+        if (hu) tokens[next].capitalize = divinePronoun;
       }
     }
+  }
+
+  // A pair matches the words immediately before and after the target. Omitting
+  // one side means the words on the other side identify the prayer formula.
+  const atahFormulas = [
+    [/מחיה ה?מתים$/u, /^רב להושיע(?: |$)/u], // Gevurot
+    [/ונאמן$/u, /^להחיות מתים/u],
+    [/(?:אל מלך (?:גדול וקדוש|חנון ורחום)|אל (?:מלך )?רופא נאמן ורחמן|אל שומע תפלות ותחנונים|כי אל טוב (?:ומטיב|וסלח))$/u],
+    [/כי$/u, /^שומע תפל[הת] (?:כל פה|עמך ישראל)/u],
+    [/אין לנו מלך (?:עוזר וסומך )?אלא$/u], // Avinu Malkeinu
+    [/אל ארך אפים$/u, /^ובעל הרחמים/u], // Selichot
+    [null, /^ברחמיך הרבים (?:עמדת להם|הפרת את|לא עזבתם)/u],
+    [/(?:נשמה|נפחתה בי|משמרה בקרבי)/u, /^(?:משמרה בקרבי|עתיד לטלה ממני)/u]
+  ];
+  const huFormulas = [
+    [/הרחמן$/u, /^(?:יברך|יגיענו|יחדש|יחזיר|יחינו|יטע|יוליכנו|יזכנו|ימלוך|ימלך|ינחילנו|יעשה|יפרוש|יפרנסנו|יפתח|יצליח|יקים|ירפאנו|ישבור|ישבר|ישלח|ישפיע|ישתבח|יתברך|יתן|יתפאר)(?: |$)/u],
+    [/במרומיו$/u, /^(?:ברחמיו )?יעשה ה?שלום(?: |$)/u],
+    [/ד?קו?דשא בריך$/u],
+    [/הקדוש ברוך הוא$/u, /^נוטה שמים ויו?סד ארץ/u], // Aleinu
+    [/(?:^| )מי שענה /u, /^יעננו(?: |$)/u],
+    [/(?:^| )שברך אבותינו /u, /^יברך (?:את|וישמר)(?: |$)/u],
+    [/אנת$/u, /^מלכא מלך מלכיא(?: |$)/u], // Yah Ribon
+    [null, /^(?:אלהינו הוא אבינו|אבינו הוא מלכנו|מלכנו הוא מושיענו|מושיענו והוא ישמיענו|ישמיענו ברחמיו שנית)/u],
+    [/(?:^| )יהוה$/u, /^ה?אלו?הים(?: |$)/u],
+    [null, /^(?:היה והוא הוה|הוה והוא יהיה|אחד ואין שני להמשיל|אלי וחי גואלי|נסי ומנוס לי)/u], // Adon Olam
+    [/והוא הוה$/u, /^יהיה בתפארה/u]
+  ];
+
+  // Index excerpts by the position of the marked word. Seven consecutive
+  // words suffice for the reviewed quotations; short verses use the whole
+  // excerpt. This identifies repeated pronouns independently (Joshua 22:22).
+  const versePronounWindows = new Map();
+  for (const excerpt of window.HebrewDivinePronounVerses || []) {
+    const words = excerpt.split(" ");
+    const target = words.findIndex(word => word.startsWith("*"));
+    const width = Math.min(7, words.length);
+    const windows = versePronounWindows.get(width) || new Set();
+    for (let start = Math.max(0, target - width + 1); start <= Math.min(target, words.length - width); start++) {
+      windows.add(words.slice(start, start + width).join(" "));
+    }
+    versePronounWindows.set(width, windows);
+  }
+
+  function matchesVersePronoun(words, index) {
+    for (const [width, windows] of versePronounWindows) {
+      for (let start = Math.max(0, index - width + 1); start <= Math.min(index, words.length - width); start++) {
+        const phrase = words.slice(start, start + width);
+        phrase[index - start] = "*" + phrase[index - start];
+        if (windows.has(phrase.join(" "))) return true;
+      }
+    }
+    return false;
+  }
+
+  function markPronounRun(words, tokens, adonOlam) {
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      if (!/^[וש]?(?:אתה|הוא)$/u.test(word)) continue;
+      const isAtah = word.endsWith("אתה");
+      const before = words.slice(Math.max(0, i - 9), i).join(" ");
+      const after = words.slice(i + 1, i + 10).join(" ");
+      const formulas = isAtah ? atahFormulas : huFormulas;
+      if (word === "הוא" && words[i - 1] === "ברוך") {
+        const subject = words[i - 2] || "";
+        // Without the vav, the vowel on kuf distinguishes kadosh from kodesh.
+        const hakadosh = /^ו?[שבלכמ]?הקדו?ש$/u.test(subject) &&
+          (subject.endsWith("קדוש") || /ק[ַָ]/u.test(stripTropeAndMeteg(tokens[i - 2].value)));
+        if (hakadosh) {
+          // The title starts at Ha even in she-Hakadosh or v'Hakadosh.
+          tokens[i - 2].capitalize = /h(?=a[\u0300\u0301]*[-·]?k)/iu;
+          tokens[i - 1].capitalize = /^[a-z]/iu;
+        }
+        const divineSubject = /(?:^| )(?:ברוך שאמר והיה העולם|(?:ברוך|מ?לפני) המקום|הבורא|שנתן תורה לעמו ישראל|שומר הבטחתו לישראל|לאל עליון(?: גו?אלם)?) ברוך$/u.test(before);
+        if (hakadosh || divineSubject || /^(?:וברוך שמו|אלו?הינו)(?: |$)/u.test(after)) tokens[i].capitalize = divinePronoun;
+      }
+      // Linear editions sometimes import just one line, without the other
+      // lines that normally identify Adon Olam. Require its actual source.
+      const shortRefrain = adonOlam && word === "והוא" && /^(?:יהיה בתפארה|אחד ואין שני)(?: |$)/u.test(after);
+      if (shortRefrain || formulas.some(([left, right]) => (!left || left.test(before)) && (!right || right.test(after))) ||
+          matchesVersePronoun(words, i)) {
+        tokens[i].capitalize = divinePronoun;
+      }
+      if (isAtah && words[i + 1] === "הוא") {
+        const predicate = words.slice(i + 2, i + 8).join(" ");
+        if (/^(?:האלו?הים לבדך|בעל (?:הרחמים|הישועות)|מלך מלכי המלכים|ראשון ואתה הוא אחרון|אחרון ומבלעדיך|משנברא העולם|עד שלא נברא העולם)(?: |$)/u.test(predicate) ||
+            (/(?:ו?מגן) ישענו$/u.test(before) && /^לדו?ר ודו?ר(?: |$)/u.test(predicate))) {
+          tokens[i].capitalize = divinePronoun;
+          tokens[i + 1].capitalize = divinePronoun;
+        }
+      }
+    }
+  }
+
+  function markPronounsInPhrases(tokens, sourceRef) {
+    const adonOlam = /(?:^|, )Adon Olam(?:$| [0-9])/iu.test(sourceRef);
+    const words = [];
+    const hebrew = [];
+    // Siddurim often put a period or colon at a cadence inside a quoted
+    // verse or refrain. Its identifying words still match across that pause.
+    for (const token of tokens) {
+      if (token.type === "hebrew") {
+        words.push(stripMarks(token.value));
+        hebrew.push(token);
+      } else if (token.type !== "maqaf" && token.type !== "psik" &&
+          !(token.type === "other" && /^[\s,.:()[\]“”"׳״]+$/u.test(token.value) && !/\n\s*\n/u.test(token.value))) {
+        markPronounRun(words, hebrew, adonOlam);
+        words.length = 0;
+        hebrew.length = 0;
+      }
+    }
+    markPronounRun(words, hebrew, adonOlam);
   }
 
   function capitalizeSentenceStarts(text, segments) {
@@ -2849,15 +2978,16 @@
       }).join("");
     }
 
-    transliterateWithAlignment(text, format = "text") {
-      const tokens = splitInput(text);
-      markDivineAddress(tokens);
+    transliterateWithAlignment(text, format = "text", sourceRef = "") {
+      const tokens = splitInput(text, sourceRef);
       const segments = [];
       let output = "";
 
       const appendAligned = (value, token, speechContext = {}) => {
         const targetStart = output.length;
-        output += token.capitalize ? value.replace(/^[a-z]/u, letter => letter.toUpperCase()) : value;
+        output += token.capitalize
+          ? value.replace(token.capitalize, match => match[0].toUpperCase() + match.slice(1))
+          : value;
         segments.push({
           sourceStart: token.sourceStart,
           sourceEnd: token.sourceEnd,
