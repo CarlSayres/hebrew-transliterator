@@ -2447,7 +2447,7 @@
         shouldCapitalize = false;
       } else {
         output += char;
-        if (char === "\n" || char === "." || char === ":") {
+        if (/[.!?:\n]/u.test(char)) {
           shouldCapitalize = true;
         } else if (!/\s/.test(char)) {
           shouldCapitalize = false;

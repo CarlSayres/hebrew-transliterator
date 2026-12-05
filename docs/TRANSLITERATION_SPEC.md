@@ -564,7 +564,7 @@ Psik (`׀`) is ignored.
 
 Sof pasuq (`׃`) is output as a colon.
 
-The first letter of the transliterated output is capitalized. The first letter after a newline, period, or colon is also capitalized.
+Capitalize the first word of the transliterated output. A period, colon, question mark, exclamation point, or line break also capitalizes the next transliterated word when it follows directly or after whitespace.
 
 Example:
 

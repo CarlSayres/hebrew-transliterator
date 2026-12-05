@@ -127,8 +127,8 @@ test("sentence capitalization preserves literal English, links and Unicode spell
   const engine = require("../scripts/genesis-audit").loadTransliterator();
   const t = new engine.HebrewTransliterator.Transliterator(engine.HebrewRulesets.modernSefardi);
   const latin = "iPhone https://example.org/file.name. café. e\u0301lan.";
-  const source = latin + " שָׁלוֹם: iPad.\nשָׁלוֹם";
-  const expected = latin + " Shalom: iPad.\nShalom";
+  const source = latin + " שָׁלוֹם: iPad.\nשָׁלוֹם? שָׁלוֹם!שָׁלוֹם?! iPhone! שָׁלוֹם";
+  const expected = latin + " Shalom: iPad.\nShalom? Shalom!Shalom?! iPhone! Shalom";
   const aligned = t.transliterateWithAlignment(source);
   assert.equal(t.transliterate(source), expected);
   assert.equal(t.transliterateWithStressMarks(source), expected);
