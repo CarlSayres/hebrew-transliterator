@@ -346,9 +346,7 @@
     return (
       ruleset.exceptions.exactWords[normalized] ||
       ruleset.exceptions.exactWords[cleaned] ||
-      (canUseNiqqudless && ruleset.exceptions.niqqudless[noMarks]) ||
-      ruleset.exceptions.phraseCapitalization[normalized] ||
-      ruleset.exceptions.phraseCapitalization[cleaned]
+      (canUseNiqqudless && ruleset.exceptions.niqqudless[noMarks])
     );
   }
 
@@ -381,16 +379,19 @@
     "וכיהוה": "וּכַדֹנָי", "וליהוה": "וְלַדֹנָי", "ומיהוה": "וּמֵאֲדֹנָי"
   }));
 
+  function isWrittenAdonai(value) {
+    const word = stripTropeAndMeteg(value);
+    // The hiriq in אֲדֹנִי ("my lord") distinguishes it from אֲדֹנָי.
+    return word === "אדני" || (/^אד[ו]?ני$/u.test(stripMarks(word)) && /נָי$/u.test(word));
+  }
+
   function adjacentWrittenAdonai(tokens, index, step) {
     for (let i = index + step; i >= 0 && i < tokens.length; i += step) {
       const token = tokens[i];
       if (token.type === "maqaf" || token.type === "psik" ||
           (token.type === "other" && /^\s+$/u.test(token.value))) continue;
       if (token.type !== "hebrew") return null;
-      const word = stripTropeAndMeteg(token.value);
-      // The hiriq in אֲדֹנִי ("my lord") distinguishes it from אֲדֹנָי.
-      return word === "אדני" || (/^אד[ו]?ני$/u.test(stripMarks(word)) && /נָי$/u.test(word))
-        ? token : null;
+      return isWrittenAdonai(token.value) ? token : null;
     }
     return null;
   }
@@ -2249,6 +2250,60 @@
     );
   }
 
+  function nextAddressWord(tokens, index) {
+    for (let i = index + 1; i < tokens.length; i++) {
+      const token = tokens[i];
+      if (token.type === "hebrew") return i;
+      if (token.type === "maqaf" || token.type === "psik" ||
+          (token.type === "other" && /^[\s,]+$/u.test(token.value))) continue;
+      break;
+    }
+    return -1;
+  }
+
+  function atClauseBoundary(tokens, index, step) {
+    for (let i = index + step; tokens[i]; i += step) {
+      const { type, value } = tokens[i];
+      if (type === "sofPasuq") return true;
+      if (type !== "other") return false;
+      if (/^[ \t]+$/u.test(value)) continue;
+      return (step < 0 ? /[.!?:;\n]\s*$/u : /^\s*[.!?:;\n]/u).test(value);
+    }
+    return true;
+  }
+
+  // Include the spellings without a holam point in Sefaria's Ein Keloheinu.
+  const atahHuTitles = new Set((
+    "אֲדוֹנֵינוּ אֲדוֹנֵנוּ אֲדונֵינוּ אֲדונֵנוּ אֲדֹנֵינוּ אֲדֹנֵנוּ " +
+    "מַלְכֵּנוּ מַלְכֵּינוּ מוֹשִׁיעֵנוּ מוֹשִׁיעֵינוּ מושִׁיעֵנוּ מושִׁיעֵינוּ מֹשִׁיעֵנוּ"
+  ).split(" ").map(normalize));
+
+  function markDivineAddress(tokens) {
+    for (const [i, atah] of tokens.entries()) {
+      if (atah.type !== "hebrew" || !atah.value.startsWith("א") || stripMarks(atah.value) !== "אתה") continue;
+      const next = nextAddressWord(tokens, i);
+      if (next < 0) {
+        // Retain the familiar blessing when the excerpt ends with “Barukh Atah”.
+        const tail = tokens[i + 1];
+        if ((!tail || (!tokens[i + 2] && /^[\s\p{P}]+$/u.test(tail.value))) && prayerNeighbor(tokens, i, -1) === "ברוך") {
+          atah.capitalize = true;
+        }
+        continue;
+      }
+      const hu = stripMarks(tokens[next].value) === "הוא";
+      const name = hu ? tokens[nextAddressWord(tokens, next)] : tokens[next];
+      const letters = name && stripMarks(name.value);
+      const eloheinu = ["אלהינו", "אלוהינו", "אלהנו", "אלוהנו"].includes(letters);
+      const divineName = name && (letters === "יהוה" || isWrittenAdonai(name.value) || eloheinu);
+      const titled = hu && name && atahHuTitles.has(stripTropeAndMeteg(name.value));
+      const standalone = hu && atClauseBoundary(tokens, i, -1) && atClauseBoundary(tokens, next, 1);
+      if (divineName || titled || standalone) {
+        atah.capitalize = true;
+        if (hu) tokens[next].capitalize = true;
+      }
+    }
+  }
+
   function capitalizeSentenceStarts(text, segments) {
     let offset = 0;
     let segment = 0;
@@ -2796,12 +2851,13 @@
 
     transliterateWithAlignment(text, format = "text") {
       const tokens = splitInput(text);
+      markDivineAddress(tokens);
       const segments = [];
       let output = "";
 
       const appendAligned = (value, token, speechContext = {}) => {
         const targetStart = output.length;
-        output += value;
+        output += token.capitalize ? value.replace(/^[a-z]/u, letter => letter.toUpperCase()) : value;
         segments.push({
           sourceStart: token.sourceStart,
           sourceEnd: token.sourceEnd,
@@ -2974,7 +3030,6 @@
         else if (cleaned.endsWith("יִשרָאֵל")) exact = exact.replace(/el$/iu, "eil");
         else if (/^[וכל]ֵ\p{M}*א/u.test(cleaned)) exact = exact.replace(/e/iu, vowel => vowel + "i");
       }
-      const phrase = this.ruleset.exceptions.phraseCapitalization[normalized] || this.ruleset.exceptions.phraseCapitalization[cleaned];
       const canUseNiqqudless = normalized === noMarks || noMarks.includes("יהוה") || noMarks === "יי";
       const niqqudless = canUseNiqqudless ? this.ruleset.exceptions.niqqudless[noMarks] : null;
       const stressOverride = stressOverrideForWord(word, this.ruleset);
@@ -3010,10 +3065,6 @@
           ? niqqudless.replace(/mei?/, "m" + this.ruleset.vowels.tzere)
           : niqqudless;
         return usesStressMarks(format) ? markStress(reading) : reading;
-      }
-
-      if (phrase && !this.ruleset.output?.doubleDageshChazak) {
-        return usesStressMarks(format) ? markStress(phrase) : phrase;
       }
 
       if (!hasWordVocalization(wordClusters)) {

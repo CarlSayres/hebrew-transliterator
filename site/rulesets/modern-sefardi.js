@@ -368,11 +368,6 @@
     "וּפָקְדֵנוּ": [2]
   };
 
-  const phraseCapitalization = {
-    "אַתָּה": "Atah",
-    "אַתָּה": "Atah"
-  };
-
   const lexicalInitialHey = {
     // Daniel 5:7,16,29: Aramaic noun, not Hebrew article + mem.
     // Preserve existing pronunciation pending a separate Aramaic review.
@@ -510,7 +505,6 @@
   normalizeLookup(missingMetegKamatzSheva);
   normalizeLookup(silentShevaByWord);
   normalizeLookup(lexicalInitialHey);
-  normalizeLookup(phraseCapitalization);
   normalizeLookup(stressOverrides);
   normalizeLookup(stressRuleWords);
 
@@ -580,7 +574,6 @@
       forcedKamatzKatan,
       missingMetegKamatzSheva,
       silentShevaByWord,
-      phraseCapitalization,
       stressOverrides,
       prayerPenultimateStress,
       penultimateStress,
@@ -608,7 +601,6 @@
   ];
   levShalem.exceptions.exactWords = normalizeLookup(mapValues(exactWords, (value) => replaceModernMarks(value, "·", "h")));
   levShalem.exceptions.niqqudless = normalizeLookup(mapValues(niqqudless, (value) => replaceModernMarks(value, "·", "h")));
-  levShalem.exceptions.phraseCapitalization = normalizeLookup(mapValues(phraseCapitalization, (value) => replaceModernMarks(value, "·", "h")));
   levShalem.exceptions.exactWords["שֶׁיְהֹוָה".normalize("NFD")] = "she-Adonai";
   levShalem.exceptions.niqqudless["מיהוה"] = "mei-Adonai";
   levShalem.exceptions.niqqudless["ומיהוה"] = "u-mei-Adonai";
@@ -646,7 +638,6 @@
   mishkanTefilah.output.consonantSeparator = "-";
   mishkanTefilah.exceptions.exactWords = normalizeLookup(mapValues(exactWords, (value) => replaceKh(replaceModernMarks(value, "-", "ḣ"))));
   mishkanTefilah.exceptions.niqqudless = normalizeLookup(mapValues(niqqudless, (value) => replaceKh(replaceModernMarks(value, "-", "ḣ"))));
-  mishkanTefilah.exceptions.phraseCapitalization = normalizeLookup(mapValues(phraseCapitalization, (value) => replaceKh(replaceModernMarks(value, "-", "ḣ"))));
   mishkanTefilah.exceptions.exactWords["בְּעָלְמָא".normalize("NFD")] = "b'alma";
   mishkanTefilah.exceptions.niqqudless["מיהוה"] = "mei-Adonai";
   mishkanTefilah.exceptions.niqqudless["ומיהוה"] = "u-mei-Adonai";
@@ -671,6 +662,8 @@
   speechEnglish.output.maqafSeparator = " ";
   speechEnglish.output.dashedInitialPrefixes = [];
   speechEnglish.output.doubleDageshChazak = false;
+  // Keep the established vowel onset of atah in the speech lexicon.
+  speechEnglish.exceptions.exactWords["אַתָּה".normalize("NFD")] = "atah";
 
   window.HebrewRulesets.modernSefardi = modernSefardi;
   window.HebrewRulesets.levShalem = levShalem;

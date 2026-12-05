@@ -11,6 +11,60 @@ const spoken = input => speech.prepareAzureHebrew(input, voice);
 const adonai = "אֲדֹנָי".normalize("NFC");
 const elohim = "אֱלֹהִים".normalize("NFC");
 
+test("atah uses ordinary capitalization when God addresses Noah and a capital in the blessing formula", () => {
+  const genesis = "וַיֹּ֤אמֶר יְהֹוָה֙ לְנֹ֔חַ בֹּֽא־אַתָּ֥ה וְכׇל־בֵּיתְךָ֖";
+  const formula = "בָּרוּךְ אַתָּה";
+  for (const style of styles) {
+    const aligned = style.transliterateWithAlignment(genesis, "stressMarks");
+    const word = aligned.segments.find(s => genesis.slice(s.sourceStart, s.sourceEnd) === "אַתָּ֥ה");
+    assert.equal(aligned.text.slice(word.targetStart, word.targetEnd).normalize("NFC"), "atáh");
+    assert.match(style.transliterate("כִּי אַתָּה"), / atah$/u);
+    assert.equal(style.transliterate("אַתָּה"), "Atah");
+    assert.match(style.transliterate(formula), / Atah$/u);
+    for (const name of ["יְהֹוָה", "ה׳", "יְיָ", "אֲדֹנָי"]) {
+      assert.match(style.transliterate(formula + " " + name), / Atah Adonai$/u);
+    }
+    for (const continuation of ["בָּעִיר", "לַיהוָה", "אֲדֹנִי"]) {
+      assert.match(style.transliterate(formula + " " + continuation), / atah /u);
+    }
+    const citiesAndFields = "בָּר֥וּךְ אַתָּ֖ה בָּעִ֑יר וּבָר֥וּךְ אַתָּ֖ה בַּשָּׂדֶֽה"; // Deuteronomy 28:3
+    assert.deepEqual(style.transliterate(citiesAndFields).match(/\batah\b/giu), ["atah", "atah"]);
+    const doubled = new Transliterator({
+      ...style.ruleset, output: { ...style.ruleset.output, doubleDageshChazak: true }
+    });
+    assert.match(doubled.transliterate(genesis), /[- ]attah /u);
+    assert.match(doubled.transliterate(formula + " ה׳"), / Attah Adonai$/u);
+  }
+  assert.equal(spoken("בֹּֽא־אַתָּ֥ה").lexicon[0].phoneme, "ˌbo.a.ˈta");
+});
+
+test("Ein Keloheinu capitalizes both pronouns in all five lines, including the standalone refrain", () => {
+  const refrain = "אַתָּה הוּא אֱלהֵינוּ. אַתָּה הוּא אֲדונֵינוּ. אַתָּה הוּא מַלְכֵּנוּ. אַתָּה הוּא מושִׁיעֵנוּ. אַתָּה הוּא. שֶׁהִקְטִירוּ";
+  for (const style of styles) {
+    for (const format of ["text", "stressMarks"]) {
+      const { text } = style.transliterateWithAlignment(refrain, format);
+      assert.deepEqual(text.replace(/\u0301/gu, "").match(/\batah hu\b/giu), Array(5).fill("Atah Hu"));
+    }
+    for (const title of ["אֲדוֹנֵינוּ", "מַלְכֵּֽנוּ", "מוֹשִׁיעֵֽנוּ"]) {
+      assert.match(style.transliterate("כִּי אַתָּה הוּא " + title), / Atah Hu /u);
+    }
+    assert.equal(style.transliterate("אַתָּה הוּא"), "Atah Hu");
+  }
+});
+
+test("Atah Adonai, Atah Hu Adonai and Atah Eloheinu use capitals within a sentence", () => {
+  for (const style of styles) {
+    assert.match(style.transliterate("כִּֽי־אַתָּ֣ה אֲ֭דֹנָי ט֣וֹב"), /[- ]Atah Adonai /u); // Psalm 86:5
+    for (const name of ["יְהֹוָה֮", "יְיָ", "ה׳", "אֲדֹנָי"]) {
+      assert.match(style.transliterate("כִּי אַתָּה־ה֣וּא " + name), / Atah[- ]Hu Adonai$/u); // Nehemiah 9:6
+      assert.match(style.transliterate("כִּי אַתָּה הוּא " + name), / Atah Hu Adonai$/u);
+    }
+    assert.match(style.transliterate("כִּי אַתָּה אֱלֹהֵינוּ"), / Atah Eloheinu$/u);
+    assert.match(style.transliterate("כִּי אַתָּה הוּא הָאִישׁ"), / atah hu /u);
+    assert.match(style.transliterate("כִּי אַתָּה הוּא׃ יְהֹוָה"), / atah hu: Adonai$/u);
+  }
+});
+
 test("a pointed soft vet on the Name stays /v/ in the verse and in a selection", () => {
   for (const [printed, display, phoneme] of [
     ["בַֽיהֹוָ֖ה", "Vadonai", "va.do.ˈnaj"], // Isaiah 26:4, repeated in Neilah

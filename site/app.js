@@ -727,7 +727,7 @@
     const baseKhaf = selectedRuleset.consonants["כ"].plain;
     if (baseChet === chetValue && baseKhaf === khafValue) return;
     const sounds = new RegExp([baseKhaf, baseChet].join("|"), "gi");
-    for (const table of ["exactWords", "niqqudless", "phraseCapitalization"]) {
+    for (const table of ["exactWords", "niqqudless"]) {
       for (const [word, value] of Object.entries(ruleset.exceptions[table])) {
         const letters = Array.from(word).filter((letter) => "חכך".includes(letter));
         let index = 0;

@@ -768,9 +768,9 @@
       "verse": 14,
       "hebrew": "וַיֹּ֩אמֶר֩ יְהֹוָ֨ה אֱלֹהִ֥ים ׀ אֶֽל־הַנָּחָשׁ֮ כִּ֣י עָשִׂ֣יתָ זֹּאת֒ אָר֤וּר אַתָּה֙ מִכׇּל־הַבְּהֵמָ֔ה וּמִכֹּ֖ל חַיַּ֣ת הַשָּׂדֶ֑ה עַל־גְּחֹנְךָ֣ תֵלֵ֔ךְ וְעָפָ֥ר תֹּאכַ֖ל כׇּל־יְמֵ֥י חַיֶּֽיךָ׃",
       "outputs": {
-        "modernSefardi": "Vayomer Adonai Elohim  el-hanaḥash ki asita zot arur Atah mikol-habehemah umikol ḥayat hasadeh al-geḥonekha telekh ve·afar tokhal kol-yemei ḥayekha:",
-        "levShalem": "Vayomer Adonai Elohim  el ha-naḥash ki asita zot arur Atah mi-kol ha-b'heimah u-mikol ḥayat ha-sadeh al g'ḥon'kha teileikh v'afar tokhal kol y'mei ḥayekha:",
-        "mishkanTefilah": "Vayomer Adonai Elohim  el-hanachash ki asita zot arur Atah mikol-hab'heimah umikol chayat hasadeh al-g'chon'cha teileich v'afar tochal kol-y'mei chayecha:"
+        "modernSefardi": "Vayomer Adonai Elohim  el-hanaḥash ki asita zot arur atah mikol-habehemah umikol ḥayat hasadeh al-geḥonekha telekh ve·afar tokhal kol-yemei ḥayekha:",
+        "levShalem": "Vayomer Adonai Elohim  el ha-naḥash ki asita zot arur atah mi-kol ha-b'heimah u-mikol ḥayat ha-sadeh al g'ḥon'kha teileikh v'afar tokhal kol y'mei ḥayekha:",
+        "mishkanTefilah": "Vayomer Adonai Elohim  el-hanachash ki asita zot arur atah mikol-hab'heimah umikol chayat hasadeh al-g'chon'cha teileich v'afar tochal kol-y'mei chayecha:"
       }
     },
     {
@@ -823,9 +823,9 @@
       "verse": 19,
       "hebrew": "בְּזֵעַ֤ת אַפֶּ֙יךָ֙ תֹּ֣אכַל לֶ֔חֶם עַ֤ד שֽׁוּבְךָ֙ אֶל־הָ֣אֲדָמָ֔ה כִּ֥י מִמֶּ֖נָּה לֻקָּ֑חְתָּ כִּֽי־עָפָ֣ר אַ֔תָּה וְאֶל־עָפָ֖ר תָּשֽׁוּב׃",
       "outputs": {
-        "modernSefardi": "Beze·at apekha tokhal leḥem ad shuvekha el-ha·adamah ki mimenah lukaḥta ki-afar Atah ve·el-afar tashuv:",
-        "levShalem": "B'zei·at apekha tokhal leḥem ad shuv'kha el ha-adamah ki mi-menah lukaḥta ki afar Atah v'el afar tashuv:",
-        "mishkanTefilah": "B'zei-at apecha tochal lechem ad shuv'cha el-ha-adamah ki mimenah lukachta ki-afar Atah v'el-afar tashuv:"
+        "modernSefardi": "Beze·at apekha tokhal leḥem ad shuvekha el-ha·adamah ki mimenah lukaḥta ki-afar atah ve·el-afar tashuv:",
+        "levShalem": "B'zei·at apekha tokhal leḥem ad shuv'kha el ha-adamah ki mi-menah lukaḥta ki afar atah v'el afar tashuv:",
+        "mishkanTefilah": "B'zei-at apecha tochal lechem ad shuv'cha el-ha-adamah ki mimenah lukachta ki-afar atah v'el-afar tashuv:"
       }
     },
     {
@@ -1714,9 +1714,9 @@
       "verse": 18,
       "hebrew": "וַהֲקִמֹתִ֥י אֶת־בְּרִיתִ֖י אִתָּ֑ךְ וּבָאתָ֙ אֶל־הַתֵּבָ֔ה אַתָּ֕ה וּבָנֶ֛יךָ וְאִשְׁתְּךָ֥ וּנְשֵֽׁי־בָנֶ֖יךָ אִתָּֽךְ׃",
       "outputs": {
-        "modernSefardi": "Vahakimoti et-beriti itakh uva·ta el-hatevah Atah uvanekha ve·ishtekha un·shei-vanekha itakh:",
-        "levShalem": "Va-hakimoti et b'riti itakh u-va·ta el ha-teivah Atah u-vanekha v'ish·t'kha u-n'shei vanekha itakh:",
-        "mishkanTefilah": "Vahakimoti et-b'riti itach uva-ta el-hateivah Atah uvanecha v'isht'cha un-shei-vanecha itach:"
+        "modernSefardi": "Vahakimoti et-beriti itakh uva·ta el-hatevah atah uvanekha ve·ishtekha un·shei-vanekha itakh:",
+        "levShalem": "Va-hakimoti et b'riti itakh u-va·ta el ha-teivah atah u-vanekha v'ish·t'kha u-n'shei vanekha itakh:",
+        "mishkanTefilah": "Vahakimoti et-b'riti itach uva-ta el-hateivah atah uvanecha v'isht'cha un-shei-vanecha itach:"
       }
     },
     {
@@ -1769,9 +1769,9 @@
       "verse": 1,
       "hebrew": "וַיֹּ֤אמֶר יְהֹוָה֙ לְנֹ֔חַ בֹּֽא־אַתָּ֥ה וְכׇל־בֵּיתְךָ֖ אֶל־הַתֵּבָ֑ה כִּֽי־אֹתְךָ֥ רָאִ֛יתִי צַדִּ֥יק לְפָנַ֖י בַּדּ֥וֹר הַזֶּֽה׃",
       "outputs": {
-        "modernSefardi": "Vayomer Adonai lenoaḥ bo-Atah vekhol-beitekha el-hatevah ki-otekha ra·iti tzadik lefanai bador hazeh:",
-        "levShalem": "Vayomer Adonai l'noaḥ bo Atah v'khol beit'kha el ha-teivah ki ot'kha ra·iti tzadik l'fanai ba-dor ha-zeh:",
-        "mishkanTefilah": "Vayomer Adonai l'noach bo-Atah v'chol-beit'cha el-hateivah ki-ot'cha ra-iti tzadik l'fanai bador hazeh:"
+        "modernSefardi": "Vayomer Adonai lenoaḥ bo-atah vekhol-beitekha el-hatevah ki-otekha ra·iti tzadik lefanai bador hazeh:",
+        "levShalem": "Vayomer Adonai l'noaḥ bo atah v'khol beit'kha el ha-teivah ki ot'kha ra·iti tzadik l'fanai ba-dor ha-zeh:",
+        "mishkanTefilah": "Vayomer Adonai l'noach bo-atah v'chol-beit'cha el-hateivah ki-ot'cha ra-iti tzadik l'fanai bador hazeh:"
       }
     },
     {
@@ -2198,9 +2198,9 @@
       "verse": 16,
       "hebrew": "צֵ֖א מִן־הַתֵּבָ֑ה אַתָּ֕ה וְאִשְׁתְּךָ֛ וּבָנֶ֥יךָ וּנְשֵֽׁי־בָנֶ֖יךָ אִתָּֽךְ׃",
       "outputs": {
-        "modernSefardi": "Tze min-hatevah Atah ve·ishtekha uvanekha un·shei-vanekha itakh:",
-        "levShalem": "Tzei min ha-teivah Atah v'ish·t'kha u-vanekha u-n'shei vanekha itakh:",
-        "mishkanTefilah": "Tzei min-hateivah Atah v'isht'cha uvanecha un-shei-vanecha itach:"
+        "modernSefardi": "Tze min-hatevah atah ve·ishtekha uvanekha un·shei-vanekha itakh:",
+        "levShalem": "Tzei min ha-teivah atah v'ish·t'kha u-vanekha u-n'shei vanekha itakh:",
+        "mishkanTefilah": "Tzei min-hateivah atah v'isht'cha uvanecha un-shei-vanecha itach:"
       }
     },
     {
@@ -3661,9 +3661,9 @@
       "verse": 14,
       "hebrew": "וַֽיהֹוָ֞ה אָמַ֣ר אֶל־אַבְרָ֗ם אַחֲרֵי֙ הִפָּֽרֶד־ל֣וֹט מֵֽעִמּ֔וֹ שָׂ֣א נָ֤א עֵינֶ֙יךָ֙ וּרְאֵ֔ה מִן־הַמָּק֖וֹם אֲשֶׁר־אַתָּ֣ה שָׁ֑ם צָפֹ֥נָה וָנֶ֖גְבָּה וָקֵ֥דְמָה וָיָֽמָּה׃",
       "outputs": {
-        "modernSefardi": "Vadonai amar el-avram aḥarei hipared-lot me·imo sa na einekha ur·eh min-hamakom asher-Atah sham tzafonah vanegbah vakedemah vayamah:",
-        "levShalem": "Vadonai amar el avram aḥarei hipared lot mei-imo sa na einekha u-r·eih min ha-makom asher Atah sham tzafonah va-negbah va-keid'mah va-yamah:",
-        "mishkanTefilah": "Vadonai amar el-avram acharei hipared-lot mei-imo sa na einecha ur-eih min-hamakom asher-Atah sham tzafonah vanegbah vakeid'mah vayamah:"
+        "modernSefardi": "Vadonai amar el-avram aḥarei hipared-lot me·imo sa na einekha ur·eh min-hamakom asher-atah sham tzafonah vanegbah vakedemah vayamah:",
+        "levShalem": "Vadonai amar el avram aḥarei hipared lot mei-imo sa na einekha u-r·eih min ha-makom asher atah sham tzafonah va-negbah va-keid'mah va-yamah:",
+        "mishkanTefilah": "Vadonai amar el-avram acharei hipared-lot mei-imo sa na einecha ur-eih min-hamakom asher-atah sham tzafonah vanegbah vakeid'mah vayamah:"
       }
     },
     {
@@ -3672,9 +3672,9 @@
       "verse": 15,
       "hebrew": "כִּ֧י אֶת־כׇּל־הָאָ֛רֶץ אֲשֶׁר־אַתָּ֥ה רֹאֶ֖ה לְךָ֣ אֶתְּנֶ֑נָּה וּֽלְזַרְעֲךָ֖ עַד־עוֹלָֽם׃",
       "outputs": {
-        "modernSefardi": "Ki et-kol-ha·aretz asher-Atah ro·eh lekha etenenah ul·zar·akha ad-olam:",
-        "levShalem": "Ki et kol ha-aretz asher Atah ro·eh l'kha et'nenah u-l'zar·akha ad olam:",
-        "mishkanTefilah": "Ki et-kol-ha-aretz asher-Atah ro-eh l'cha et'nenah ul-zar-acha ad-olam:"
+        "modernSefardi": "Ki et-kol-ha·aretz asher-atah ro·eh lekha etenenah ul·zar·akha ad-olam:",
+        "levShalem": "Ki et kol ha-aretz asher atah ro·eh l'kha et'nenah u-l'zar·akha ad olam:",
+        "mishkanTefilah": "Ki et-kol-ha-aretz asher-atah ro-eh l'cha et'nenah ul-zar-acha ad-olam:"
       }
     },
     {
@@ -4343,9 +4343,9 @@
       "verse": 13,
       "hebrew": "וַתִּקְרָ֤א שֵׁם־יְהֹוָה֙ הַדֹּבֵ֣ר אֵלֶ֔יהָ אַתָּ֖ה אֵ֣ל רֳאִ֑י כִּ֣י אָֽמְרָ֗ה הֲגַ֥ם הֲלֹ֛ם רָאִ֖יתִי אַחֲרֵ֥י רֹאִֽי׃",
       "outputs": {
-        "modernSefardi": "Vatikra shem-Adonai hadover eleha Atah El ro·i ki amrah hagam halom ra·iti aḥarei ro·i:",
-        "levShalem": "Vatikra sheim Adonai ha-doveir eileha Atah Eil ro·i ki amrah hagam halom ra·iti aḥarei ro·i:",
-        "mishkanTefilah": "Vatikra sheim-Adonai hadoveir eileha Atah Eil ro-i ki amrah hagam halom ra-iti acharei ro-i:"
+        "modernSefardi": "Vatikra shem-Adonai hadover eleha atah El ro·i ki amrah hagam halom ra·iti aḥarei ro·i:",
+        "levShalem": "Vatikra sheim Adonai ha-doveir eileha atah Eil ro·i ki amrah hagam halom ra·iti aḥarei ro·i:",
+        "mishkanTefilah": "Vatikra sheim-Adonai hadoveir eileha atah Eil ro-i ki amrah hagam halom ra-iti acharei ro-i:"
       }
     },
     {
@@ -4475,9 +4475,9 @@
       "verse": 9,
       "hebrew": "וַיֹּ֤אמֶר אֱלֹהִים֙ אֶל־אַבְרָהָ֔ם וְאַתָּ֖ה אֶת־בְּרִיתִ֣י תִשְׁמֹ֑ר אַתָּ֛ה וְזַרְעֲךָ֥ אַֽחֲרֶ֖יךָ לְדֹרֹתָֽם׃",
       "outputs": {
-        "modernSefardi": "Vayomer Elohim el-avraham ve·atah et-beriti tishmor Atah vezar·akha aḥarekha ledorotam:",
-        "levShalem": "Vayomer Elohim el avraham v'atah et b'riti tishmor Atah v'zar·akha aḥarekha l'dorotam:",
-        "mishkanTefilah": "Vayomer Elohim el-avraham v'atah et-b'riti tishmor Atah v'zar-acha acharecha l'dorotam:"
+        "modernSefardi": "Vayomer Elohim el-avraham ve·atah et-beriti tishmor atah vezar·akha aḥarekha ledorotam:",
+        "levShalem": "Vayomer Elohim el avraham v'atah et b'riti tishmor atah v'zar·akha aḥarekha l'dorotam:",
+        "mishkanTefilah": "Vayomer Elohim el-avraham v'atah et-b'riti tishmor atah v'zar-acha acharecha l'dorotam:"
       }
     },
     {
@@ -5531,9 +5531,9 @@
       "verse": 7,
       "hebrew": "וְעַתָּ֗ה הָשֵׁ֤ב אֵֽשֶׁת־הָאִישׁ֙ כִּֽי־נָבִ֣יא ה֔וּא וְיִתְפַּלֵּ֥ל בַּֽעַדְךָ֖ וֶֽחְיֵ֑ה וְאִם־אֵֽינְךָ֣ מֵשִׁ֔יב דַּ֚ע כִּי־מ֣וֹת תָּמ֔וּת אַתָּ֖ה וְכׇל־אֲשֶׁר־לָֽךְ׃",
       "outputs": {
-        "modernSefardi": "Ve·atah hashev eshet-ha·ish ki-navi hu veyitpalel ba·adkha veḥyeh ve·im-einkha meshiv da ki-mot tamut Atah vekhol-asher-lakh:",
-        "levShalem": "V'atah hasheiv eishet ha-ish ki navi hu v'yitpaleil ba·adkha veḥyeh v'im einkha meishiv da ki mot tamut Atah v'khol asher lakh:",
-        "mishkanTefilah": "V'atah hasheiv eishet-ha-ish ki-navi hu v'yitpaleil ba-adcha vechyeih v'im-eincha meishiv da ki-mot tamut Atah v'chol-asher-lach:"
+        "modernSefardi": "Ve·atah hashev eshet-ha·ish ki-navi hu veyitpalel ba·adkha veḥyeh ve·im-einkha meshiv da ki-mot tamut atah vekhol-asher-lakh:",
+        "levShalem": "V'atah hasheiv eishet ha-ish ki navi hu v'yitpaleil ba·adkha veḥyeh v'im einkha meishiv da ki mot tamut atah v'khol asher lakh:",
+        "mishkanTefilah": "V'atah hasheiv eishet-ha-ish ki-navi hu v'yitpaleil ba-adcha vechyeih v'im-eincha meishiv da ki-mot tamut atah v'chol-asher-lach:"
       }
     },
     {
@@ -5894,9 +5894,9 @@
       "verse": 22,
       "hebrew": "וַֽיְהִי֙ בָּעֵ֣ת הַהִ֔וא וַיֹּ֣אמֶר אֲבִימֶ֗לֶךְ וּפִיכֹל֙ שַׂר־צְבָא֔וֹ אֶל־אַבְרָהָ֖ם לֵאמֹ֑ר אֱלֹהִ֣ים עִמְּךָ֔ בְּכֹ֥ל אֲשֶׁר־אַתָּ֖ה עֹשֶֽׂה׃",
       "outputs": {
-        "modernSefardi": "Vayehi ba·et hahi vayomer avimelekh ufikhol sar-tzeva·o el-avraham lemor Elohim imekha bekhol asher-Atah oseh:",
-        "levShalem": "Va-y'hi ba-eit hahi vayomer avimelekh u-fikhol sar tz'va·o el avraham lei-mor Elohim im'kha b'khol asher Atah oseh:",
-        "mishkanTefilah": "Vay'hi ba-eit hahi vayomer avimelech ufichol sar-tz'va-o el-avraham leimor Elohim im'cha b'chol asher-Atah oseh:"
+        "modernSefardi": "Vayehi ba·et hahi vayomer avimelekh ufikhol sar-tzeva·o el-avraham lemor Elohim imekha bekhol asher-atah oseh:",
+        "levShalem": "Va-y'hi ba-eit hahi vayomer avimelekh u-fikhol sar tz'va·o el avraham lei-mor Elohim im'kha b'khol asher atah oseh:",
+        "mishkanTefilah": "Vay'hi ba-eit hahi vayomer avimelech ufichol sar-tz'va-o el-avraham leimor Elohim im'cha b'chol asher-atah oseh:"
       }
     },
     {
@@ -5938,9 +5938,9 @@
       "verse": 26,
       "hebrew": "וַיֹּ֣אמֶר אֲבִימֶ֔לֶךְ לֹ֣א יָדַ֔עְתִּי מִ֥י עָשָׂ֖ה אֶת־הַדָּבָ֣ר הַזֶּ֑ה וְגַם־אַתָּ֞ה לֹא־הִגַּ֣דְתָּ לִּ֗י וְגַ֧ם אָנֹכִ֛י לֹ֥א שָׁמַ֖עְתִּי בִּלְתִּ֥י הַיּֽוֹם׃",
       "outputs": {
-        "modernSefardi": "Vayomer avimelekh lo yadati mi asah et-hadavar hazeh vegam-Atah lo-higadta li vegam anokhi lo shamati bilti hayom:",
-        "levShalem": "Vayomer avimelekh lo yadati mi asah et ha-davar ha-zeh v'gam Atah lo higadta li v'gam anokhi lo shamati bilti ha-yom:",
-        "mishkanTefilah": "Vayomer avimelech lo yadati mi asah et-hadavar hazeh v'gam-Atah lo-higadta li v'gam anochi lo shamati bilti hayom:"
+        "modernSefardi": "Vayomer avimelekh lo yadati mi asah et-hadavar hazeh vegam-atah lo-higadta li vegam anokhi lo shamati bilti hayom:",
+        "levShalem": "Vayomer avimelekh lo yadati mi asah et ha-davar ha-zeh v'gam atah lo higadta li v'gam anokhi lo shamati bilti ha-yom:",
+        "mishkanTefilah": "Vayomer avimelech lo yadati mi asah et-hadavar hazeh v'gam-atah lo-higadta li v'gam anochi lo shamati bilti hayom:"
       }
     },
     {
@@ -6158,9 +6158,9 @@
       "verse": 12,
       "hebrew": "וַיֹּ֗אמֶר אַל־תִּשְׁלַ֤ח יָֽדְךָ֙ אֶל־הַנַּ֔עַר וְאַל־תַּ֥עַשׂ ל֖וֹ מְא֑וּמָה כִּ֣י ׀ עַתָּ֣ה יָדַ֗עְתִּי כִּֽי־יְרֵ֤א אֱלֹהִים֙ אַ֔תָּה וְלֹ֥א חָשַׂ֛כְתָּ אֶת־בִּנְךָ֥ אֶת־יְחִידְךָ֖ מִמֶּֽנִּי׃",
       "outputs": {
-        "modernSefardi": "Vayomer al-tishlaḥ yadekha el-hana·ar ve·al-ta·as lo me·umah ki  atah yadati ki-yere Elohim Atah velo ḥasakhta et-binkha et-yeḥidekha mimeni:",
-        "levShalem": "Vayomer al tishlaḥ yad'kha el ha-na·ar v'al ta·as lo m'umah ki  atah yadati ki y'rei Elohim Atah v'lo ḥasakhta et binkha et y'ḥid'kha mi-meni:",
-        "mishkanTefilah": "Vayomer al-tishlach yad'cha el-hana-ar v'al-ta-as lo m'umah ki  atah yadati ki-y'rei Elohim Atah v'lo chasachta et-bincha et-y'chid'cha mimeni:"
+        "modernSefardi": "Vayomer al-tishlaḥ yadekha el-hana·ar ve·al-ta·as lo me·umah ki  atah yadati ki-yere Elohim atah velo ḥasakhta et-binkha et-yeḥidekha mimeni:",
+        "levShalem": "Vayomer al tishlaḥ yad'kha el ha-na·ar v'al ta·as lo m'umah ki  atah yadati ki y'rei Elohim atah v'lo ḥasakhta et binkha et y'ḥid'kha mi-meni:",
+        "mishkanTefilah": "Vayomer al-tishlach yad'cha el-hana-ar v'al-ta-as lo m'umah ki  atah yadati ki-y'rei Elohim atah v'lo chasachta et-bincha et-y'chid'cha mimeni:"
       }
     },
     {
@@ -6356,9 +6356,9 @@
       "verse": 6,
       "hebrew": "שְׁמָעֵ֣נוּ ׀ אֲדֹנִ֗י נְשִׂ֨יא אֱלֹהִ֤ים אַתָּה֙ בְּתוֹכֵ֔נוּ בְּמִבְחַ֣ר קְבָרֵ֔ינוּ קְבֹ֖ר אֶת־מֵתֶ֑ךָ אִ֣ישׁ מִמֶּ֔נּוּ אֶת־קִבְר֛וֹ לֹֽא־יִכְלֶ֥ה מִמְּךָ֖ מִקְּבֹ֥ר מֵתֶֽךָ׃",
       "outputs": {
-        "modernSefardi": "Shema·enu  adoni nesi Elohim Atah betokhenu bemivḥar kevareinu kevor et-metekha ish mimenu et-kivro lo-yikhleh mimekha mikevor metekha:",
-        "levShalem": "Sh'ma·einu  adoni n'si Elohim Atah b'tokheinu b'mivḥar k'vareinu k'vor et meitekha ish mi-menu et kivro lo yikhleh mi-m'kha mi-k'vor meitekha:",
-        "mishkanTefilah": "Sh'ma-einu  adoni n'si Elohim Atah b'tocheinu b'mivchar k'vareinu k'vor et-meitecha ish mimenu et-kivro lo-yichleh mim'cha mik'vor meitecha:"
+        "modernSefardi": "Shema·enu  adoni nesi Elohim atah betokhenu bemivḥar kevareinu kevor et-metekha ish mimenu et-kivro lo-yikhleh mimekha mikevor metekha:",
+        "levShalem": "Sh'ma·einu  adoni n'si Elohim atah b'tokheinu b'mivḥar k'vareinu k'vor et meitekha ish mi-menu et kivro lo yikhleh mi-m'kha mi-k'vor meitekha:",
+        "mishkanTefilah": "Sh'ma-einu  adoni n'si Elohim atah b'tocheinu b'mivchar k'vareinu k'vor et-meitecha ish mimenu et-kivro lo-yichleh mim'cha mik'vor meitecha:"
       }
     },
     {
@@ -6433,9 +6433,9 @@
       "verse": 13,
       "hebrew": "וַיְדַבֵּ֨ר אֶל־עֶפְר֜וֹן בְּאׇזְנֵ֤י עַם־הָאָ֙רֶץ֙ לֵאמֹ֔ר אַ֛ךְ אִם־אַתָּ֥ה ל֖וּ שְׁמָעֵ֑נִי נָתַ֜תִּי כֶּ֤סֶף הַשָּׂדֶה֙ קַ֣ח מִמֶּ֔נִּי וְאֶקְבְּרָ֥ה אֶת־מֵתִ֖י שָֽׁמָּה׃",
       "outputs": {
-        "modernSefardi": "Vayedaber el-efron be·oznei am-ha·aretz lemor akh im-Atah lu shema·eni natati kesef hasadeh kaḥ mimeni ve·ekberah et-meti shamah:",
-        "levShalem": "Vay'dabeir el efron b'oznei am ha-aretz lei-mor akh im Atah lu sh'ma·eini natati kesef ha-sadeh kaḥ mi-meni v'ekb'rah et meiti shamah:",
-        "mishkanTefilah": "Vay'dabeir el-efron b'oznei am-ha-aretz leimor ach im-Atah lu sh'ma-eini natati kesef hasadeh kach mimeni v'ekb'rah et-meiti shamah:"
+        "modernSefardi": "Vayedaber el-efron be·oznei am-ha·aretz lemor akh im-atah lu shema·eni natati kesef hasadeh kaḥ mimeni ve·ekberah et-meti shamah:",
+        "levShalem": "Vay'dabeir el efron b'oznei am ha-aretz lei-mor akh im atah lu sh'ma·eini natati kesef ha-sadeh kaḥ mi-meni v'ekb'rah et meiti shamah:",
+        "mishkanTefilah": "Vay'dabeir el-efron b'oznei am-ha-aretz leimor ach im-atah lu sh'ma-eini natati kesef hasadeh kach mimeni v'ekb'rah et-meiti shamah:"
       }
     },
     {
@@ -6994,9 +6994,9 @@
       "verse": 44,
       "hebrew": "וְאָמְרָ֤ה אֵלַי֙ גַּם־אַתָּ֣ה שְׁתֵ֔ה וְגַ֥ם לִגְמַלֶּ֖יךָ אֶשְׁאָ֑ב הִ֣וא הָֽאִשָּׁ֔ה אֲשֶׁר־הֹכִ֥יחַ יְהֹוָ֖ה לְבֶן־אֲדֹנִֽי׃",
       "outputs": {
-        "modernSefardi": "Ve·amrah elai gam-Atah sheteh vegam ligmalekha esh·av hi ha·ishah asher-hokhiaḥ Adonai leven-adoni:",
-        "levShalem": "V'amrah eilai gam Atah sh'teih v'gam ligmalekha esh·av hi ha-ishah asher hokhiaḥ Adonai l'ven adoni:",
-        "mishkanTefilah": "V'amrah eilai gam-Atah sh'teih v'gam ligmalecha esh-av hi ha-ishah asher-hochiach Adonai l'ven-adoni:"
+        "modernSefardi": "Ve·amrah elai gam-atah sheteh vegam ligmalekha esh·av hi ha·ishah asher-hokhiaḥ Adonai leven-adoni:",
+        "levShalem": "V'amrah eilai gam atah sh'teih v'gam ligmalekha esh·av hi ha-ishah asher hokhiaḥ Adonai l'ven adoni:",
+        "mishkanTefilah": "V'amrah eilai gam-atah sh'teih v'gam ligmalecha esh-av hi ha-ishah asher-hochiach Adonai l'ven-adoni:"
       }
     },
     {
@@ -7940,9 +7940,9 @@
       "verse": 29,
       "hebrew": "אִם־תַּעֲשֵׂ֨ה עִמָּ֜נוּ רָעָ֗ה כַּאֲשֶׁר֙ לֹ֣א נְגַֽעֲנ֔וּךָ וְכַאֲשֶׁ֨ר עָשִׂ֤ינוּ עִמְּךָ֙ רַק־ט֔וֹב וַנְּשַׁלֵּֽחֲךָ֖ בְּשָׁל֑וֹם אַתָּ֥ה עַתָּ֖ה בְּר֥וּךְ יְהֹוָֽה׃",
       "outputs": {
-        "modernSefardi": "Im-ta·aseh imanu ra·ah ka·asher lo nega·anukha vekha·asher asinu imekha rak-tov vaneshaleḥakha beshalom Atah atah berukh Adonai:",
-        "levShalem": "Im ta·aseih imanu ra·ah ka-asher lo n'ga·anukha v'kha·asher asinu im'kha rak tov van'shaleiḥakha b'shalom Atah atah b'rukh Adonai:",
-        "mishkanTefilah": "Im-ta-aseih imanu ra-ah ka-asher lo n'ga-anucha v'cha-asher asinu im'cha rak-tov van'shaleichacha b'shalom Atah atah b'ruch Adonai:"
+        "modernSefardi": "Im-ta·aseh imanu ra·ah ka·asher lo nega·anukha vekha·asher asinu imekha rak-tov vaneshaleḥakha beshalom atah atah berukh Adonai:",
+        "levShalem": "Im ta·aseih imanu ra·ah ka-asher lo n'ga·anukha v'kha·asher asinu im'kha rak tov van'shaleiḥakha b'shalom atah atah b'rukh Adonai:",
+        "mishkanTefilah": "Im-ta-aseih imanu ra-ah ka-asher lo n'ga-anucha v'cha-asher asinu im'cha rak-tov van'shaleichacha b'shalom atah atah b'ruch Adonai:"
       }
     },
     {
@@ -8204,9 +8204,9 @@
       "verse": 18,
       "hebrew": "וַיָּבֹ֥א אֶל־אָבִ֖יו וַיֹּ֣אמֶר אָבִ֑י וַיֹּ֣אמֶר הִנֶּ֔נִּי מִ֥י אַתָּ֖ה בְּנִֽי׃",
       "outputs": {
-        "modernSefardi": "Vayavo el-aviv vayomer avi vayomer hineni mi Atah beni:",
-        "levShalem": "Vayavo el aviv vayomer avi vayomer hineni mi Atah b'ni:",
-        "mishkanTefilah": "Vayavo el-aviv vayomer avi vayomer hineni mi Atah b'ni:"
+        "modernSefardi": "Vayavo el-aviv vayomer avi vayomer hineni mi atah beni:",
+        "levShalem": "Vayavo el aviv vayomer avi vayomer hineni mi atah b'ni:",
+        "mishkanTefilah": "Vayavo el-aviv vayomer avi vayomer hineni mi atah b'ni:"
       }
     },
     {
@@ -8270,9 +8270,9 @@
       "verse": 24,
       "hebrew": "וַיֹּ֕אמֶר אַתָּ֥ה זֶ֖ה בְּנִ֣י עֵשָׂ֑ו וַיֹּ֖אמֶר אָֽנִי׃",
       "outputs": {
-        "modernSefardi": "Vayomer Atah zeh beni esav vayomer ani:",
-        "levShalem": "Vayomer Atah zeh b'ni eisav vayomer ani:",
-        "mishkanTefilah": "Vayomer Atah zeh b'ni eisav vayomer ani:"
+        "modernSefardi": "Vayomer atah zeh beni esav vayomer ani:",
+        "levShalem": "Vayomer atah zeh b'ni eisav vayomer ani:",
+        "mishkanTefilah": "Vayomer atah zeh b'ni eisav vayomer ani:"
       }
     },
     {
@@ -8655,9 +8655,9 @@
       "verse": 13,
       "hebrew": "וְהִנֵּ֨ה יְהֹוָ֜ה נִצָּ֣ב עָלָיו֮ וַיֹּאמַר֒ אֲנִ֣י יְהֹוָ֗ה אֱלֹהֵי֙ אַבְרָהָ֣ם אָבִ֔יךָ וֵאלֹהֵ֖י יִצְחָ֑ק הָאָ֗רֶץ אֲשֶׁ֤ר אַתָּה֙ שֹׁכֵ֣ב עָלֶ֔יהָ לְךָ֥ אֶתְּנֶ֖נָּה וּלְזַרְעֶֽךָ׃",
       "outputs": {
-        "modernSefardi": "Vehineh Adonai nitzav alav vayomar ani Adonai Elohei avraham avikha velohei yitzḥak ha·aretz asher Atah shokhev aleha lekha etenenah ul·zar·ekha:",
-        "levShalem": "V'hineih Adonai nitzav alav vayomar ani Adonai Elohei avraham avikha vei-lohei yitzḥak ha-aretz asher Atah shokheiv aleha l'kha et'nenah u-l'zar·ekha:",
-        "mishkanTefilah": "V'hineih Adonai nitzav alav vayomar ani Adonai Elohei avraham avicha veilohei yitzchak ha-aretz asher Atah shocheiv aleha l'cha et'nenah ul-zar-echa:"
+        "modernSefardi": "Vehineh Adonai nitzav alav vayomar ani Adonai Elohei avraham avikha velohei yitzḥak ha·aretz asher atah shokhev aleha lekha etenenah ul·zar·ekha:",
+        "levShalem": "V'hineih Adonai nitzav alav vayomar ani Adonai Elohei avraham avikha vei-lohei yitzḥak ha-aretz asher atah shokheiv aleha l'kha et'nenah u-l'zar·ekha:",
+        "mishkanTefilah": "V'hineih Adonai nitzav alav vayomar ani Adonai Elohei avraham avicha veilohei yitzchak ha-aretz asher atah shocheiv aleha l'cha et'nenah ul-zar-echa:"
       }
     },
     {
@@ -8919,9 +8919,9 @@
       "verse": 15,
       "hebrew": "וַיֹּ֤אמֶר לָבָן֙ לְיַעֲקֹ֔ב הֲכִי־אָחִ֣י אַ֔תָּה וַעֲבַדְתַּ֖נִי חִנָּ֑ם הַגִּ֥ידָה לִּ֖י מַה־מַּשְׂכֻּרְתֶּֽךָ׃",
       "outputs": {
-        "modernSefardi": "Vayomer lavan leya·akov hakhi-aḥi Atah va·avadtani ḥinam hagidah li mah-maskurtekha:",
-        "levShalem": "Vayomer lavan l'ya·akov hakhi aḥi Atah va-avadtani ḥinam hagidah li mah maskurtekha:",
-        "mishkanTefilah": "Vayomer lavan l'ya-akov hachi-achi Atah va-avadtani chinam hagidah li mah-maskurtecha:"
+        "modernSefardi": "Vayomer lavan leya·akov hakhi-aḥi atah va·avadtani ḥinam hagidah li mah-maskurtekha:",
+        "levShalem": "Vayomer lavan l'ya·akov hakhi aḥi atah va-avadtani ḥinam hagidah li mah maskurtekha:",
+        "mishkanTefilah": "Vayomer lavan l'ya-akov hachi-achi atah va-avadtani chinam hagidah li mah-maskurtecha:"
       }
     },
     {
@@ -9425,9 +9425,9 @@
       "verse": 26,
       "hebrew": "תְּנָ֞ה אֶת־נָשַׁ֣י וְאֶת־יְלָדַ֗י אֲשֶׁ֨ר עָבַ֧דְתִּי אֹֽתְךָ֛ בָּהֵ֖ן וְאֵלֵ֑כָה כִּ֚י אַתָּ֣ה יָדַ֔עְתָּ אֶת־עֲבֹדָתִ֖י אֲשֶׁ֥ר עֲבַדְתִּֽיךָ׃",
       "outputs": {
-        "modernSefardi": "Tenah et-nashai ve·et-yeladai asher avadti otekha bahen ve·elekhah ki Atah yadata et-avodati asher avadtikha:",
-        "levShalem": "T'nah et nashai v'et y'ladai asher avadti ot'kha ba-hein v'eileikhah ki Atah yadata et avodati asher avadtikha:",
-        "mishkanTefilah": "T'nah et-nashai v'et-y'ladai asher avadti ot'cha bahein v'eileichah ki Atah yadata et-avodati asher avadticha:"
+        "modernSefardi": "Tenah et-nashai ve·et-yeladai asher avadti otekha bahen ve·elekhah ki atah yadata et-avodati asher avadtikha:",
+        "levShalem": "T'nah et nashai v'et y'ladai asher avadti ot'kha ba-hein v'eileikhah ki atah yadata et avodati asher avadtikha:",
+        "mishkanTefilah": "T'nah et-nashai v'et-y'ladai asher avadti ot'cha bahein v'eileichah ki atah yadata et-avodati asher avadticha:"
       }
     },
     {
@@ -9458,9 +9458,9 @@
       "verse": 29,
       "hebrew": "וַיֹּ֣אמֶר אֵלָ֔יו אַתָּ֣ה יָדַ֔עְתָּ אֵ֖ת אֲשֶׁ֣ר עֲבַדְתִּ֑יךָ וְאֵ֛ת אֲשֶׁר־הָיָ֥ה מִקְנְךָ֖ אִתִּֽי׃",
       "outputs": {
-        "modernSefardi": "Vayomer elav Atah yadata et asher avadtikha ve·et asher-hayah miknekha iti:",
-        "levShalem": "Vayomer eilav Atah yadata eit asher avadtikha v'eit asher hayah mikn'kha iti:",
-        "mishkanTefilah": "Vayomer eilav Atah yadata eit asher avadticha v'eit asher-hayah mikn'cha iti:"
+        "modernSefardi": "Vayomer elav atah yadata et asher avadtikha ve·et asher-hayah miknekha iti:",
+        "levShalem": "Vayomer eilav atah yadata eit asher avadtikha v'eit asher hayah mikn'kha iti:",
+        "mishkanTefilah": "Vayomer eilav atah yadata eit asher avadticha v'eit asher-hayah mikn'cha iti:"
       }
     },
     {
@@ -10085,9 +10085,9 @@
       "verse": 43,
       "hebrew": "וַיַּ֨עַן לָבָ֜ן וַיֹּ֣אמֶר אֶֽל־יַעֲקֹ֗ב הַבָּנ֨וֹת בְּנֹתַ֜י וְהַבָּנִ֤ים בָּנַי֙ וְהַצֹּ֣אן צֹאנִ֔י וְכֹ֛ל אֲשֶׁר־אַתָּ֥ה רֹאֶ֖ה לִי־ה֑וּא וְלִבְנֹתַ֞י מָֽה־אֶעֱשֶׂ֤ה לָאֵ֙לֶּה֙ הַיּ֔וֹם א֥וֹ לִבְנֵיהֶ֖ן אֲשֶׁ֥ר יָלָֽדוּ׃",
       "outputs": {
-        "modernSefardi": "Vaya·an lavan vayomer el-ya·akov habanot benotai vehabanim banai vehatzon tzoni vekhol asher-Atah ro·eh li-hu velivnotai mah-e·eseh la·eleh hayom o livneihen asher yaladu:",
-        "levShalem": "Vaya·an lavan vayomer el ya·akov ha-banot b'notai v'habanim banai v'hatzon tzoni v'khol asher Atah ro·eh li hu v'livnotai mah e·eseh la-eileh ha-yom o livneihen asher yaladu:",
-        "mishkanTefilah": "Vaya-an lavan vayomer el-ya-akov habanot b'notai v'habanim banai v'hatzon tzoni v'chol asher-Atah ro-eh li-hu v'livnotai mah-e-eseh la-eileh hayom o livneihen asher yaladu:"
+        "modernSefardi": "Vaya·an lavan vayomer el-ya·akov habanot benotai vehabanim banai vehatzon tzoni vekhol asher-atah ro·eh li-hu velivnotai mah-e·eseh la·eleh hayom o livneihen asher yaladu:",
+        "levShalem": "Vaya·an lavan vayomer el ya·akov ha-banot b'notai v'habanim banai v'hatzon tzoni v'khol asher atah ro·eh li hu v'livnotai mah e·eseh la-eileh ha-yom o livneihen asher yaladu:",
+        "mishkanTefilah": "Vaya-an lavan vayomer el-ya-akov habanot b'notai v'habanim banai v'hatzon tzoni v'chol asher-atah ro-eh li-hu v'livnotai mah-e-eseh la-eileh hayom o livneihen asher yaladu:"
       }
     },
     {
@@ -10184,9 +10184,9 @@
       "verse": 52,
       "hebrew": "עֵ֚ד הַגַּ֣ל הַזֶּ֔ה וְעֵדָ֖ה הַמַּצֵּבָ֑ה אִם־אָ֗נִי לֹֽא־אֶעֱבֹ֤ר אֵלֶ֙יךָ֙ אֶת־הַגַּ֣ל הַזֶּ֔ה וְאִם־אַ֠תָּ֠ה לֹא־תַעֲבֹ֨ר אֵלַ֜י אֶת־הַגַּ֥ל הַזֶּ֛ה וְאֶת־הַמַּצֵּבָ֥ה הַזֹּ֖את לְרָעָֽה׃",
       "outputs": {
-        "modernSefardi": "Ed hagal hazeh ve·edah hamatzevah im-ani lo-e·evor elekha et-hagal hazeh ve·im-Atah lo-ta·avor elai et-hagal hazeh ve·et-hamatzevah hazot lera·ah:",
-        "levShalem": "Eid ha-gal ha-zeh v'eidah ha-matzeivah im ani lo e·evor eilekha et ha-gal ha-zeh v'im Atah lo ta·avor eilai et ha-gal ha-zeh v'et ha-matzeivah ha-zot l'ra·ah:",
-        "mishkanTefilah": "Eid hagal hazeh v'eidah hamatzeivah im-ani lo-e-evor eilecha et-hagal hazeh v'im-Atah lo-ta-avor eilai et-hagal hazeh v'et-hamatzeivah hazot l'ra-ah:"
+        "modernSefardi": "Ed hagal hazeh ve·edah hamatzevah im-ani lo-e·evor elekha et-hagal hazeh ve·im-atah lo-ta·avor elai et-hagal hazeh ve·et-hamatzevah hazot lera·ah:",
+        "levShalem": "Eid ha-gal ha-zeh v'eidah ha-matzeivah im ani lo e·evor eilekha et ha-gal ha-zeh v'im atah lo ta·avor eilai et ha-gal ha-zeh v'et ha-matzeivah ha-zot l'ra·ah:",
+        "mishkanTefilah": "Eid hagal hazeh v'eidah hamatzeivah im-ani lo-e-evor eilecha et-hagal hazeh v'im-atah lo-ta-avor eilai et-hagal hazeh v'et-hamatzeivah hazot l'ra-ah:"
       }
     },
     {
@@ -10404,9 +10404,9 @@
       "verse": 18,
       "hebrew": "וַיְצַ֥ו אֶת־הָרִאשׁ֖וֹן לֵאמֹ֑ר כִּ֣י יִֽפְגׇשְׁךָ֞ עֵשָׂ֣ו אָחִ֗י וּשְׁאֵֽלְךָ֙ לֵאמֹ֔ר לְמִי־אַ֙תָּה֙ וְאָ֣נָה תֵלֵ֔ךְ וּלְמִ֖י אֵ֥לֶּה לְפָנֶֽיךָ׃",
       "outputs": {
-        "modernSefardi": "Vayetzav et-harishon lemor ki yifgoshkha esav aḥi ush·elekha lemor lemi-Atah ve·anah telekh ul·mi eleh lefanekha:",
-        "levShalem": "Vay'tzav et harishon lei-mor ki yifgosh·kha eisav aḥi u-sh·eil'kha lei-mor l'mi Atah v'anah teileikh u-l'mi eileh l'fanekha:",
-        "mishkanTefilah": "Vay'tzav et-harishon leimor ki yifgoshcha eisav achi ush-eil'cha leimor l'mi-Atah v'anah teileich ul-mi eileh l'fanecha:"
+        "modernSefardi": "Vayetzav et-harishon lemor ki yifgoshkha esav aḥi ush·elekha lemor lemi-atah ve·anah telekh ul·mi eleh lefanekha:",
+        "levShalem": "Vay'tzav et harishon lei-mor ki yifgosh·kha eisav aḥi u-sh·eil'kha lei-mor l'mi atah v'anah teileikh u-l'mi eileh l'fanekha:",
+        "mishkanTefilah": "Vay'tzav et-harishon leimor ki yifgoshcha eisav achi ush-eil'cha leimor l'mi-atah v'anah teileich ul-mi eileh l'fanecha:"
       }
     },
     {
@@ -14287,9 +14287,9 @@
       "verse": 8,
       "hebrew": "וַיֹּ֨אמֶר יְהוּדָ֜ה אֶל־יִשְׂרָאֵ֣ל אָבִ֗יו שִׁלְחָ֥ה הַנַּ֛עַר אִתִּ֖י וְנָק֣וּמָה וְנֵלֵ֑כָה וְנִֽחְיֶה֙ וְלֹ֣א נָמ֔וּת גַּם־אֲנַ֥חְנוּ גַם־אַתָּ֖ה גַּם־טַפֵּֽנוּ׃",
       "outputs": {
-        "modernSefardi": "Vayomer yehudah el-yisra·el aviv shilḥah hana·ar iti venakumah venelekhah veniḥyeh velo namut gam-anaḥnu gam-Atah gam-tapenu:",
-        "levShalem": "Vayomer y'hudah el yisra·eil aviv shilḥah ha-na·ar iti v'nakumah v'neileikhah v'niḥyeh v'lo namut gam anaḥnu gam Atah gam tapeinu:",
-        "mishkanTefilah": "Vayomer y'hudah el-yisra-eil aviv shilchah hana-ar iti v'nakumah v'neileichah v'nichyeh v'lo namut gam-anachnu gam-Atah gam-tapeinu:"
+        "modernSefardi": "Vayomer yehudah el-yisra·el aviv shilḥah hana·ar iti venakumah venelekhah veniḥyeh velo namut gam-anaḥnu gam-atah gam-tapenu:",
+        "levShalem": "Vayomer y'hudah el yisra·eil aviv shilḥah ha-na·ar iti v'nakumah v'neileikhah v'niḥyeh v'lo namut gam anaḥnu gam atah gam tapeinu:",
+        "mishkanTefilah": "Vayomer y'hudah el-yisra-eil aviv shilchah hana-ar iti v'nakumah v'neileichah v'nichyeh v'lo namut gam-anachnu gam-atah gam-tapeinu:"
       }
     },
     {
@@ -15057,9 +15057,9 @@
       "verse": 10,
       "hebrew": "וְיָשַׁבְתָּ֣ בְאֶֽרֶץ־גֹּ֗שֶׁן וְהָיִ֤יתָ קָרוֹב֙ אֵלַ֔י אַתָּ֕ה וּבָנֶ֖יךָ וּבְנֵ֣י בָנֶ֑יךָ וְצֹאנְךָ֥ וּבְקָרְךָ֖ וְכׇל־אֲשֶׁר־לָֽךְ׃",
       "outputs": {
-        "modernSefardi": "Veyashavta ve·eretz-goshen vehayita karov elai Atah uvanekha uv·nei vanekha vetzonkha uv·karekha vekhol-asher-lakh:",
-        "levShalem": "V'yashavta v'eretz goshen v'hayita karov eilai Atah u-vanekha u-v'nei vanekha v'tzonkha u-v'kar'kha v'khol asher lakh:",
-        "mishkanTefilah": "V'yashavta v'eretz-goshen v'hayita karov eilai Atah uvanecha uv-nei vanecha v'tzoncha uv-kar'cha v'chol-asher-lach:"
+        "modernSefardi": "Veyashavta ve·eretz-goshen vehayita karov elai atah uvanekha uv·nei vanekha vetzonkha uv·karekha vekhol-asher-lakh:",
+        "levShalem": "V'yashavta v'eretz goshen v'hayita karov eilai atah u-vanekha u-v'nei vanekha v'tzonkha u-v'kar'kha v'khol asher lakh:",
+        "mishkanTefilah": "V'yashavta v'eretz-goshen v'hayita karov eilai atah uvanecha uv-nei vanecha v'tzoncha uv-kar'cha v'chol-asher-lach:"
       }
     },
     {
@@ -15068,9 +15068,9 @@
       "verse": 11,
       "hebrew": "וְכִלְכַּלְתִּ֤י אֹֽתְךָ֙ שָׁ֔ם כִּי־ע֛וֹד חָמֵ֥שׁ שָׁנִ֖ים רָעָ֑ב פֶּן־תִּוָּרֵ֛שׁ אַתָּ֥ה וּבֵֽיתְךָ֖ וְכׇל־אֲשֶׁר־לָֽךְ׃",
       "outputs": {
-        "modernSefardi": "Vekhilkalti otekha sham ki-od ḥamesh shanim ra·av pen-tivaresh Atah uveitekha vekhol-asher-lakh:",
-        "levShalem": "V'khilkalti ot'kha sham ki od ḥameish shanim ra·av pen tivareish Atah u-veit'kha v'khol asher lakh:",
-        "mishkanTefilah": "V'chilkalti ot'cha sham ki-od chameish shanim ra-av pen-tivareish Atah uveit'cha v'chol-asher-lach:"
+        "modernSefardi": "Vekhilkalti otekha sham ki-od ḥamesh shanim ra·av pen-tivaresh atah uveitekha vekhol-asher-lakh:",
+        "levShalem": "V'khilkalti ot'kha sham ki od ḥameish shanim ra·av pen tivareish atah u-veit'kha v'khol asher lakh:",
+        "mishkanTefilah": "V'chilkalti ot'cha sham ki-od chameish shanim ra-av pen-tivareish atah uveit'cha v'chol-asher-lach:"
       }
     },
     {
@@ -16245,9 +16245,9 @@
       "verse": 3,
       "hebrew": "רְאוּבֵן֙ בְּכֹ֣רִי אַ֔תָּה כֹּחִ֖י וְרֵאשִׁ֣ית אוֹנִ֑י יֶ֥תֶר שְׂאֵ֖ת וְיֶ֥תֶר עָֽז׃",
       "outputs": {
-        "modernSefardi": "Re·uven bekhori Atah koḥi vereshit oni yeter se·et veyeter az:",
-        "levShalem": "R'uvein b'khori Atah koḥi v'reishit oni yeter s'eit v'yeter az:",
-        "mishkanTefilah": "R'uvein b'chori Atah kochi v'reishit oni yeter s'eit v'yeter az:"
+        "modernSefardi": "Re·uven bekhori atah koḥi vereshit oni yeter se·et veyeter az:",
+        "levShalem": "R'uvein b'khori atah koḥi v'reishit oni yeter s'eit v'yeter az:",
+        "mishkanTefilah": "R'uvein b'chori atah kochi v'reishit oni yeter s'eit v'yeter az:"
       }
     },
     {
@@ -16300,9 +16300,9 @@
       "verse": 8,
       "hebrew": "יְהוּדָ֗ה אַתָּה֙ יוֹד֣וּךָ אַחֶ֔יךָ יָדְךָ֖ בְּעֹ֣רֶף אֹיְבֶ֑יךָ יִשְׁתַּחֲו֥וּ לְךָ֖ בְּנֵ֥י אָבִֽיךָ׃",
       "outputs": {
-        "modernSefardi": "Yehudah Atah yodukha aḥekha yadekha be·oref oyevekha yishtaḥavu lekha benei avikha:",
-        "levShalem": "Y'hudah Atah yodukha aḥekha yad'kha b'oref oy'vekha yish·taḥavu l'kha b'nei avikha:",
-        "mishkanTefilah": "Y'hudah Atah yoducha achecha yad'cha b'oref oy'vecha yishtachavu l'cha b'nei avicha:"
+        "modernSefardi": "Yehudah atah yodukha aḥekha yadekha be·oref oyevekha yishtaḥavu lekha benei avikha:",
+        "levShalem": "Y'hudah atah yodukha aḥekha yad'kha b'oref oy'vekha yish·taḥavu l'kha b'nei avikha:",
+        "mishkanTefilah": "Y'hudah atah yoducha achecha yad'cha b'oref oy'vecha yishtachavu l'cha b'nei avicha:"
       }
     },
     {

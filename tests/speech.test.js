@@ -272,8 +272,7 @@ test("makes the speech ruleset follow the selected tzere pronunciation", () => {
     vowels: { tzere: "ei" },
     exceptions: {
       exactWords: { word: "Eloheinu" },
-      niqqudless: { word: "Elohei" },
-      phraseCapitalization: {}
+      niqqudless: { word: "Elohei" }
     }
   };
   const eRuleset = speech.rulesetForTzere(base, "e");

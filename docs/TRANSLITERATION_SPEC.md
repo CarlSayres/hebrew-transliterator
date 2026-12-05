@@ -580,6 +580,18 @@ Example:
 
 Default output is lowercase except for sacred names and recognized liturgical phrase forms.
 
+Ordinary אַתָּה (“you”) follows sentence capitalization. In Genesis 7:1, God addresses Noah with `bo-atah`. A maqaf keeps the separator chosen by the transliteration style.
+
+| Wording in the same phrase | Capitalization | Example |
+|---|---|---|
+| אַתָּה immediately before Adonai | Atah Adonai | כִּי־אַתָּה אֲדֹנָי in Psalm 86:5 |
+| אַתָּה הוּא immediately before Adonai | Atah Hu Adonai | אַתָּה־הוּא יְהֹוָה in Nehemiah 9:6 |
+| אַתָּה immediately before אֱלֹהֵינוּ | Atah Eloheinu | כִּי אַתָּה אֱלֹהֵינוּ |
+| אַתָּה הוּא with one of the four titles in Ein Keloheinu | Atah Hu Eloheinu, Atah Hu adoneinu, Atah Hu malkeinu, Atah Hu moshi-einu | Capitalize both pronouns. The title follows the selected style. |
+| אַתָּה הוּא as a complete clause | Atah Hu. | The closing refrain in Ein Keloheinu |
+
+The Adonai rules include the tetragrammaton and its familiar abbreviations, such as ה׳ and יְיָ. The short blessing excerpt `Barukh Atah` keeps its conventional capital when the text ends there. In a blessing addressed to people, such as בָּרוּךְ אַתָּה בָּעִיר in Deuteronomy 28:3, the pronoun is lowercase.
+
 The tetragrammaton normally reads `Adonai`. When it appears beside a separately written `אֲדֹנָי`, this site's convention is `Adonai Elohim` in either order, including Genesis 15:2 and Habakkuk 3:19. The repeated tetragrammaton in Exodus 34:6 reads `Adonai Adonai`. A tetragrammaton pointed for Elohim in isolation also reads `Elohim`. Selecting one of the paired names for audio keeps its reading in that passage.
 
 | Hebrew | Output |
@@ -632,7 +644,6 @@ The exception dictionary should be minimal and reserved for cases that are impos
 Appropriate uses:
 
 - sacred names
-- phrase capitalization such as `Atah`; `barukh` follows ordinary sentence capitalization.
 - words with ambiguous stress when no meteg or trope is present
 - cases where kamatz katan or sh'va cannot be determined from niqqud and rule-based syllable analysis
 - safe short unvocalized words whose pronunciation is unambiguous enough for this project
