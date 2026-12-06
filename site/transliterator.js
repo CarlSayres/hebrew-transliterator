@@ -784,7 +784,45 @@
   const lexicalInitialVav = new Set(["וָו", "וָוִים", "וָוֵי", "וָוֵיהֶם", "וַיְזָתָא", "וָלָד", "וָהֵב"]);
   const hurryForms = new Set("מִהַר מִהַרְתְּ מִהֲרוּ מִהַרְתֶּן מִהַרְתָּ מִהֲרָה".normalize("NFD").split(" "));
 
+  // Pointed stems attested after a preposition with compensatory long kamatz.
+  // Compare בָרְחוֹב with the short vowel in בִּרְחוֹב and lexical בָּרְחוּ.
+  const vocalReshStems = new Set(`
+רְבִיעִי רְכוּשׁ רְחוֹב רֳהָטִים רְהָטִים רְפָתִים רְשָׁעִים רְבָבָה
+רְחֹבוֹת רְמָחִים רְוָיָה רְשָׁפִים רְחָבָה רְעֵבִים
+  `.normalize("NFD").trim().split(/\s+/u));
+
+  // Definite nouns and adjectives with undoubled yod after patach (Khan,
+  // I.2.5.8.1). Interrogative הַ before a verb can have the same opening.
+  const silentArticleYodStems = new Set(`
+יְבוּסִי יְבֻסִי יְהֻדִיָּה יְהוּדִים יְלוּדִים יְלָדִים יְמִינִי יְמָנִית יְמָנִי
+יְשׁוּעָה יְצוּרִים יְשִׁימוֹן יְשִׁימֹן יְסוֹד יְרִיעָה יְאֹר יְאוֹר יְקוּם יְאֹרָה
+יְאֹרִים יְרִיעֹת יְרִעֹת יְתֵדֹת יְבֵשׁוֹת יְקָבִים יְשָׁנָה יְרֻשָּׁה יְתָרִים
+יְתַד יְקָרִים יְעֵנִים יְשָׁרָה יְשָׁרִים יְקָר
+  `.normalize("NFD").trim().split(/\s+/u));
+
+  function markArticleStem(clusters, ruleset) {
+    const index = clusters[0]?.base === "ו" && hasMark(clusters[0], MARKS.SHEVA) ? 1 : 0;
+    const prefix = clusters[index];
+    const stem = clusters[index + 1];
+    if (!stem || !"הבכל".includes(prefix.base)) return;
+    if (hasPatach(prefix) && stem.base === "י" && hasMark(stem, MARKS.SHEVA) &&
+        !hasMark(stem, MARKS.DAGESH) && !hasMeteg(prefix) && !hasStressMarker(stem)) {
+      stem.silentArticleYod = silentArticleYodStems.has(clusterLookupKey(clusters, index + 1));
+    }
+    if (!hasMark(prefix, MARKS.QAMATS)) return;
+    if (prefix.base === "ה") {
+      prefix.reviewedArticle = ruleset.exceptions.qamatzArticles?.[clusterLookupKey(clusters, index)];
+    }
+    if (stem.base === "ר" && (hasMark(stem, MARKS.SHEVA) || hasMark(stem, MARKS.HATAF_QAMATS)) &&
+        (prefix.reviewedArticle || vocalReshStems.has(clusterLookupKey(clusters, index + 1)))) {
+      prefix.beforeVocalResh = true;
+      prefix.forceKamatzGadol = true;
+      if (hasMark(stem, MARKS.SHEVA)) stem.forceVocalSheva = true;
+    }
+  }
+
   function markLexicalInitials(clusters, ruleset) {
+    markArticleStem(clusters, ruleset);
     const first = clusters[0];
     if (first && "בכלהמ".includes(first.base)) {
       // Initial begadkefat dagesh varies with the preceding word. The corpus
@@ -797,16 +835,6 @@
         (first.base === "ה" && ruleset.exceptions.lexicalInitialHey?.[key]);
       // The Aramaic preposition לְוָת plus its suffix (Ezra 4:12).
       if (key === "לְוָתָךְ") clusters[1].lexicalInitial = true;
-      if (first.base === "ה" && ruleset.exceptions.qamatzArticles?.[key]) {
-        first.reviewedArticle = true;
-        const stem = clusters[1];
-        // At this article boundary the long ha is followed by vocal resh,
-        // including when the edition omits meteg (e.g. Ezekiel 3:18).
-        if (stem.base === "ר" && hasMark(stem, MARKS.SHEVA)) {
-          first.forceKamatzGadol = true;
-          stem.forceVocalSheva = true;
-        }
-      }
       // The plural of bayit contracts to bāttim / bāttei. Its long qamatz
       // survives the internal dagesh (also in suffixed forms such as בָּתֵּינוּ).
       if (first.lexicalInitial && first.base === "ב" && hasMark(first, MARKS.QAMATS) &&
@@ -1554,11 +1582,10 @@
 
       // A yod closing ay is silent. A vav here is usually silent too, with
       // attested vocal exceptions such as עָוְתָה in Esther 1:16.
-      if (
-        (cluster.base === "י" || (cluster.base === "ו" && !cluster.forceVocalSheva)) &&
-        previous &&
-        hasMark(previous, MARKS.QAMATS)
-      ) {
+      if (cluster.silentArticleYod || (
+        previous && hasMark(previous, MARKS.QAMATS) &&
+        (cluster.base === "י" || (cluster.base === "ו" && !cluster.forceVocalSheva))
+      )) {
         cluster.sheva = "silent";
         return;
       }
@@ -2145,6 +2172,10 @@
     }
 
     const cluster = clusters[index];
+    if (cluster.beforeVocalResh && cluster.vowelName === "kamatzGadol") {
+      if (cluster.base === "ב") return hasMark(cluster, MARKS.DAGESH) ? "ba" : "va";
+      return { "כ": "ka", "ל": "la", "ה": "ha" }[cluster.base];
+    }
     if (cluster.base === "ו") {
       if (
         cluster.vowelName === "kamatzGadol" ||

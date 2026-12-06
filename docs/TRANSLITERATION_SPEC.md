@@ -479,6 +479,10 @@ The initial vav belongs to the noun `וָו` (“hook”). Its biblical forms ar
 
 Lev Shalem keeps the stem together in `מִשֶּׁמֶן` (*mi-shemen*), `וְשֶׁב` (*v’shev*), `וָלָד` (*valad*), and Aramaic `לְוָתָךְ` (*l’vatakh*). The article takes a separator in `הָהָר` (*ha-har*), `הָרַע` (*ha-ra*), and `הָרִאשׁוֹן` (*ha-rishon*). In reviewed article forms such as `הָרְשָׁעָה` (*ha-r’sha·ah*, Ezekiel 3:18), the kamatz in *ha* is gadol and the following resh has a vocal sh’va even when the source omits meteg.
 
+The same open prefix occurs in `בָרְחוֹב` (*va-r’ḥov*, Genesis 19:2) and `לָרְשָׁעִים` (*la-r’sha·im*). Ezra 10:9 has short hiriq in `בִּרְחוֹב` (*birḥov*). For Genesis 30:38 the WLC spelling `בָּרֳהָטִים` gives *ba-rohatim*, while Sefaria’s `בָּרְהָטִים` gives *ba-r’hatim*.
+
+In reviewed article forms with patach and undoubled yod, the yod can close the first syllable. Nehemiah’s `הַיְשָׁנָה` reads *hayshanah*. The dotted yod in Lev Shalem’s `הַיְּשָׁנָה` has vocal sh’va and reads *ha-y’shanah*. The pointed stem identifies the article construction, including after a conjunction. Interrogative `הַיְדַעְתֶּם` in I Kings 22:3 retains its sounded sh’va.
+
 Lev Shalem uses a hyphen only when the opening syllable is a genuine attached morpheme. The opening heh of the `הלל` family belongs to the verb, so Psalm 150's `הַ֥לְלוּ`, `הַלְל֥וּהוּ`, and `הַלְלוּיָהּ` render as `Hal'lu`, `Hal'luhu`, and `Hal'luyah`, not as `Ha-` prefix forms. Modern Sefardi continues to render the same lexical forms as `Halelu`, `Haleluhu`, and `Haleluyah`.
 
 ## 9. Stress Marks, Meteg, and Trope
@@ -506,6 +510,8 @@ Stress detection rules:
 8. Segol, pashta, telisha gedola, telisha qetana, dehi, and zinor may be positional: the sign at the required word edge is the cantillation sign, while a repeated sign inside the word is its stress helper. When such a helper is present, use it as the primary-stress location and do not interpret the edge sign as a second stress.
 
 Some prayer editions mark a vocal sh'va with the segol cantillation sign. In corroborated spellings such as `קִדְּ֒שָֽׁנוּ`, the following meteg locates primary stress on *sha*. For the unaccented names Matityahu, Ḥizkiyahu and Benayahu, use the penultimate *ya* attested in Tanach. An explicit accent in the input takes precedence over the name fallback.
+
+The same fallback supplies penultimate stress in 130 exact prayer spellings checked against BDB and accented biblical witnesses, including *va-YE-lekh* in the Akedah, *mi-ME-nah* in Ketoret, and *mitz-RAI-mah* in the Haggadah. The regression fixture records the pointed form, biblical reference, marked witness and expected primary IPA for both tzere settings.
 
 Stress affects:
 

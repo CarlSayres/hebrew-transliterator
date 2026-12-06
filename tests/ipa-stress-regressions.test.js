@@ -92,6 +92,42 @@ test("BDB stress defaults agree across styles and yield to the source's locating
   assert.deepEqual(ipa("בָּ֣אָה בָּאָ֣ה"), ["ˈba.ʔa", "ba.ˈʔa"]);
 });
 
+test("130 prayer spellings retain the primary stress of their independently accented biblical witnesses", () => {
+  const fixture = require("node:path").join(__dirname, "fixtures", "bdb-prayer-stress.tsv");
+  const rows = require("node:fs").readFileSync(fixture, "utf8").trim().split(/\r?\n/u).slice(1);
+  assert.equal(new Set(rows.map(row => row.split("\t")[1])).size, 130);
+  for (const [index, choice] of ["e", "ei"].entries()) {
+    const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    const styles = HebrewRulesets.all.map(style =>
+      new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice)));
+    for (const row of rows) {
+      const [ref, word, witness, ...expected] = row.split("\t");
+      const label = ref + " " + word + " " + choice;
+      const unmarkedWitness = witness.replace(/[\u0591-\u05af\u05bd]/gu, "");
+      for (const form of new Set([word, unmarkedWitness, witness])) {
+        const entries = speech.prepareAzureHebrew(form, voice).lexicon;
+        assert.deepEqual(entries.map(e => e.phoneme.replaceAll("ˌ", "")), [expected[index]], label);
+      }
+      // The unmarked prayer supplies no secondary meteg. Compare its display
+      // with the same primary accent alone, across all three writing styles.
+      const primaryWitness = /[\u0591-\u05ae]/u.test(witness) ? witness.replaceAll("ֽ", "") : witness;
+      for (const style of styles) {
+        assert.equal(style.transliterateWithStressMarks(word), style.transliterateWithStressMarks(primaryWitness), label);
+      }
+    }
+  }
+});
+
+test("prayer stress follows the last maqaf member and yields to a written accent or a different pointing", () => {
+  for (const [word, expected] of [
+    ["אַרְצָה", "ˈʔaʁ.t͡sa"], ["עַל־אַרְצָה", "ʔal.ˈʔaʁ.t͡sa"],
+    ["וַיֵּלֶךְ־שָׁ֔ם", "va.je.lex.ˈʃam"], ["וַיֵּלֶ֣ךְ", "va.je.ˈlex"],
+    ["מִצְרַיְמָה", "mit͡s.ˈʁaj.ma"], ["מִצְרַיְמָ֣ה", "mit͡s.ʁaj.ˈma"],
+    ["בָּ֣אָה", "ˈba.ʔa"], ["בָּאָ֣ה", "ba.ˈʔa"], ["אוֹרִי", "ʔo.ˈʁi"],
+    ["א֖וֹרִי", "ˈʔo.ʁi"], ["אוֹרִ֔י", "ʔo.ˈʁi"]
+  ]) assert.deepEqual(ipa(word), [expected], word);
+});
+
 test("directional nokhach has initial stress; Job's verb and the Kings maqaf keep their accents", () => {
   assert.deepEqual(ipa("נֹכַח"), ["ˈno.xax"]);
   assert.equal(ipa("נֹכַח פְּנֵי")[0], "ˈno.xax");

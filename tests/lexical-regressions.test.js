@@ -48,6 +48,41 @@ test("reviewed articles before resh retain long ha and vocal sh'va without trope
   assert.equal(lev.transliterate("הָרִשְׁעָה"), "Ha-rish·ah"); // Zechariah 5:8
 });
 
+test("nominal resh after a long prefix keeps its reduced vowel in display and IPA", () => {
+  const lev = new Transliterator(HebrewRulesets.levShalem);
+  for (const [word, expected, phoneme] of [
+    ["בָרְח֖וֹב", "Va-r'ḥov", "va.ʁe.ˈxov"], // Genesis 19:2
+    ["בִּרְחוֹב", "Birḥov", "biʁ.ˈxov"], // Ezra 10:9
+    ["בָּרְחֹב֑וֹת", "Ba-r'ḥovot", "ba.ʁe.xo.ˈvot"], // Proverbs 7:12
+    ["בָּרְהָטִים", "Ba-r'hatim", "ba.ʁe.ha.ˈtim"], // Genesis 30:38, MAM
+    ["בָּרֳהָטִים", "Ba-rohatim", "ba.ʁo.ha.ˈtim"], // same verse, WLC
+    ["לָרְשָׁעִים", "La-r'sha·im", "la.ʁe.ʃa.ˈʔim"],
+    ["וְלָרְשָׁעִים", "V'la-r'sha·im", "ve.la.ʁe.ʃa.ˈʔim"],
+    ["יָרְדוּ", "Yar'du", "ja.ʁe.ˈdu"], ["בָּרְחוּ", "Bar'ḥu", "ba.ʁe.ˈxu"]
+  ]) {
+    assert.equal(lev.transliterate(word), expected, word);
+    assert.equal(speech.prepareAzureHebrew(word, audio).lexicon[0].phoneme, phoneme, word);
+  }
+});
+
+test("an undoubled article yod closes hay or lay while a dotted yod remains vocal", () => {
+  const lev = new Transliterator(HebrewRulesets.levShalem);
+  for (const [word, expected, phoneme] of [
+    ["הַיְשָׁנָ֜ה", "Hayshanah", "haj.ʃa.ˈna"], // Nehemiah 3:6 and 12:39
+    ["הַיְשָׁנָ֑ה", "Hayshanah", "haj.ʃa.ˈna"], // Isaiah 22:11
+    ["הַיְּשָׁנָה", "Ha-y'shanah", "ha.je.ʃa.ˈna"], // Lev Shalem, Kabbalat Shabbat
+    ["הַיְשׁוּעָה", "Hayshu·ah", "haj.ʃu.ˈʔa"], ["הַיְצוּרִים", "Haytzurim", "haj.t͡su.ˈʁim"],
+    ["הַיְלָדִים", "Hayladim", "haj.la.ˈdim"], ["הַיְבוּסִי", "Hayvusi", "haj.vu.ˈsi"],
+    ["לַיְשָׁרִים", "Laysharim", "laj.ʃa.ˈʁim"], ["הַיְּהוּדִים", "Ha-y'hudim", "ha.je.hu.ˈdim"],
+    ["וְהַיְשָׁנָה", "V'hayshanah", "ve.haj.ʃa.ˈna"],
+    ["הַיְדַעְתֶּם", "Ha-y'datem", "ha.je.daʔ.ˈtem"], // question, I Kings 22:3
+    ["הַֽיְשָׁנָה", "Ha-y'shanah", "ha.je.ʃa.ˈna"], ["וַיְהִי", "Va-y'hi", "va.je.ˈhi"]
+  ]) {
+    assert.equal(lev.transliterate(word), expected, word);
+    assert.equal(speech.prepareAzureHebrew(word, audio).lexicon[0].phoneme, phoneme, word);
+  }
+});
+
 test("the lexical vav in hooks and the silent nun in Benjamin survive style changes", () => {
   for (const style of HebrewRulesets.all) {
     const t = new Transliterator(style);
