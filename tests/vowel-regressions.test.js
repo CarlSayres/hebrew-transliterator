@@ -18,13 +18,32 @@ test("Joshua 3:16 reads both seas as yam, including yam joined by maqaf", () => 
         .filter(s => ["יָ֧ם", "יָם"].includes(verse.slice(s.sourceStart, s.sourceEnd)))
         .map(s => result.text.slice(s.targetStart, s.targetEnd).normalize("NFD").replace(/\u0301/gu, ""));
       assert.deepEqual(seas, ["yam", "yam"]);
+      const above = result.segments.find(s => verse.slice(s.sourceStart, s.sourceEnd) === "מִלְמַ֜עְלָה");
+      assert.equal(result.text.slice(above.targetStart, above.targetEnd).normalize("NFC"),
+        format === "text" ? "milmalah" : "milmálah");
     }
   }
   const lexicon = speech.prepareAzureHebrew(verse, speechEngine).lexicon;
-  for (const [word, sound] of [["יָ֧ם", "ˈjam"], ["יָםהַמֶּ֖לַח", "jam.ha.ˈme.lax"]]) {
+  for (const [word, sound] of [["יָ֧ם", "ˈjam"], ["יָםהַמֶּ֖לַח", "jam.ha.ˈme.lax"], ["מִלְמַ֜עְלָה", "mil.ˈmaʔ.la"]]) {
     const entry = lexicon.find(e => e.grapheme.normalize("NFD") === word.normalize("NFD"));
     assert.equal(entry?.phoneme, sound);
   }
+});
+
+test("the first lamed of milmalah closes mil across pointings", () => {
+  assert.equal(ipa("מִלְמַעְלָה"), "mil.ˈmaʔ.la");
+  assert.equal(ipa("וּמִלְמַ֗עְלָה"), "u.mil.ˈmaʔ.la");
+  assert.equal(ipa("מִלְמָ֑עְלָה"), "mil.ˈma.ʔe.la"); // Joshua 3:13, kamatz under mem
+  assert.equal(ipa("מִלְּמַטָּה֒"), "mi.le.ma.ˈta"); // Exodus 26:24, dagesh in lamed
+});
+
+test("the participle hasam keeps gadol before maqaf in both Psalms", () => {
+  for (const [phrase, rest] of [["הַשָּׂם־עָבִ֥ים", "ʔa.ˈvim"], ["הַשָּׂם־גְּבוּלֵ֥ךְ", "ge.vu.ˈlex"]]) {
+    for (const style of styles) assert.match(style.transliterate(phrase), /^Ha-?sam[ -]/u);
+    assert.equal(ipa(phrase), "ha.sam." + rest);
+  }
+  for (const spelling of ["וַיָּ֥קָם", "וַיָּ֥קׇם"]) assert.equal(ipa(spelling), "va.ˈja.kom");
+  assert.equal(ipa("הַשׇּׂם־עָבִים"), "ha.som.ʔa.ˈvim");
 });
 
 test("maqaf preserves am, kol with either kamatz spelling, and yom with holam", () => {

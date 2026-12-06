@@ -163,7 +163,10 @@
     ["נֹזְלִים", "נד", "קפאו"], ["אֶרְדֹּף", "אויב", "אשיג"], ["יֹאחֲזֵמוֹ", "מואב", "רעד"],
     ["נָמֹגוּ", "רעד", "כל"], ["בִּגְדֹל", "", "זרועך"], ["בְּאֹרַח", "ונחני", "מישור"],
     ["יִלְקֹטוּן", "להם", "תפתח"], ["תֹּסֵף", "", "רוחם"], ["תַעֲבֹט", "לא", "ומשלת"],
-    ["אֲחֹתִי", "לגני", "כלה"]
+    ["אֲחֹתִי", "לגני", "כלה"],
+    ["אֹהֶל", "", "מועד"], ["לְחֹק", "ליעקב", ""], ["פֹּעֲלֵי", "", "און"],
+    ["אֹהֲבָיו", "כל", ""], ["שָׁמֹעַ", "", "תשמעו"], ["יַעֲבֹרוּן", "בל", ""],
+    ["הָרֹאשׁ", "", "ירד"], ["נַפְשֹׁתֵיכֶם", "את", ""]
   ]) {
     const reading = normalize(word);
     addPrayerReading(reading.replaceAll(MARKS.HOLAM, ""), reading, before, after);
@@ -225,7 +228,9 @@
     ["לֶאֱכל", "לֶאֱכֹל", "מרעים"], ["ראשִׁי", "רֹאשִׁי", "ירום"],
     ["שְׁמנָה", "שְׁמֹנָה", "פרים"], ["לדֹרֹתָם", "לְדֹרֹתָם"], ["יִרְדּפוּנִי", "יִרְדְּפוּנִי"],
     ["ירֵד", "יֹרֵד", "הראש"], ["שׁלֵחַ", "שֹׁלֵחַ", "אנכי", "לכם"],
-    ["ישְׁבוֹת", "יֹשְׁבוֹת", "בחלב"], ["לְיִשׂרָאֵל", "לְיִשְׂרָאֵל"], ["האָדָם", "הָאָדָם", "יחיה"]
+    ["ישְׁבוֹת", "יֹשְׁבוֹת", "בחלב"], ["לְיִשׂרָאֵל", "לְיִשְׂרָאֵל"], ["האָדָם", "הָאָדָם", "יחיה"],
+    ["וַיִּפְגּעוּ", "וַיִּפְגְּעוּ", "לדרכו לדרכו."], ["יְשַׂבּרוּ", "יְשַׂבְּרוּ", "", "יורדי"],
+    ["מִזְבּחֹתָם", "מִזְבְּחֹתָם", "", "ושברתם"], ["וְהַחִוּי", "וְהַחִוִּי", "", "והיבוסי"]
   ]) addPrayerReading(spelling, reading, before, after);
 
   addPrayerReading("בַּחשֶׁךְ", "בַּחֹשֶׁךְ"); // 1 Samuel 2:9, Psalm 112:4
@@ -275,12 +280,18 @@
       return normalize(letter.replace(MARKS.HOLAM, MARKS.SIN_DOT));
     });
   }
+  // Parallel prayer editions place the same meteg on a vowel without the
+  // editorial segol sign on the preceding sh'va. Match the complete marking
+  // so genuine cantillation and other meteg placements retain their meaning.
+  const annotatedPrayerShevas = new Set([
+    "וְקִיְּ֒מָֽנוּ", "קִדְּ֒שָֽׁנוּ", "וְקַבְּ֒צֵֽנוּ", "שׁוֹמְ֒רֵֽנוּ",
+    "אֲבָרְ֒כֶֽךָּ", "אֲבָרְ֒כֶֽךָ"
+  ].map(normalize));
+
   function resolvePrayerPointing(tokens) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew") continue;
-      // Siddur Sefard Linear marks the vocal sh'va with a segol sign here.
-      // The meteg on the mem locates the stress, as in the parallel blessing.
-      if (token.value === "וְקִיְּ֒מָֽנוּ") {
+      if (annotatedPrayerShevas.has(token.value)) {
         token.value = token.value.replace("\u0592", "");
         continue;
       }
@@ -313,6 +324,14 @@
         continue;
       }
       const spelling = stripTropeAndMeteg(token.value);
+      // I Kings 10:28 also admits the reading “from Kue”. Preserve the
+      // existing reading in the merchants' phrase. Mark the qof's sh'va
+      // as vocal in the private reading so selections keep it as well.
+      if (spelling === "מִקְוֵה" && prayerNeighbor(tokens, i, -1) === "יקחו" &&
+          prayerNeighbor(tokens, i, 1) === "במחיר") {
+        token.value = token.spokenReading = normalize(token.value.replace(/קְ(?!֒)/u, "קְ֒"));
+        continue;
+      }
       const attested = attestedPrayerReadings.get(spelling);
       if (attested && (!attested.before || attested.before.includes(prayerNeighbor(tokens, i, -1)) ||
           attested.after.includes(prayerNeighbor(tokens, i, 1)))) {
@@ -762,6 +781,9 @@
     )).join("").normalize("NFD");
   }
 
+  const lexicalInitialVav = new Set(["וָו", "וָוִים", "וָוֵי", "וָוֵיהֶם", "וַיְזָתָא", "וָלָד", "וָהֵב"]);
+  const hurryForms = new Set("מִהַר מִהַרְתְּ מִהֲרוּ מִהַרְתֶּן מִהַרְתָּ מִהֲרָה".normalize("NFD").split(" "));
+
   function markLexicalInitials(clusters, ruleset) {
     const first = clusters[0];
     if (first && "בכלהמ".includes(first.base)) {
@@ -771,7 +793,11 @@
         .replace(/\u05ba/gu, MARKS.HOLAM)
         .replace(/^([בכ])(\p{M}*)/u, (_, base, marks) => base + marks.replace(MARKS.DAGESH, ""));
       first.lexicalInitial = window.HebrewLexicalInitialConsonants?.has(key) ||
+        (first.base === "מ" && hurryForms.has(key)) ||
         (first.base === "ה" && ruleset.exceptions.lexicalInitialHey?.[key]);
+      // The Aramaic preposition לְוָת plus its suffix (Ezra 4:12).
+      if (key === "לְוָתָךְ") clusters[1].lexicalInitial = true;
+      if (first.base === "ה") first.reviewedArticle = ruleset.exceptions.qamatzArticles?.[key];
       // The plural of bayit contracts to bāttim / bāttei. Its long qamatz
       // survives the internal dagesh (also in suffixed forms such as בָּתֵּינוּ).
       if (first.lexicalInitial && first.base === "ב" && hasMark(first, MARKS.QAMATS) &&
@@ -780,9 +806,21 @@
       }
     }
     for (let index = 0; index < clusters.length; index++) {
+      // Check the stem after an attached preposition or conjunction too.
+      if (index <= 1 && clusters[index].base === "ו" &&
+          (hasMark(clusters[index], MARKS.QAMATS) || hasPatach(clusters[index])) &&
+          lexicalInitialVav.has(clusterLookupKey(clusters, index))) {
+        clusters[index].lexicalInitial = true;
+      }
       if (clusters[index].base === "ש") {
+        let stem = clusterLookupKey(clusters, index);
+        // מִ־ can double the initial shin of שֶׁמֶן and other lexical stems.
+        // Preserve dagesh on later consonants, especially the lamed of שֶׁלִּי.
+        if (index === 1 && first.base === "מ" && hasHiriq(first) && !ruleset.exceptions.lexicalInitialShe?.[stem]) {
+          stem = stem.replace(/^ש(\p{M}*)/u, (_, marks) => "ש" + marks.replace(MARKS.DAGESH, ""));
+        }
         clusters[index].lexicalInitialShe = Boolean(
-          ruleset.exceptions.lexicalInitialShe?.[clusterLookupKey(clusters, index)]
+          ruleset.exceptions.lexicalInitialShe?.[stem]
         );
       }
     }
@@ -941,6 +979,7 @@
       index === 1 &&
         previous &&
         previous.base === "ו" &&
+        !previous.lexicalInitial &&
         hasPatach(previous) &&
         clusters[index].base === "י"
     );
@@ -1106,8 +1145,22 @@
     const lastWordStart = clusters.findLastIndex((cluster, index) =>
       cluster.wordFinal && index < clusters.length - 1) + 1;
     let silluqSyllable = -1;
+    let finalWordAccents = 0;
+    let locatingSyllable = -1;
 
     clusters.forEach((cluster, index) => {
+      if (index >= lastWordStart) {
+        for (const mark of cluster.marks) {
+          if (mark < "\u0591" || mark > "\u05ae") continue;
+          finalWordAccents++;
+          // A sole locating sign on a sounded vowel can precede a hataf
+          // and the final syllable (הָאֹ֖הֱלָה). Exclude positional signs.
+          if (/[\u0591\u0593-\u0597\u059b\u059c\u059e\u059f\u05a1\u05a3-\u05a8]/u.test(mark) &&
+              isSyllableNucleus(cluster) && !isFurtivePatach(clusters, index)) {
+            locatingSyllable = syllableIndexForCluster(nuclei, index, clusters);
+          }
+        }
+      }
       if (!hasEffectiveStressMarker(cluster, index, positionalHelpers)) {
         return;
       }
@@ -1146,6 +1199,8 @@
       primarySyllable = silluqSyllable;
     } else if (helperSyllables.size === 1) {
       primarySyllable = [...helperSyllables][0];
+    } else if (finalWordAccents === 1 && locatingSyllable >= 0) {
+      primarySyllable = locatingSyllable;
     } else if (syllableMarks.get(lastSyllable)?.trope) {
       primarySyllable = lastSyllable;
     } else if (
@@ -1682,8 +1737,12 @@
   }
 
   function forceSilentInitialPrefixSheva(clusters) {
+    // In the merchants' phrase (I Kings 10:28), the explicitly vocal qof
+    // distinguishes “from Kue” from the identically pointed noun.
+    if (clusters[1]?.base === "ק" && hasMark(clusters[1], "\u0592") &&
+        clusterLookupKey(clusters) === "מִקְוֵה") return;
     if (
-      clusters[0] &&
+      clusters[1] &&
       hasMark(clusters[1], MARKS.SHEVA) &&
       !hasMark(clusters[1], MARKS.DAGESH) &&
       clusters[2]?.base !== clusters[1].base
@@ -2215,6 +2274,7 @@
 
       const following = clusters[index + 1];
       if (cluster.vowelName === "kamatzGadol" && (
+        cluster.reviewedArticle ||
         (["א", "ע"].includes(following?.base) && getVowelMark(following)) ||
         (following?.base === "ר" && ["kamatzGadol", "kamatzKatan"].includes(following.vowelName))
       )) {
@@ -3173,6 +3233,22 @@
       const markStress = (value) => (
         stressOverride ? stressMarkedVowelGroup(value, stressOverride) : value
       );
+
+      if (exact && usesStressMarks(format) && hasMeteg(wordClusters[0]) &&
+          (cleaned === "וַיְהִי" || cleaned === "הָיְתָה")) {
+        // The two written vowels are the first and last in every style.
+        // The intervening yod-sh'va can add an e in the speech spelling.
+        if (!stressAssigned) assignStress(wordClusters, this.ruleset, verseEnd);
+        if (format === "stressMarks" && !shouldShowStressMarksForClusters(wordClusters, null)) return exact;
+        const vowels = [...exact.matchAll(/[eao]i|[aeiou]/giu)];
+        return exact.replace(/[eao]i|[aeiou]/giu, (vowel, offset) => {
+          const cluster = offset === vowels[0].index ? wordClusters[0] :
+            offset === vowels.at(-1).index ? wordClusters[2] : null;
+          if (cluster?.primaryStress) return accentFirstVowel(vowel);
+          if (format === "phonemeStress") return cluster?.audioSecondaryStress ? accentFirstVowel(vowel, "\u0300") : vowel;
+          return format !== "primaryStress" && displayedStressKind(cluster) === "secondary" ? accentFirstVowel(vowel) : vowel;
+        });
+      }
 
       if (exact && !useRuleStress) {
         // An exception supplies a spelling. A cantillation mark can still

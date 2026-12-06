@@ -38,6 +38,8 @@
   const feedbackSubmitButton = document.getElementById("feedbackSubmitButton");
   const feedbackType = document.getElementById("feedbackType");
   const feedbackMessage = document.getElementById("feedbackMessage");
+  const feedbackName = document.getElementById("feedbackName");
+  const feedbackEmail = document.getElementById("feedbackEmail");
   const feedbackWebsite = document.getElementById("feedbackWebsite");
   const feedbackContextPanel = document.getElementById("feedbackContextPanel");
   const feedbackIncludeContext = document.getElementById("feedbackIncludeContext");
@@ -1076,6 +1078,8 @@
         body: JSON.stringify({
           type: feedbackType.value,
           message,
+          name: feedbackName.value.trim(),
+          email: feedbackEmail.value.trim(),
           website: feedbackWebsite.value,
           context
         })

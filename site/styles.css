@@ -1059,7 +1059,19 @@ textarea:focus {
   line-height: 1;
 }
 
+.feedback-contact {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 9px 16px;
+}
+
+.feedback-contact label {
+  display: grid;
+  gap: 6px;
+}
+
 .feedback-form > label,
+.feedback-contact label,
 .feedback-context-toggle {
   color: var(--text);
   font-size: 0.86rem;
@@ -1067,6 +1079,7 @@ textarea:focus {
 }
 
 .feedback-form select,
+.feedback-contact input,
 .feedback-form textarea {
   width: 100%;
   border: 1px solid var(--line);
@@ -1074,6 +1087,11 @@ textarea:focus {
   padding: 9px 10px;
   background: #ffffff;
   color: var(--text);
+}
+
+.feedback-contact input {
+  min-width: 0;
+  font-weight: 400;
 }
 
 .feedback-form textarea {
@@ -1087,6 +1105,7 @@ textarea:focus {
 }
 
 .feedback-form select:focus,
+.feedback-contact input:focus,
 .feedback-form textarea:focus {
   outline: 3px solid color-mix(in srgb, var(--focus) 28%, transparent);
   outline-offset: 0;

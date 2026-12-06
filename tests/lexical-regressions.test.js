@@ -7,6 +7,92 @@ const { HebrewRulesets, HebrewTransliterator } = loadTransliterator();
 const { Transliterator } = HebrewTransliterator;
 const audio = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 
+test("Lev Shalem recognizes stems after an attached prefix and preserves real articles", () => {
+  const style = speech.rulesetForTzere(HebrewRulesets.levShalem, "e");
+  for (const doubleDageshChazak of [false, true]) {
+    const t = new Transliterator({ ...style, output: { ...style.output, doubleDageshChazak } });
+    for (const [word, expected] of [
+      ["מִשֶּׁ֣מֶן", "Mi-shemen"], ["מִשֶּׁ֔לֶג", "Mi-sheleg"], ["מִשֶּׁבֶת", "Mi-shevet"],
+      ["וְשֶׁב", "V'shev"], ["בְּשֶׁ֣צֶף", "B'shetzef"], ["וְשֶׁ֥לֶם", "V'shelem"],
+      ["לְוָתָ֔ךְ", "L'vatakh"], ["וָלָֽד", "Valad"], ["וָהֵ֣ב", "Vahev"],
+      ["מִהַר", "Mihar"], ["מִהֲרוּ", "Miharu"], ["הָהָ֥ר", "Ha-har"],
+      ["הָרַ֖ע", "Ha-ra"], ["הָרִאשׁ֔וֹן", "Ha-rishon"],
+      ["בְשֶׁלִּי", "V'she-li"], ["מִשֶּׁלָּנוּ", "Mi-she-lanu"],
+      ["הָרֵעַ", "Harea"], ["וָבֶטַח", "Va-vetaḥ"], ["מִקְצֵה", "Miktzeh"]
+    ]) assert.equal(t.transliterate(word), expected, word);
+  }
+  assert.equal(speech.prepareAzureHebrew("מִשֶּׁ֣מֶן", audio).lexicon[0].phoneme, "mi.ˈʃe.men");
+});
+
+test("the lexical vav in hooks and the silent nun in Benjamin survive style changes", () => {
+  for (const style of HebrewRulesets.all) {
+    const t = new Transliterator(style);
+    for (const [word, expected] of [
+      ["וָו", "Vav"], ["וָוִ֖ים", "Vavim"], ["וָוֵ֧י", "Vavei"], ["וָוֵיהֶ֖ם", "Vaveihem"],
+      ["בִנְיָמִ֗ן", "Vinyamin"], ["בִנְיָמִ֑ין", "Vinyamin"],
+      ["בִּנְיָמִ֗ן", "Binyamin"], ["בִּנְיָמִ֑ין", "Binyamin"]
+    ]) {
+      assert.equal(t.transliterate(word), expected, style.name + " " + word);
+    }
+  }
+  const lev = new Transliterator(HebrewRulesets.levShalem);
+  assert.equal(lev.transliterate("וּוָוִים"), "U-vavim"); // conjunction plus lexical vav
+  assert.equal(lev.transliterate("וְוָוֵיהֶם"), "V'vaveihem");
+  assert.equal(lev.transliterate("וָבֶטַח"), "Va-vetaḥ");
+  assert.equal(lev.transliterate("בִגְדֵי"), "Vig'dei"); // separate lexical family
+});
+
+test("mikveh, minhem, and Vayzata close the opening syllable in display and audio", () => {
+  for (const style of HebrewRulesets.all) {
+    const t = new Transliterator(speech.rulesetForTzere(style, "e"));
+    for (const [word, expected] of [["מִקְוֵה", "Mikveh"], ["מִנְהֶ֑ם", "Minhem"], ["וַיְזָתָא", "Vayzata"]]) {
+      assert.equal(t.transliterate(word), expected);
+    }
+  }
+  for (const choice of ["e", "ei"]) {
+    const voice = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    const sounds = line => speech.prepareAzureHebrew(line, voice).lexicon.map(entry => entry.phoneme);
+    const ve = choice === "ei" ? "vej" : "ve";
+    for (const [text, expected] of [
+      ["מִקְוֵה", "mik.ˈ" + ve], ["כׇּל־מִקְוֵ֥ה", "kol.mik.ˈ" + ve],
+      ["מִקְוֵה־מַ֖יִם", "mik." + ve + ".ˈma.jim"], ["מִנְהֶ֑ם", "min.ˈhem"],
+      ["וַיְזָֽתָא׃", "vaj.ˈza.ta"], ["וַיְזָתָא", "vaj.ˈza.ta"],
+      ["וַיְזָתָ֖א", "vaj.za.ˈta"], // explicit stress wins over the name's fallback
+      ["וַיְהִי", "va.je.ˈhi"], ["מִשְׁמַנֵּי", "mi.ʃe.ma.ˈnej"]
+    ]) assert.deepEqual(sounds(text), [expected], text);
+  }
+});
+
+test("the two readings in I Kings 10:28 survive playback of a passage or a selection", () => {
+  for (const choice of ["e", "ei"]) {
+    const ve = choice === "ei" ? "vej" : "ve";
+    const voice = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    const sounds = text => speech.prepareAzureHebrew(text, voice).lexicon.map(entry => entry.phoneme);
+    for (const word of ["מִקְוֵ֖ה", "מִקְוֵה"]) {
+      const verse = "וּמִקְוֵ֕ה סֹחֲרֵ֣י הַמֶּ֔לֶךְ יִקְח֥וּ " + word + " בִּמְחִֽיר׃";
+      const start = verse.lastIndexOf(word);
+      const range = { start, end: start + word.length };
+      const full = sounds(verse);
+      assert.equal(full[0], "u.mik.ˈ" + ve);
+      assert.equal(full[4], "mi.ke.ˈ" + ve);
+      // Even without trope, the same spelling can have both readings in one lexicon.
+      assert.ok(sounds(verse + " מִקְוֵה יִשְׂרָאֵל").includes("mik.ˈ" + ve));
+      for (const style of HebrewRulesets.all) {
+        const t = new Transliterator(speech.rulesetForTzere(style, choice));
+        const { text, segments } = t.transliterateWithAlignment(verse, "stressMarks");
+        const seg = segments.find(s => s.sourceStart === start);
+        const target = { start: seg.targetStart, end: seg.targetEnd };
+        if (style.id === "levShalem") {
+          assert.equal(text.slice(target.start, target.end), choice === "ei" ? "mi-k'veih" : "mi-k'veh");
+        }
+        for (const reading of [speech.selectedOrAll(verse, range, segments), speech.sourceForTargetSelection(verse, segments, target)]) {
+          assert.deepEqual(sounds(reading), ["mi.ke.ˈ" + ve]);
+        }
+      }
+    }
+  }
+});
+
 test("a missing holam dot is restored before classifying stems, kamatz, sh'va and stress", () => {
   const pairs = [
     ["מִישׁור", "מִישׁוֹר"], ["מִדּו", "מִדּוֹ"], ["כִּסִּיתו", "כִּסִּיתוֹ"],

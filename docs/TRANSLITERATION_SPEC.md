@@ -471,6 +471,14 @@ The interrogative `מִי` (“who”) ends in a mater yod and is a complete wor
 
 The long vowels that make a following sh'va vocal are kamatz gadol, tzeire, shuruk, holam (both haser and malei), and hiriq gadol. Conjunctive shuruk is excluded from this long-vowel sh'va rule. Examples include `תּוֹלְדֹת` -> `toledot`, `כְּכוֹכְבֵי` -> `kekhokhevei`, `וּבְמֹפְתִים` -> `uv·mofetim`, and `עוֹדְךָ` -> `odekha`. In `וּלְעֽוֹלְמֵי`, the second lamed follows `וֹ`, so the lamed sh'va is likewise vocal: `ul·olemei`.
 
+In `מִלְמַ֜עְלָה` (Joshua 3:16), the undageshed first lamed closes *mil*. The ayin closes the stressed syllable *maʿ*, giving *mil-MAʿ-lah*. In `מִלְּמַטָּה` (Exodus 26:24), the lamed has dagesh and its sh'va is vocal. [Yeshivat Kisse Rahamim on the two forms](https://ykr.org.il/question/9626/)
+
+The nouns `מִקְוֵה` (“a gathering of” or “hope of”) close the first syllable, giving *mik-VE* or *mik-VEI* according to the tzere setting. The merchants’ phrase `יִקְחוּ מִקְוֵה בִּמְחִיר` in I Kings 10:28 keeps its separate *mi-kə-VE* reading, including when the word is selected for audio. In Job 11:20 the nun of `מִנְהֶם` closes *min-HEM*. In Esther 9:9 the yod of the name `וַיְזָתָא` closes *vay-ZA-ta*.
+
+The initial vav belongs to the noun `וָו` (“hook”). Its biblical forms are *vavim*, *vavei*, and *vaveihem*. In `בִנְיָמִן` and `בִנְיָמִין`, the nun closes the first syllable. An initial vet gives *vinyamin* and an initial bet with dagesh gives *binyamin*.
+
+Lev Shalem keeps the stem together in `מִשֶּׁמֶן` (*mi-shemen*), `וְשֶׁב` (*v’shev*), `וָלָד` (*valad*), and Aramaic `לְוָתָךְ` (*l’vatakh*). The article takes a separator in `הָהָר` (*ha-har*), `הָרַע` (*ha-ra*), and `הָרִאשׁוֹן` (*ha-rishon*). The reviewed article forms require an open *ha* syllable.
+
 Lev Shalem uses a hyphen only when the opening syllable is a genuine attached morpheme. The opening heh of the `הלל` family belongs to the verb, so Psalm 150's `הַ֥לְלוּ`, `הַלְל֥וּהוּ`, and `הַלְלוּיָהּ` render as `Hal'lu`, `Hal'luhu`, and `Hal'luyah`, not as `Ha-` prefix forms. Modern Sefardi continues to render the same lexical forms as `Halelu`, `Haleluhu`, and `Haleluyah`.
 
 ## 9. Stress Marks, Meteg, and Trope
@@ -484,18 +492,20 @@ not be assumed to be authoritative in every source.
 
 They should be retained during analysis because they can identify stressed syllables.
 
-Hebrew words default to ultimate stress and ordinarily use either ultimate or penultimate primary stress. An explicit helper for a positional accent may establish rarer earlier stress, as in `הָאֹ֙הֱלָה֙`.
+Hebrew words ordinarily take ultimate or penultimate primary stress. In the last word of a maqaf group or in a standalone word, a sole locating trope on a sounded vowel establishes its stress even before a reduced vowel and the final syllable. Genesis 18:6 `הָאֹ֖הֱלָה` reads *ha-O-he-lah*. A repeated positional accent can supply the same information, as in `הָאֹ֙הֱלָה֙`. Verse-final silluq takes priority.
 
 Stress detection rules:
 
-1. If a word has no meteg or trope marking a stress point, assume ultimate stress.
+1. If a word has no usable stress marking, use its reviewed lexical stress when available. Otherwise assume ultimate stress. Examples corroborated by BDB and Tanach include *avi-ME-lekh*, *ne-KHO-shet* and Aramaic *e-DA-yin*.
 2. If meteg or trope appears on the second-to-last syllable, assign penultimate primary stress.
 3. If meteg or trope appears on the final syllable, assign ultimate primary stress.
-4. If meteg or trope appears on any other syllable, treat that syllable as having secondary stress.
-5. A secondary stress mark does not replace the word's primary ultimate or penultimate stress.
+4. A sole unambiguous locating trope on an earlier vowel gives it primary stress. If a separate accent establishes primary stress elsewhere, an earlier locating trope or meteg can indicate a secondary beat.
+5. In `וַֽיְהִ֖י` and `הָֽיְתָ֖ה`, the meteg marks the first beat and the trope marks the last. Audio therefore uses `ˌva.je.ˈhi` and `ˌha.je.ˈta` even when the selected display style spells the middle sh’va differently.
 6. If only secondary stress is explicitly marked, assume ultimate primary stress unless a penultimate stress marker is also present.
 7. If a stress mark appears on a sheva-only letter, attach the mark to the following syllable for analysis. If that forwarded mark lands on the penultimate syllable, it does not by itself override default ultimate stress.
 8. Segol, pashta, telisha gedola, telisha qetana, dehi, and zinor may be positional: the sign at the required word edge is the cantillation sign, while a repeated sign inside the word is its stress helper. When such a helper is present, use it as the primary-stress location and do not interpret the edge sign as a second stress.
+
+Some prayer editions mark a vocal sh'va with the segol cantillation sign. In corroborated spellings such as `קִדְּ֒שָֽׁנוּ`, the following meteg locates primary stress on *sha*. For the unaccented names Matityahu, Ḥizkiyahu and Benayahu, use the penultimate *ya* attested in Tanach. An explicit accent in the input takes precedence over the name fallback.
 
 Stress affects:
 
@@ -555,6 +565,8 @@ Lev Shalem also separates the definite article when its ordinary patach has unde
 In Modern Sephardi and Mishkan Tefilah, maqaf becomes a roman hyphen. In Lev Shalem, maqaf between independent words normally becomes a space; roman hyphens are reserved for attached-morpheme boundaries.
 
 Words connected by maqaf are treated as one stress unit. Stress is assigned across the whole maqaf-connected sequence even when Lev Shalem renders the boundary as a space. The nouns `יָם` (sea) and `עָם` (people) retain kamatz gadol before maqaf, including in `יָם־הַמֶּלַח` and `לָעָם־הַזֶּה`. In `כָּל־הָעָם`, the first word retains its kamatz katan.
+
+The participle `הַשָּׂם` also retains *a* before maqaf in Psalms 104:3 and 147:14. Final mem can close a syllable with either vowel. For example, `וַיָּ֥קׇם` in Genesis 4:8 ends in *kom*.
 
 Punctuation and whitespace should otherwise be preserved where possible.
 

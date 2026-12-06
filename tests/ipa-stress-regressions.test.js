@@ -7,6 +7,117 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("a sole locating accent before a reduced vowel sets primary stress", () => {
+  for (const [word, expected] of [
+    ["הָאֹ֖הֱלָה", "ha.ˈʔo.he.la"], ["גֹּ֣אֲלִי", "ˈgo.ʔa.li"],
+    ["עַל־בָּ֣מֳתֵי", "ʔal.ˈba.mo.tej"], ["וַיַּ֣עֲשׂוּ", "va.ˈja.ʔa.su"],
+    ["גֹּאֲלִי", "go.ʔa.ˈli"], ["גֹּ֣אֲלִֽי׃", "ˌgo.ʔa.ˈli"],
+    ["וְאָ֣הַבְתָּ֔", "ve.ˌʔa.hav.ˈta"]
+  ]) assert.deepEqual(ipa(word), [expected], word);
+  for (const style of HebrewRulesets.all) {
+    const t = new HebrewTransliterator.Transliterator(style);
+    assert.match(t.transliterateWithStressMarks("גֹּ֣אֲלִי").normalize("NFC"), /^Gó[·-]ali$/u);
+  }
+  const verse = require("./fixtures/genesis/source.json").chapters[17].verses[5].hebrew;
+  assert.ok(ipa(verse).includes("ha.ˈʔo.he.la"));
+});
+
+test("initial meteg survives the different spellings of vayehi and hayetah", () => {
+  for (const [marked, plain, sound] of [
+    ["וַֽיְהִ֖י", "וַיְהִ֖י", "va.je.ˈhi"], ["הָֽיְתָ֖ה", "הָיְתָ֖ה", "ha.je.ˈta"]
+  ]) {
+    assert.deepEqual(ipa(marked), ["ˌ" + sound]);
+    assert.deepEqual(ipa(plain), [sound]);
+    assert.deepEqual(ipa("כִּי־" + marked), ["ki.ˌ" + sound]);
+    for (const style of HebrewRulesets.all) {
+      const t = new HebrewTransliterator.Transliterator(style);
+      const display = t.transliterateWithStressMarks(marked);
+      assert.equal(display.replaceAll("\u0301", ""), t.transliterate(plain));
+      assert.match(display, /^[VH]a\u0301.*[ia]\u0301h?$/u);
+      assert.doesNotMatch(t.transliterateWithStressMarks(plain), /\u0301/u);
+    }
+  }
+});
+
+test("attested prayer annotations leave primary stress on the meteg-bearing vowel", () => {
+  for (const [annotated, primary] of [
+    ["קִדְּ֒שָֽׁנוּ", "ˈʃa"], ["וְקַבְּ֒צֵֽנוּ", "ˈt͡se"], ["שׁוֹמְ֒רֵֽנוּ", "ˈʁe"],
+    ["אֲבָרְ֒כֶֽךָּ", "ˈxe"], ["אֲבָרְ֒כֶֽךָ", "ˈxe"]
+  ]) {
+    const parallel = annotated.replace("֒", "");
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterateWithStressMarks(annotated), engine.transliterateWithStressMarks(parallel));
+    }
+    for (const choice of ["e", "ei"]) {
+      const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+      const phoneme = word => speech.prepareAzureHebrew(word, voice).lexicon[0].phoneme;
+      assert.equal(phoneme(annotated), phoneme(parallel));
+      assert.ok(phoneme(annotated).includes(primary), annotated);
+    }
+  }
+  assert.deepEqual(ipa("קִדְּשָֽׁנוּ֒"), ["ki.de.ˌʃa.ˈnu"]); // segol at the end of the word
+});
+
+test("unaccented prayer names in -yahu follow their accented Tanach witnesses", () => {
+  for (const [plain, witness] of [
+    ["מַתִּתְיָהוּ", "מַתִּתְיָ֔הוּ"], ["חִזְקִיָּהוּ", "חִזְקִיָּ֥הוּ"],
+    ["לְחִזְקִיָּהוּ", "לְחִזְקִיָּ֣הוּ"], ["בְּנָיָהוּ", "בְּנָיָ֖הוּ"]
+  ]) {
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.match(engine.transliterateWithStressMarks(plain).normalize("NFC"), /yáhu$/u);
+    }
+    assert.deepEqual(ipa(plain), ipa(witness));
+    assert.match(ipa(plain)[0], /ˈja\.hu$/u);
+  }
+  assert.deepEqual(ipa("בְּנָיָה֖וּ"), ["be.na.ja.ˈhu"]);
+});
+
+test("BDB stress defaults agree across styles and yield to the source's locating accent", () => {
+  for (const [word, witness, expected] of [
+    ["נְחֹשֶׁת", "נְחֹ֖שֶׁת", "ne.ˈxo.ʃet"],
+    ["אֲבִימֶלֶךְ", "אֲבִימֶ֑לֶךְ", "ʔa.vi.ˈme.lex"],
+    ["מִשְׁמֶרֶת", "מִשְׁמֶ֖רֶת", "miʃ.ˈme.ʁet"],
+    ["אֱדַיִן", "אֱדַ֖יִן", "ʔe.ˈda.jin"],
+    ["צִדְקִיָּהוּ", "צִדְקִיָּ֖הוּ", "t͡sid.ki.ˈja.hu"]
+  ]) {
+    assert.deepEqual(ipa(word), [expected]);
+    for (const style of HebrewRulesets.all) {
+      const t = new HebrewTransliterator.Transliterator(style);
+      assert.equal(t.transliterateWithStressMarks(word), t.transliterateWithStressMarks(witness));
+    }
+  }
+  assert.deepEqual(ipa("אֲבִימֶלֶ֖ךְ"), ["ʔa.vi.me.ˈlex"]);
+  assert.deepEqual(ipa("בָּ֣אָה בָּאָ֣ה"), ["ˈba.ʔa", "ba.ˈʔa"]);
+  assert.deepEqual(ipa("נֹכַח"), ["no.ˈxax"]);
+  assert.equal(ipa("נֹכַח פְּנֵי")[0], "ˈno.xax");
+});
+
+test("partially pointed words recover the biblical reading in context and when selected", () => {
+  for (const [printed, target, pointed] of [
+    ["בֵּין אהֶל מוֹעֵד", "אהֶל", "אֹהֶל"], ["לְיַעֲקֹב לְחק", "לְחק", "לְחֹק"],
+    ["פּעֲלֵי אָוֶן", "פּעֲלֵי", "פֹּעֲלֵי"], ["כָּל אהֲבָיו", "אהֲבָיו", "אֹהֲבָיו"],
+    ["אִם שָׁמעַ תִּשְׁמְעוּ", "שָׁמעַ", "שָׁמֹעַ"], ["בַּל יַעֲברוּן", "יַעֲברוּן", "יַעֲבֹרוּן"],
+    ["הָראשׁ יֹרֵד", "הָראשׁ", "הָרֹאשׁ"], ["לְדַרְכּוֹ. וַיִּפְגּעוּ בוֹ", "וַיִּפְגּעוּ", "וַיִּפְגְּעוּ"],
+    ["יְשַׂבּרוּ יוֹרְדֵי", "יְשַׂבּרוּ", "יְשַׂבְּרוּ"], ["מִזְבּחֹתָם וְשִׁבַּרְתֶּם", "מִזְבּחֹתָם", "מִזְבְּחֹתָם"],
+    ["וְהַחִוּי וְהַיְבוּסִי", "וְהַחִוּי", "וְהַחִוִּי"], ["אֶת נַפְשׁתֵיכֶם", "נַפְשׁתֵיכֶם", "נַפְשֹׁתֵיכֶם"]
+  ]) {
+    const parallel = printed.replace(target, pointed);
+    const start = printed.indexOf(target);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      const aligned = engine.transliterateWithAlignment(printed, "stressMarks");
+      assert.equal(aligned.text, engine.transliterateWithStressMarks(parallel), printed);
+      const range = { start, end: start + target.length };
+      assert.deepEqual(ipa(speech.selectedOrAll(printed, range, aligned.segments)), ipa(pointed), printed);
+    }
+    assert.deepEqual(ipa(printed), ipa(parallel), printed);
+  }
+  assert.deepEqual(ipa("שָׁמעַ"), ["ˈʃa.ma"]); // no identifying quotation
+  assert.deepEqual(ipa("שָׁמַע תִּשְׁמְעוּ")[0], "ʃa.ˈma"); // fully pointed verb
+});
+
 test("a long vowel before two final sh'vas does not insert a syllable into the coda", () => {
   for (const [word, display, phoneme] of [
     ["וַתֵּֽבְךְּ", "Vatevk", "va.ˈtevk"], ["וַיֵּֽבְךְּ", "Vayevk", "va.ˈjevk"],

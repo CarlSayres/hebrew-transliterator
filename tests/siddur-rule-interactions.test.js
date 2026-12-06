@@ -54,7 +54,7 @@ test("hiriq prefixes distinguish reviewed lexical forms from true prefixes", () 
     ["מִשְׁפְּחוֹתֵיהֶם", "Mishp'ḥoteihem"],
     ["בִמְנוּחָתֵנוּ", "Vimnuḥateinu"],
     ["בִגְדֵיהֶם", "Vigdeihem"],
-    ["מִלְמָעְלָה", "Mi-l'molah"],
+    ["מִלְמָעְלָה", "Milma'lah"],
     ["מִשְׁמַנֵּי", "Mi-sh'manei"]
   ]);
 });

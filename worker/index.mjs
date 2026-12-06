@@ -30,6 +30,9 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const FEEDBACK_TYPES = new Set(["problem", "suggestion", "other"]);
+const FEEDBACK_FIELDS = new Set(["context", "email", "message", "name", "type", "website"]);
+// Single address syntax accepted by HTML email inputs.
+const FEEDBACK_EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;
 const FEEDBACK_SENDER = "Hebrew Transliterator <feedback@mail.hebrewtransliterator.com>";
 const RESEND_EMAIL_ENDPOINT = "https://api.resend.com/emails";
 const AUDIO_SOURCE_TYPES = new Set(["sefaria", "arbitrary"]);
@@ -92,11 +95,11 @@ function feedbackEmailText(payload, request) {
   const lines = [
     `Type: ${payload.type}`,
     `Submitted: ${new Date().toISOString()}`,
-    `Country: ${cleanFeedbackText(request.cf?.country, 8) || "Unknown"}`,
-    "",
-    "Message:",
-    payload.message
+    `Country: ${cleanFeedbackText(request.cf?.country, 8) || "Unknown"}`
   ];
+  if (payload.name) lines.push(`Name: ${payload.name}`);
+  if (payload.email) lines.push(`Email: ${payload.email}`);
+  lines.push("", "Message:", payload.message);
   if (context) {
     lines.push(
       "",
@@ -146,13 +149,12 @@ export async function handleFeedback(request, env) {
     return feedbackResponse(400);
   }
 
-  const keys = Object.keys(payload || {}).sort();
+  const { name = "", email = "" } = payload ?? {};
   if (
-    keys.length !== 4 ||
-    keys[0] !== "context" ||
-    keys[1] !== "message" ||
-    keys[2] !== "type" ||
-    keys[3] !== "website" ||
+    !payload || typeof payload !== "object" || Array.isArray(payload) ||
+    Object.keys(payload).some(key => !FEEDBACK_FIELDS.has(key)) ||
+    typeof name !== "string" || name.length > 120 || /[\p{Cc}\u2028\u2029]/u.test(name) ||
+    typeof email !== "string" || email.length > 254 || (email.trim() && !FEEDBACK_EMAIL.test(email.trim())) ||
     !FEEDBACK_TYPES.has(payload.type) ||
     typeof payload.message !== "string" ||
     payload.message.trim().length < 1 ||
@@ -188,6 +190,8 @@ export async function handleFeedback(request, env) {
 
   const cleanPayload = {
     type: payload.type,
+    name: cleanFeedbackText(name, 120),
+    email: email.trim(),
     message: cleanFeedbackText(payload.message, 4000),
     context: payload.context && {
       query: cleanFeedbackText(payload.context.query, 100),
@@ -209,6 +213,7 @@ export async function handleFeedback(request, env) {
       body: JSON.stringify({
         to: [env.FEEDBACK_RECIPIENT],
         from: FEEDBACK_SENDER,
+        reply_to: cleanPayload.email || undefined,
         subject: `[Hebrew Transliterator] ${cleanPayload.type[0].toUpperCase()}${cleanPayload.type.slice(1)}`,
         text: feedbackEmailText(cleanPayload, request)
       })

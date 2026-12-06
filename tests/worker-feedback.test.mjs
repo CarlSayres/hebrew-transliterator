@@ -79,6 +79,40 @@ test("allows anonymous feedback without Sefaria context", async () => {
   assert.equal(result.status, 204);
   assert.equal(emails.length, 1);
   assert.doesNotMatch(emails[0].text, /Sefaria context/);
+  assert.equal(emails[0].reply_to, undefined);
+  assert.doesNotMatch(emails[0].text, /^(Name|Email):/m);
+});
+
+test("includes each optional contact field independently and sets Reply-To when supplied", async () => {
+  for (const contact of [
+    { name: "", email: "" },
+    { name: " דָּוִד כהן " },
+    { email: "reader+music@example.com" },
+    { name: "A. Reader", email: " reader@example.com " }
+  ]) {
+    const { env, emails } = makeEnv();
+    const result = await handleFeedback(feedbackRequest({ ...validPayload, ...contact }), env);
+    assert.equal(result.status, 204);
+    assert.equal(emails.length, 1);
+    const [mail] = emails;
+    assert.deepEqual(mail.to, [env.FEEDBACK_RECIPIENT]);
+    assert.equal(mail.reply_to, contact.email?.trim() || undefined);
+    const lines = mail.text.split("\n");
+    assert.deepEqual(lines.filter(line => line.startsWith("Name:")), contact.name ? ["Name: " + contact.name.trim().normalize("NFC")] : []);
+    assert.deepEqual(lines.filter(line => line.startsWith("Email:")), contact.email ? ["Email: " + contact.email.trim()] : []);
+  }
+});
+
+test("rejects invalid contact fields before sending mail", async () => {
+  const { env, emails } = makeEnv();
+  for (const contact of [
+    { name: "A".repeat(121) }, { name: "Two\nlines" }, { name: 12 },
+    { email: "reader" }, { email: "a@example.com,b@example.com" },
+    { email: "reader@\nexample.com" }, { email: "a".repeat(250) + "@example.com" }, { email: null }
+  ]) {
+    assert.equal((await handleFeedback(feedbackRequest({ ...validPayload, ...contact }), env)).status, 400);
+  }
+  assert.deepEqual(emails, []);
 });
 
 test("silently discards honeypot submissions", async () => {
@@ -110,7 +144,7 @@ test("rejects unapproved origins, extra fields, and oversized context", async ()
 
   const extraField = makeEnv();
   assert.equal(
-    (await handleFeedback(feedbackRequest({ ...validPayload, email: "person@example.com" }), extraField.env)).status,
+    (await handleFeedback(feedbackRequest({ ...validPayload, recipient: "person@example.com" }), extraField.env)).status,
     400
   );
 

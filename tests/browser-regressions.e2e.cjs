@@ -203,9 +203,19 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     assert.equal(audioRequests[0].text, "שָׁלוֹם".normalize("NFC"));
     await page.click("#feedbackOpenButton");
     await page.fill("#feedbackMessage", "A long passage test");
+    await page.getByLabel("Name (optional)").fill("Test Reader");
+    await page.getByLabel("Email (optional)").fill("incomplete");
+    await page.click("#feedbackSubmitButton");
+    assert.equal(await page.locator("#feedbackEmail").evaluate(el => el.validity.typeMismatch), true);
+    assert.equal(feedbackRequests.length, 0);
+    await page.getByLabel("Email (optional)").fill("reader@example.com");
     await page.click("#feedbackSubmitButton");
     await page.waitForFunction(() => document.querySelector("#feedbackStatus").textContent.includes("sent"));
     assert.equal(feedbackRequests.length, 1);
+    assert.equal(feedbackRequests[0].name, "Test Reader");
+    assert.equal(feedbackRequests[0].email, "reader@example.com");
+    assert.equal(await page.inputValue("#feedbackName"), "");
+    assert.equal(await page.inputValue("#feedbackEmail"), "");
     assert.equal(feedbackRequests[0].context.text.length, 20000);
     await page.keyboard.press("Escape");
 
@@ -235,6 +245,8 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await delivered;
     await page.evaluate(() => new Promise(requestAnimationFrame));
     assert.equal(feedbackRequests[1].context.ref, "Genesis 3:1");
+    assert.equal(feedbackRequests[1].name, "");
+    assert.equal(feedbackRequests[1].email, "");
     assert.equal(feedbackRequests[1].context.text, feedbackRequests[0].context.text);
     assert.equal(await page.inputValue("#feedbackMessage"), "Second draft");
     assert.equal(await page.locator("#feedbackStatus").textContent(), "");

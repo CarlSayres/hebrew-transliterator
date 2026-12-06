@@ -140,6 +140,10 @@
   };
 
   const silentInitialPrefixSheva = {
+    "מִקְוֵה": true, // construct of the nouns for “gathering” and “hope”
+    "מִנְהֶם": true, // Job 11:20, מִן plus the suffix for “them”
+    "בִנְיָמִן": true,
+    "בִנְיָמִין": true,
     "לַחְמָם": true,
     "מִזְבֵּחַ": true,
     "מִזְבְּחוֹת": true,
@@ -169,7 +173,7 @@
     "הַנְחִילֵנוּ": true,
     "הַסְתִּירֵם": true,
     // Reviewed Lev Shalem lexical/assimilated forms. Preserve the general
-    // hiriq-prefix rule for true prefixes such as מִלְמָעְלָה.
+    // hiriq-prefix rule for forms such as מִשְׁמַנֵּי.
     "מִתְנַשְּׂאִים": true,
     "מִשְׁאֲלוֹת": true,
     "מִשְׁאֲלוֹתֵינוּ": true,
@@ -206,7 +210,10 @@
   Object.assign(silentInitialPrefixSheva, window.HebrewMorphhbSilentInitialMemSheva || {});
   Object.assign(silentInitialPrefixSheva, window.HebrewWikidataSilentInitialMemSheva || {});
   Object.assign(silentInitialPrefixSheva, window.HebrewOtherPrefixSilentInitialSheva || {});
-  const lexicalInitialShe = normalizeLookup(window.HebrewLexicalInitialShe || {});
+  const lexicalInitialShe = normalizeLookup({
+    ...window.HebrewLexicalInitialShe,
+    "שֶׁב": true, "שֶׁלֶם": true, "שֶׁצֶף": true
+  });
   const forcedKamatzGadol = normalizeLookup(window.HebrewMamForcedKamatzGadol || {});
   const levShalemForcedKamatzGadol = normalizeLookup(
     window.HebrewLevShalemForcedKamatzGadol || {}
@@ -255,6 +262,8 @@
   forcedKamatzGadol["עָלְמִין".normalize("NFD")] = [0];
   // Ha Lachma Anya reads hashata even when the shin carries a dagesh.
   forcedKamatzGadol["הָשַּׁתָּא".normalize("NFD")] = [0];
+  // Psalm 104:3 and 147:14 retain the participle's a even before maqaf.
+  forcedKamatzGadol["הַשָּׂם".normalize("NFD")] = [1];
   // Yam and am retain their broad kamatz even when a maqaf carries the
   // group stress into the next word (Numbers 34:3, Jeremiah 4:11).
   // Include the pointed singular forms attested with prefixes in MorphHB.
@@ -364,6 +373,9 @@
   };
 
   const silentShevaByWord = {
+    // Joshua 3:13,16: the first lamed closes mil even though mi is a prefix.
+    "מִלְמַעְלָה": [1],
+    "מִלְמָעְלָה": [1],
     // Same mem as בִּמְשִׁיחָי in the printed Hodu (Lev Shalem, morning p. 29).
     "בִמְשִׁיחָי": [1],
     // Narrow morphological/lexical exceptions. A broad suffix rule changes
@@ -389,6 +401,22 @@
     "הָעֵד": true,
     "הָעִירָה": true
   };
+
+  // WLC attests these spellings only with a written article before heh or resh.
+  // Mixed forms such as הָרֵעַ require context.
+  const qamatzArticles = Object.fromEntries(`
+הָהֵם הָהֵמָּה הָהֵנָּה הָהָר הָהָרָה הָרְאֻיוֹת הָרְבִיעִי הָרְבִיעִית הָרְבִיעִת הָרְבִעִי
+הָרְבִעִית הָרְהָטִים הָרְוָחָה הָרְחֵלִים הָרְחָבָה הָרְחֹבוֹת הָרְחֹקִים הָרְחֹקֹת הָרְחֹקוֹת
+הָרְחוֹב הָרְחוֹקִים הָרְכֻשׁ הָרְכוּשׁ הָרְמָחִים הָרְפָאִים הָרְשָׁעִים הָרְשָׁעָה הָרֲכוּשׁ
+הָרִאשֹׁן הָרִאשֹׁנִים הָרִאשֹׁנִית הָרִאשֹׁנָה הָרִאשֹׁנוֹת הָרִאשׁוֹן הָרִאשׁוֹנִים
+הָרִאשׁוֹנָה הָרִבְלָה הָרִיב הָרִיפוֹת הָרִמֹּנִים הָרִמּוֹן הָרִמּוֹנִים הָרִנָּה הָרִפוֹת
+הָרִצְפָה הָרִקְמָה הָרִשְׁעָה הָרֵחָיִם הָרֵכָבִים הָרֵקִים הָרֵקוֹת הָרֶכֶב הָרֶכֶשׁ הָרֶמֶשׂ
+הָרֶקַח הָרֶשֶׁת הָרֶשַׁע הָרַב הָרַבִּים הָרַגְלָיִם הָרַחְצָה הָרַחֲמִים הָרַךְ הָרַכָּה
+הָרַמִּים הָרַמָּכִים הָרַע הָרַעַשׁ הָרַקָּחִים הָרַקּוֹת הָרַתּוֹק הָרֹאִים הָרֹאֹת הָרֹאוֹת
+הָרֹאשָׁה הָרֹאשׁ הָרֹבֵץ הָרֹדְפִים הָרֹדִים הָרֹכְלִים הָרֹמֵשׂ הָרֹמֶשֶׂת הָרֹעֶה הָרֹפְאִים
+הָרֹפֵא הָרֹצְצוֹת הָרֹצֵחַ הָרֻאוּבֵנִי הָרֻחוֹת הָראוּבֵנִי הָרוֹדֵד הָרוֹדֵף הָרוֹעִים
+הָרוֹצֵחַ הָרוּחַ הָרוּחֹת
+  `.normalize("NFD").trim().split(/\s+/u).map(word => [word, true]));
 
   const stressOverrides = {
     "לָיְלָה": { vowelFromEnd: 2, unaccentedOnly: true },
@@ -438,7 +466,9 @@
   // Use as a fallback when the source supplies no locating accent.
   const prayerPenultimateStress = Object.fromEntries(`
 וַיָּרׇץ וַיָּקׇץ
-יָמָּה יָדָעְתִּי וְשָׁמָּה
+וַיְזָתָא
+מַתִּתְיָהוּ חִזְקִיָּהוּ לְחִזְקִיָּהוּ בְּנָיָהוּ
+יָמָּה יָדָעְתִּי וְשָׁמָּה מִלְמָעְלָה
 הָיִינוּ קִוִּינוּ דִּבַּרְנוּ שֶׁהֶחֱיָנוּ וְקִיְּמָנוּ וְהִגִּיעָנוּ
 זֵכֶר הַגֶּפֶן שֶׁקֶל עֶשֶׂר בְּקֶרֶב
 וַיֹּאמֶר סֹלֶת קְטֹרֶת לַחֹדֶשׁ יֹאבֵדוּ בַבֹּקֶר הַבֹּקֶר בְּאֹהֶל יֹאחֲזֵמוֹ נָמֹגוּ בְּאֹרַח
@@ -500,6 +530,26 @@
       prayerPenultimateStress[(plain[0] + "ּ" + plain.slice(1)).normalize("NFD")] = true;
     }
   }
+
+  // BDB and independent locating accents in WLC and MAM agree on these
+  // exact spellings. Keep other pointings and ambiguous נֹכַח independent.
+  for (const word of `
+נְחֹשֶׁת אֲבִימֶלֶךְ רֶכֶב מִשְׁמֶרֶת צָרַעַת דַּמֶּשֶׂק נֶגַע עֹשֶׁר עֵבֶר קֶצֶף תֵּשַׁע מַעַל
+אֵבֶל אֶרֶז אֶפְרָתָה בֶּגֶד דֶּגֶל עֹרֶף גֶּשֶׁם הַמֶּלַח זַיִת נֶזֶם פֶּלֶךְ קֹהֶלֶת
+אֲחִיעֶזֶר בֶּטַח חֹמֶר מֶשֶׁךְ פָּרֹכֶת שֵׂכֶל שֹׁרֶשׁ תּוֹכַחַת חֶבֶר חֶדֶר חֹסֶן כֶּלֶב
+כֹּפֶר נֶשֶׁךְ עֵמֶק צַיִד קַיִץ רֶחֶם תֶּבֶן תֶּרַח אֹדֶם אֹפֶל גֹּרֶן חֵרֶם חֶרֶשׂ יֵצֶר נֹפֶת
+פֶּטֶר פְּנִימָה רַהַב רֻחָמָה שֶׁלֶג אֲבִיגַיִל אֶדֶר אַדֶּרֶת אֵלֶם בֹשֶׁת הַכֶּרֶם חֹטֶר
+חֵלֶף חֶמֶד חֹמֶץ חֹשֶׁן טֶפַח יֶלֶד יֶרֶק מוֹלֶדֶת מִצְנֶפֶת נֶגֶף נַהַם נֵזֶר נַחְנוּ נֶסֶךְ
+עֹמֶר עֹנֶג עֶצֶם פְּלֶשֶׁת פֶּרַח פֶּרֶשׁ פַּתְשֶׁגֶן קֶבֶר קֶמַח קֵצֶה רֶבַע רֶשֶׁף שִׁבֹּלֶת
+שַׁחַת תֹּהוּ תּוֹחֶלֶת תַּעַר צִדְקִיָּהוּ יֹאשִׁיָּהוּ אֲחַזְיָהוּ אֲמַצְיָהוּ אֱדַיִן
+הֲדַדְעֶזֶר יְשַׁעְיָהוּ אֲחִיתֹפֶל חֹרֶב שֶׁקֶץ שֶׁרֶץ אֲחִימַעַץ גֹּשֶׁן זֶרַח אֲדֹנִיָּהוּ
+בֶּלַע עֲזַרְיָהוּ פֶּקַח קַיִן גֹּמֶר גַּעַל הָעֵמֶק יְרֻבַּעַל מְתוּשֶׁלַח עַזְמָוֶת עֹשֶׁק
+פַּרְשֶׁגֶן אֲבִיעֶזֶר אֱלִיפֶלֶט גְּדַלְיָהוּ גֶּזֶר זֶרֶת טֹפַח יַחַת יֶפֶת יֹתֶרֶת כְּנֵמָא
+נֹפֶךְ פֶּרֶא פֶרַע שַׂעַר אֲבִיָּהוּ אֲחִיָּהוּ אֲחִימֶלֶךְ אֱלִימֶלֶךְ אֲמַרְיָהוּ אֶמֶשׁ
+אֲנַחְנָא אֹסֶף בֹּהַן בֹסֶר גֶּבַע גֶּדֶר חֵלֶם חֶלֶץ חֵפֶר חֶרֶשׁ יַלֶּפֶת יְרִיָּהוּ
+מִסְגֶּרֶת עֹפֶל פֹּכֶרֶת פִּלֶגֶשׁ פֶּלַח פֶּצַע פֶּתַע צֶלֶק קֶצַח רֹתֶם שֶׂכֶר שַׁלְמַנְאֶסֶר
+תֶּבֶל תַּחַשׁ
+  `.normalize("NFD").trim().split(/\s+/u)) prayerPenultimateStress[word] = true;
 
   // Both attested Daniel forms (5:6 and 5:9) stress their consonantal vo.
   penultimateStress["זִיוֺהִי"] = true;
@@ -584,6 +634,7 @@
       silentInitialPrefixSheva,
       lexicalInitialShe,
       lexicalInitialHey,
+      qamatzArticles,
       forcedKamatzGadol,
       levShalemForcedKamatzGadol,
       forcedKamatzKatan,

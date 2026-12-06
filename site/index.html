@@ -33,7 +33,7 @@
       }
     </script>
     <link rel="icon" href="icon.svg?v=8" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=30">
+    <link rel="stylesheet" href="styles.css?v=31">
     <script src="/cdn-cgi/zaraz/i.js" referrerpolicy="origin"></script>
   </head>
   <body>
@@ -225,6 +225,15 @@
         <label for="feedbackMessage">Message</label>
         <textarea id="feedbackMessage" name="message" rows="6" maxlength="4000" required></textarea>
 
+        <div class="feedback-contact">
+          <label for="feedbackName">Name (optional)
+            <input id="feedbackName" name="name" type="text" autocomplete="name" maxlength="120" dir="auto">
+          </label>
+          <label for="feedbackEmail">Email (optional)
+            <input id="feedbackEmail" name="email" type="email" autocomplete="email" maxlength="254">
+          </label>
+        </div>
+
         <div id="feedbackContextPanel" class="feedback-context-panel" hidden>
           <label class="feedback-context-toggle" for="feedbackIncludeContext">
             <input id="feedbackIncludeContext" type="checkbox" checked>
@@ -254,9 +263,9 @@
     <script src="rulesets/lexical-initial-she.js?v=2"></script>
     <script src="rulesets/mam-forced-kamatz-gadol.js?v=2"></script>
     <script src="rulesets/lev-shalem-forced-kamatz.js?v=1"></script>
-    <script src="rulesets/modern-sefardi.js?v=29"></script>
+    <script src="rulesets/modern-sefardi.js?v=32"></script>
     <script src="rulesets/divine-pronoun-verses.js?v=1"></script>
-    <script src="transliterator.js?v=78"></script>
+    <script src="transliterator.js?v=81"></script>
     <script src="sefaria-results.js?v=7"></script>
     <script src="sefaria-catalog.js?v=5"></script>
     <script src="line-numbers.js?v=3"></script>
@@ -264,6 +273,6 @@
     <script src="selection-alignment.js?v=1"></script>
     <script src="speech.js?v=28"></script>
     <script src="analytics-pages.js?v=2"></script>
-    <script src="app.js?v=60"></script>
+    <script src="app.js?v=61"></script>
   </body>
 </html>
