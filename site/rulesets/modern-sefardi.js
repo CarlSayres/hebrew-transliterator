@@ -178,6 +178,8 @@
     "מִשְׁאֲלוֹת": true,
     "מִשְׁאֲלוֹתֵינוּ": true,
     "מִשְׁאֲלִין": true,
+    "מִשְׁלוֹחַ": true, // Isaiah 11:14; the mem belongs to the noun.
+    "מִשְׁלֹחַ": true,
     "מִשְׁפְּחוֹתֵיהֶם": true,
     "מִשְׁפַּחְתָּהּ": true,
     "מִשְׁפַּתְתָּהּ": true,
@@ -387,6 +389,8 @@
     "נַחֲלַתְכֶם": [3],
     "יִשָּׂאוּנְךָ": [4],
     "לַחְפֹּר": [1],
+    "לַשְׁמִעַ": [1], // Contracted infinitive in Psalm 26:7.
+    "וַיְזַבֵּחַ": [1], // The yod closes vay in II Kings 16:4 and II Chronicles 28:4.
     "בַּרְתּוֹתָא": [1],
     // Lev Shalem explicitly prints qamatz qatan plus silent sh'va here.
     "וּפָקְדֵנוּ": [2]

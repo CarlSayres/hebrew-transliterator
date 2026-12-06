@@ -7,6 +7,57 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("secondary stress is rendered on the sounded vowel in a maqaf group", () => {
+  const lev = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(HebrewRulesets.levShalem, "e"));
+  for (const [group, display, sound] of [
+    ["רֽוּחַ־רָעָ֖ה", "Rúaḥ ra·áh", "ˌʁu.ax.ʁa.ˈʔa"],
+    ["פְצֽוּעַ־דַּכָּ֛א", "F'tzúa daká", "fe.ˌt͡su.a.da.ˈka"],
+    ["הֵנִיחַֽ־ל֥וֹ", "Heníaḥ ló", "he.ˌni.ax.ˈlo"],
+    ["רֵֽיחַ־נִיחֹ֖חַ", "Réiaḥ niḥóaḥ", "ˌʁej.ax.ni.ˈxo.ax"],
+    ["רֽוּחַ־אִ֭ישׁ", "Ruaḥ ish", "ʁu.ax.ˈʔiʃ"],
+    // A shuruk must not borrow primary stress from the following shin.
+    ["הוּשַׁ֣ב", "Hushav", "hu.ˈʃav"]
+  ]) {
+    assert.equal(lev.transliterateWithStressMarks(group).normalize("NFC"), display, group);
+    assert.deepEqual(ipa(group), [sound], group);
+  }
+});
+
+test("a repeated telisha gedola locates the beat within the last maqaf member", () => {
+  const lev = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(HebrewRulesets.levShalem, "e"));
+  for (const [group, display, sound] of [
+    ["בֶּן־יָ֠ר֠וֹחַ", "Ben yaróaḥ", "ben.ja.ˈʁo.ax"],
+    ["וְאֶת־יָ֠נ֠וֹחַ", "V'et yanóaḥ", "ve.ʔet.ja.ˈno.ax"],
+    ["בֶּן־קָ֠רֵ֠חַ", "Ben karéaḥ", "ben.ka.ˈʁe.ax"],
+    ["בְּנֵֽי־קָ֠רֵ֠חַ", "B'néi karéaḥ", "be.ˌnej.ka.ˈʁe.ax"]
+  ]) {
+    assert.equal(lev.transliterateWithStressMarks(group).normalize("NFC"), display, group);
+    assert.deepEqual(ipa(group), [sound], group);
+  }
+});
+
+test("substituting Adonai preserves a corroborated preceding meteg in full and selected audio", () => {
+  for (const [group, expected] of [
+    ["רֽוּחַ־יְהֹוָה֮", "ˌʁu.ax.a.do.ˈnaj"], // Judges 3:10
+    ["רֽוּחַ־יְהֹוָה֙", "ˌʁu.ax.a.do.ˈnaj"], // I Samuel 16:13
+    ["רֽוּחַ־יְהֹוָ֛ה", "ˌʁu.ax.a.do.ˈnaj"], // I Kings 22:24
+    ["רֽוּחַ־יְהֹוָה", "ʁu.ax.a.do.ˈnaj"],
+    ["רוּחַ־יְהֹוָה֮", "ʁu.ax.a.do.ˈnaj"]
+  ]) {
+    const text = "וַתְּהִי " + group;
+    assert.equal(ipa(text).at(-1), expected, text);
+    for (const style of HebrewRulesets.all) {
+      const tool = new HebrewTransliterator.Transliterator(style);
+      const { text: display, segments } = tool.transliterateWithAlignment(text, "stressMarks");
+      const first = segments.at(-2);
+      const visible = display.slice(first.targetStart, first.targetEnd).normalize("NFC");
+      assert.equal(visible.includes("ú"), expected.startsWith("ˌ"), display);
+      const selected = speech.selectedOrAll(text, {start: first.sourceStart, end: text.length}, segments);
+      assert.deepEqual(ipa(selected), [expected], selected);
+    }
+  }
+});
+
 test("a sole locating accent before a reduced vowel sets primary stress", () => {
   for (const [word, expected] of [
     ["הָאֹ֖הֱלָה", "ha.ˈʔo.he.la"], ["גֹּ֣אֲלִי", "ˈgo.ʔa.li"],

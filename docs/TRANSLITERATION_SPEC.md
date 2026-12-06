@@ -168,13 +168,13 @@ node .\parser\scripts\guttural-audit.js
 
 It independently classifies final furtive patach, final mappiq heh, plain final heh, and vocalized or unvocalized alef and ayin. Marker-based renderings verify the order of furtive patach and the visibility of mappiq in all three output styles. Its ignored report is `parser/reports/guttural-audit.md`. The current baseline covers 313,214 MAM word occurrences, 270,978 guttural occurrences, and 45,669 distinct guttural contexts with no classification or rendering mismatches. The audit identified an isolated interrogative `הַ` that had been mistaken for furtive patach; final heh now requires mappiq to receive furtive-patach treatment.
 
-The whole-Tanakh stress and trope audit is rebuilt with:
+The legacy whole-Tanakh stress and trope diagnostic is rebuilt with:
 
 ```powershell
 node .\parser\scripts\stress-trope-audit.js
 ```
 
-It scans all trope and meteg occurrences, independently maps marks to syllables, verifies that every analyzable word receives exactly one primary stress, checks words with a single non-positional accent, and checks explicit helpers for positional accents. Its ignored report is `parser/reports/stress-trope-audit.md`. The current baseline covers 313,214 MAM word occurrences, including 240,066 words with trope, 37,757 with meteg, 205,782 single reliable-accent checks, and 5,268 explicit positional-helper checks, with no mismatches. The audit generalized the earlier repeated-pashta rule to segol, pashta, telisha gedola, telisha qetana, dehi, and zinor. This corrects stress in forms such as `וַיֹּ֩אמֶר֩`, `מִצְרַ֒יִם֒`, and `הַמֶּ֒לֶךְ֒`, and preserves the explicitly helped antepenultimate stress in `הָאֹ֙הֱלָה֙`.
+It scans 313,214 MAM word occurrences and writes `parser/reports/stress-trope-audit.md`. Its syllable count treats a final furtive patach as independently stressable. A review of all 1,494 grouped findings against the Sephardic Phonetic MAM transcription confirmed the application's primary stress in all 2,678 affected occurrences. The review used complete verse text, which also restored the enlarged final zayin of נִבְחַז in II Kings 17:31. Repeated positional signs remain useful evidence of stress, including the antepenultimate stress in `הָאֹ֙הֱלָה֙`.
 
 The whole-Tanakh vowel audit is rebuilt with:
 
@@ -449,6 +449,8 @@ The intrinsic tests—a sh'va at the beginning of a word, the second of two cons
 
 Additional documented spelling patterns include sh'va under the first letter after the pointed prefixes `כַּ`, `מִ`, `שֶׁ`, `בַּ`, `לַ`, and `הַ`; the final `תְךָ`, `תְכֶם`, `תְכֶן`, `בְךָ`, `בְכֶם`, and `בְכֶן` patterns; and yod in the initial `וַיְ` pattern. A meteg or trope mark directly on the sh'va-bearing letter is also treated as explicit evidence that the sh'va is vocal.
 
+The shin closes the first syllable in the noun `מִשְׁלוֹחַ` (also `מִשְׁלֹחַ`) and the contracted infinitive `לַשְׁמִעַ`. In `וַיְזַבֵּחַ` the yod closes *vay*. Lev Shalem's vocal mem is retained in `לַמְנַצֵּחַ` and `הַמְשַׁלֵּחַ`.
+
 Exception to rule 3: in the object marker forms `אֶתְךָ`, `אֶתְכֶם`, and `אֶתְכֶן`, the tav sh'va is silent because the tav closes `אֶת`.
 
 The intrinsic rules take precedence over the verb-suffix heuristic. Thus the sh'va is vocal in `תְּנוּ` -> `tenu`, `יִתְּנוּ` -> `yitenu`, and `וַיִּתְּנוּ` -> `vayitenu` in Modern Sephardi; apostrophe styles render the same sh'va as `t'nu`, `yit'nu`, and `vayit'nu`.
@@ -507,7 +509,7 @@ Stress detection rules:
 5. In `וַֽיְהִ֖י` and `הָֽיְתָ֖ה`, the meteg marks the first beat and the trope marks the last. Audio therefore uses `ˌva.je.ˈhi` and `ˌha.je.ˈta` even when the selected display style spells the middle sh’va differently.
 6. If only secondary stress is explicitly marked, assume ultimate primary stress unless a penultimate stress marker is also present.
 7. If a stress mark appears on a sheva-only letter, attach the mark to the following syllable for analysis. If that forwarded mark lands on the penultimate syllable, it does not by itself override default ultimate stress.
-8. Segol, pashta, telisha gedola, telisha qetana, dehi, and zinor may be positional: the sign at the required word edge is the cantillation sign, while a repeated sign inside the word is its stress helper. When such a helper is present, use it as the primary-stress location and do not interpret the edge sign as a second stress.
+8. Segol, pashta, telisha gedola, telisha qetana, dehi, and zinor may be positional. The sign at the required word edge is the cantillation sign. A repeated sign inside the same word locates primary stress. In `בֶּן־קָ֠רֵ֠חַ`, the beginning of Kareah is a word edge even after maqaf, giving *ben karéaḥ*.
 
 Some prayer editions mark a vocal sh'va with the segol cantillation sign. In corroborated spellings such as `קִדְּ֒שָֽׁנוּ`, the following meteg locates primary stress on *sha*. For the unaccented names Matityahu, Ḥizkiyahu and Benayahu, use the penultimate *ya* attested in Tanach. An explicit accent in the input takes precedence over the name fallback.
 
@@ -525,6 +527,8 @@ The masora circle (`֯`) is ignored for stress detection and output.
 Some common liturgical forms lack meteg or trope in siddur sources but have non-default stress. These may use stress-only overrides for the optional stress-mark display without changing the base transliteration. Examples include `אֱלֹהֵינוּ` -> `Elohéinu` and `אֱלֹהֶיךָ` -> `Elohékha`.
 
 When optional stress marks are enabled, ordinary final stress is not marked. Single-syllable words such as `אֶת`, `אֵל`, and `כָּל` are left unmarked. Non-final stress is marked, and a second accent may also be shown for a true secondary accent, as in `וְאָ֣הַבְתָּ֔` -> `ve·áhavtá`, `תַּֽדְשֵׁ֤א` -> `tádshé`, `עֹֽשֶׂה־פְּרִ֛י` -> `óseh-perí`, and `וַֽיְהִי־אֽוֹר` -> `váyehi-ór`. Internal secondary stress inferred only for analysis is not displayed as an extra stress mark.
+
+The accent goes on the pronounced vowel even when the meteg is printed on a neighboring letter. Examples include *rúaḥ* in `רֽוּחַ־רָעָ֖ה` and *heníaḥ* in `הֵנִיחַֽ־ל֥וֹ`. In `רֽוּחַ־יְהֹוָה֙`, reading the Name as *Adonai* preserves the earlier secondary stress in both the display and the audio.
 
 Audio encodes primary stress with IPA `ˈ` and secondary stress with `ˌ`. A locating trope can supply secondary stress. A meteg on another syllable supplies secondary stress when the primary syllable also has an explicit accent. A maqaf group normally keeps its earlier marked secondary stresses and has one primary accent. In Deuteronomy 6:5, `וְאָ֣הַבְתָּ֔` is `ve.ˌʔa.hav.ˈta`. For the teaching pronunciation of final-stressed `לְבָבְךָ`, Hila receives full stress on both VA and KHA (`le.ˈva.ve.ˈxa`), including after maqaf (`be.xol.le.ˈva.ve.ˈxa`).
 

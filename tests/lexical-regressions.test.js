@@ -7,6 +7,24 @@ const { HebrewRulesets, HebrewTransliterator } = loadTransliterator();
 const { Transliterator } = HebrewTransliterator;
 const audio = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 
+test("reviewed closed sh’va syllables contrast with printed Lev Shalem vocal readings", () => {
+  const lev = new Transliterator(speech.rulesetForTzere(HebrewRulesets.levShalem, "e"));
+  for (const [word, display, phoneme] of [
+    ["מִשְׁל֣וֹחַ", "Mishloaḥ", "miʃ.ˈlo.ax"], // Isaiah 11:14
+    ["מִשְׁלֹחַ", "Mishloaḥ", "miʃ.ˈlo.ax"], // Purim, defective spelling
+    ["וּמִשְׁל֤וֹחַ", "U-mishloaḥ", "u.miʃ.ˈlo.ax"], // Esther 9:19
+    ["לַ֭שְׁמִעַ", "Lashmia", "laʃ.ˈmi.a"], // Psalm 26:7
+    ["וַיְזַבֵּ֧חַ", "Vayzabeaḥ", "vaj.za.ˈbe.ax"], // II Kings 16:4 and II Chronicles 28:4
+    ["וַיְהִי", "Va-y'hi", "va.je.ˈhi"],
+    ["לַמְנַצֵּ֥חַ", "La-m'natzeaḥ", "la.me.na.ˈt͡se.ax"],
+    ["הַמְשַׁלֵּחַ", "Ha-m'shaleaḥ", "ha.me.ʃa.ˈle.ax"],
+    ["וְהַֽמְשַׁלֵּ֤חַ", "V'ham'shaleaḥ", "ve.ˌha.me.ʃa.ˈle.ax"]
+  ]) {
+    assert.equal(lev.transliterate(word), display, word);
+    assert.equal(speech.prepareAzureHebrew(word, audio).lexicon[0].phoneme, phoneme, word);
+  }
+});
+
 test("Lev Shalem recognizes stems after an attached prefix and preserves real articles", () => {
   const style = speech.rulesetForTzere(HebrewRulesets.levShalem, "e");
   for (const doubleDageshChazak of [false, true]) {

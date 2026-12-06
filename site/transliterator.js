@@ -410,15 +410,36 @@
     return word === "אדני" || (/^אד[ו]?ני$/u.test(stripMarks(word)) && /נָי$/u.test(word));
   }
 
-  function adjacentWrittenAdonai(tokens, index, step) {
+  function adjacentWrittenAdonaiIndex(tokens, index, step) {
     for (let i = index + step; i >= 0 && i < tokens.length; i += step) {
       const token = tokens[i];
       if (token.type === "maqaf" || token.type === "psik" ||
           (token.type === "other" && /^\s+$/u.test(token.value))) continue;
       if (token.type !== "hebrew") return null;
-      return isWrittenAdonai(token.value) ? token : null;
+      return isWrittenAdonai(token.value) ? i : null;
     }
     return null;
+  }
+
+  function setDivineReading(tokens, index, reading, replaceWritten = false) {
+    const token = tokens[index];
+    if (tokens[index - 1]?.type === "maqaf" && tokens[index + 1]?.type !== "maqaf" &&
+        /[\u0591-\u05ae\u05bd]/u.test(token.value)) {
+      let start = index;
+      while (tokens[start - 1]?.type === "maqaf" && tokens[start - 2]?.type === "hebrew") start -= 2;
+      const before = tokens.slice(start, index).filter(t => t.type === "hebrew");
+      if (before.some(t => t.value.includes(MARKS.METEG))) {
+        const earlier = before.flatMap(t => parseClusters(t.value));
+        assignStress([...earlier, ...parseClusters(token.value)], undefined, token.verseEnd);
+        if (earlier.some(c => c.audioSecondaryStress)) {
+          // Preserve the evidence for the earlier beat when supplying the qere.
+          // Adonai and Elohim both take final stress on the last written vowel.
+          reading = reading.replace(/([ִָ])(?=[ים]+$)/u, "$1" + MARKS.METEG);
+        }
+      }
+    }
+    token.spokenReading = reading;
+    if (replaceWritten) token.value = reading;
   }
 
   function resolveDivineNames(tokens) {
@@ -427,23 +448,24 @@
       const spelling = stripMarks(token.value);
       const usualReading = spokenDivineNames.get(spelling);
       if (!usualReading) continue;
-      token.spokenReading = usualReading;
+      let reading = usualReading;
       // Isaiah 26:4 has a pointed, soft vet after bit'hu. The dagesh in
       // Genesis 15:6, and the default for an unpointed prefix, give Badonai.
       if (spelling === "ביהוה" && /^בַי/u.test(stripTropeAndMeteg(token.value))) {
-        token.value = token.spokenReading = normalize("בַדֹנָי");
+        reading = normalize("בַדֹנָי");
       }
-      const next = adjacentWrittenAdonai(tokens, index, 1);
-      if (next) {
+      const next = adjacentWrittenAdonaiIndex(tokens, index, 1);
+      if (next !== null) {
         // The site's reading is Adonai Elohim in either written order.
-        next.value = next.spokenReading = elohim;
+        setDivineReading(tokens, next, elohim, true);
       } else if (spelling === "יהוה") {
-        const previous = adjacentWrittenAdonai(tokens, index, -1);
-        if (previous) previous.spokenReading = spokenDivineNames.get("יהוה");
-        if (previous || /ו\p{M}*\u05b4\p{M}*ה\p{M}*$/u.test(token.value)) {
-          token.value = token.spokenReading = elohim;
+        const previous = adjacentWrittenAdonaiIndex(tokens, index, -1);
+        if (previous !== null) setDivineReading(tokens, previous, spokenDivineNames.get("יהוה"));
+        if (previous !== null || /ו\p{M}*\u05b4\p{M}*ה\p{M}*$/u.test(token.value)) {
+          reading = elohim;
         }
       }
+      setDivineReading(tokens, index, reading, reading !== usualReading);
     }
   }
 
@@ -891,14 +913,14 @@
     }));
   }
 
-  function positionalStressHelperIndexes(clusters) {
+  function positionalStressHelperIndexes(clusters, lastWordStart) {
     const helpers = new Map();
     for (const [mark, edge] of POSITIONAL_TROPE_EDGES) {
       const indexes = clusters
         .map((cluster, index) => hasMark(cluster, mark) ? index : -1)
         .filter((index) => index >= 0);
-      const edgeIndex = edge === "start" ? 0 : clusters.length - 1;
-      if (indexes.length > 1 && indexes.includes(edgeIndex)) {
+      const edgeIndex = edge === "start" ? lastWordStart : clusters.length - 1;
+      if (indexes.length > 1 && indexes.every(index => index >= lastWordStart) && indexes.includes(edgeIndex)) {
         helpers.set(mark, new Set(indexes.filter((index) => index !== edgeIndex)));
       } else if (mark === "\u05ad" && indexes.length === 1 &&
           (indexes[0] === 0 || clusters[indexes[0] - 1].wordFinal)) {
@@ -1178,9 +1200,9 @@
     const markedSyllables = new Set();
     const helperSyllables = new Set();
     const syllableMarks = new Map();
-    const positionalHelpers = positionalStressHelperIndexes(clusters);
     const lastWordStart = clusters.findLastIndex((cluster, index) =>
       cluster.wordFinal && index < clusters.length - 1) + 1;
+    const positionalHelpers = positionalStressHelperIndexes(clusters, lastWordStart);
     let silluqSyllable = -1;
     let finalWordAccents = 0;
     let locatingSyllable = -1;
@@ -1277,6 +1299,9 @@
     for (const [syllable, marks] of syllableMarks) {
       if (syllable !== primarySyllable && (marks.locatingTrope || (primaryHasExplicitMarker && marks.meteg))) {
         nuclei[syllable].cluster.audioSecondaryStress = true;
+        // A meteg can be written on the consonant before shuruk or on a
+        // final furtive patach. Its visible accent belongs on the sounded nucleus.
+        if (primaryHasExplicitMarker && marks.meteg) nuclei[syllable].cluster.displaySecondaryStress = true;
       }
     }
 
@@ -1286,7 +1311,7 @@
         cluster.primaryStress = true;
       } else if (markedSyllables.has(syllableIndex)) {
         cluster.secondaryStress = true;
-        cluster.displaySecondaryStress = primaryHasExplicitMarker && hasMeteg(cluster);
+        cluster.displaySecondaryStress ||= primaryHasExplicitMarker && hasMeteg(cluster);
       }
     });
   }
@@ -2783,7 +2808,8 @@
         ) {
           add(options.vowelSeparator);
         }
-        add(index === 0 ? options.conjunctiveShuruk : ruleset.vowels.shuruk, vowelStress);
+        add(index === 0 ? options.conjunctiveShuruk : ruleset.vowels.shuruk,
+          forIPA ? vowelStress : displayedStressKind(cluster));
         return;
       }
 
