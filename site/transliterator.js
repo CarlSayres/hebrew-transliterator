@@ -278,6 +278,12 @@
   function resolvePrayerPointing(tokens) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew") continue;
+      // Siddur Sefard Linear marks the vocal sh'va with a segol sign here.
+      // The meteg on the mem locates the stress, as in the parallel blessing.
+      if (token.value === "וְקִיְּ֒מָֽנוּ") {
+        token.value = token.value.replace("\u0592", "");
+        continue;
+      }
       // Prayer editions sometimes encode holam as a sin dot on another
       // consonant (עׂז, כָּמׂכָה). Keep a pointed vowel or sh'va; leave a
       // dot beside an undotted shin ambiguous.

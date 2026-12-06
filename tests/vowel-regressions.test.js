@@ -9,6 +9,43 @@ const styles = runtime.HebrewRulesets.all.map(style => new Transliterator(style)
 const speechEngine = new Transliterator(speech.speechRuleset(runtime.HebrewRulesets.speechEnglish, "e"));
 const ipa = word => speech.prepareAzureHebrew(word, speechEngine).lexicon[0].phoneme;
 
+test("Joshua 3:16 reads both seas as yam, including yam joined by maqaf", () => {
+  const verse = "וַיַּֽעַמְד֡וּ הַמַּ֩יִם֩ הַיֹּרְדִ֨ים מִלְמַ֜עְלָה קָ֣מוּ נֵד־אֶחָ֗ד הַרְחֵ֨ק מְאֹ֜ד (באדם) [מֵֽאָדָ֤ם] הָעִיר֙ אֲשֶׁר֙ מִצַּ֣ד צָֽרְתָ֔ן וְהַיֹּרְדִ֗ים עַ֣ל יָ֧ם הָעֲרָבָ֛ה יָם־הַמֶּ֖לַח תַּ֣מּוּ נִכְרָ֑תוּ וְהָעָ֥ם עָבְר֖וּ נֶ֥גֶד יְרִיחֽוֹ׃";
+  for (const style of styles) {
+    for (const format of ["text", "stressMarks"]) {
+      const result = style.transliterateWithAlignment(verse, format, "Joshua 3:16");
+      const seas = Array.from(result.segments)
+        .filter(s => ["יָ֧ם", "יָם"].includes(verse.slice(s.sourceStart, s.sourceEnd)))
+        .map(s => result.text.slice(s.targetStart, s.targetEnd).normalize("NFD").replace(/\u0301/gu, ""));
+      assert.deepEqual(seas, ["yam", "yam"]);
+    }
+  }
+  const lexicon = speech.prepareAzureHebrew(verse, speechEngine).lexicon;
+  for (const [word, sound] of [["יָ֧ם", "ˈjam"], ["יָםהַמֶּ֖לַח", "jam.ha.ˈme.lax"]]) {
+    const entry = lexicon.find(e => e.grapheme.normalize("NFD") === word.normalize("NFD"));
+    assert.equal(entry?.phoneme, sound);
+  }
+});
+
+test("maqaf preserves am, kol with either kamatz spelling, and yom with holam", () => {
+  for (const [input, display, sound] of [
+    ["עָם־רָב", ["Am", "rav"], "ʔam.ˈʁav"],
+    ["לָעָם־הַזֶּה", ["Laam", "hazeh"], "la.ʔam.ha.ˈze"],
+    ["הָעָם־הַזֶּה", ["Haam", "hazeh"], "ha.ʔam.ha.ˈze"],
+    ["הַיָּם־הַגָּדוֹל", ["Hayam", "hagadol"], "ha.jam.ha.ga.ˈdol"],
+    ["כָּל־הָעָם", ["Kol", "haam"], "kol.ha.ˈʔam"],
+    ["כׇּל־הָעָם", ["Kol", "haam"], "kol.ha.ˈʔam"],
+    ["יוֹם־טוֹב", ["Yom", "tov"], "jom.ˈtov"]
+  ]) {
+    for (const style of styles) {
+      const result = style.transliterateWithAlignment(input);
+      const words = Array.from(result.segments, s => result.text.slice(s.targetStart, s.targetEnd).replace(/[·-]/gu, ""));
+      assert.deepEqual(words, display, input);
+    }
+    assert.equal(ipa(input), sound, input);
+  }
+});
+
 test("Ha Lachma Anya reads both occurrences of hashata with an initial a in display and audio", () => {
   const word = "הָשַּׁתָּא";
   const line = word + " הָכָא, לְשָׁנָה הַבָּאָה בְּאַרְעָא דְיִשְׂרָאֵל. " + word + " עַבְדֵי";

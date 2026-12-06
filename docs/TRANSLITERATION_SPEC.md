@@ -554,7 +554,7 @@ Lev Shalem also separates the definite article when its ordinary patach has unde
 
 In Modern Sephardi and Mishkan Tefilah, maqaf becomes a roman hyphen. In Lev Shalem, maqaf between independent words normally becomes a space; roman hyphens are reserved for attached-morpheme boundaries.
 
-Words connected by maqaf are treated as one stress unit. Stress is assigned across the whole maqaf-connected sequence even when Lev Shalem renders the boundary as a space.
+Words connected by maqaf are treated as one stress unit. Stress is assigned across the whole maqaf-connected sequence even when Lev Shalem renders the boundary as a space. The nouns `יָם` (sea) and `עָם` (people) retain kamatz gadol before maqaf, including in `יָם־הַמֶּלַח` and `לָעָם־הַזֶּה`. In `כָּל־הָעָם`, the first word retains its kamatz katan.
 
 Punctuation and whitespace should otherwise be preserved where possible.
 
@@ -750,7 +750,7 @@ Style-specific examples:
 | שֶׁבְרָכָה | sheverakhah | she-v'rakhah | shev'rachah |
 | בָּאָרֶץ | ba·aretz | ba-aretz | ba-aretz |
 | הָעָם | ha·am | ha-am | ha-am |
-| הָאֵל | ha·el | ha-El | ha-el |
+| הָאֵל | ha·el | ha-eil | ha-eil |
 | חָכְמָה | ḥokhmah | ḥokhmah | chochmah |
 | חֵי | ḥei | ḥei | chei |
 

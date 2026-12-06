@@ -255,6 +255,16 @@
   forcedKamatzGadol["עָלְמִין".normalize("NFD")] = [0];
   // Ha Lachma Anya reads hashata even when the shin carries a dagesh.
   forcedKamatzGadol["הָשַּׁתָּא".normalize("NFD")] = [0];
+  // Yam and am retain their broad kamatz even when a maqaf carries the
+  // group stress into the next word (Numbers 34:3, Jeremiah 4:11).
+  // Include the pointed singular forms attested with prefixes in MorphHB.
+  for (const word of `
+    יָם וְיָם הֲיָם הַיָּם וְהַיָּם בַּיָּם בַיָּם כַּיָּם לַיָּם מִיָּם וּמִיָּם מֵהַיָּם
+    עָם וְעָם וָעָם הָעָם וְהָעָם בָּעָם בָעָם כָעָם לָעָם לָּעָם וְלָעָם לְעָם לְּעָם לְהָעָם מֵעָם מֵהָעָם
+  `.trim().split(/\s+/u)) {
+    const stemIndex = word.match(/[א-ת]/gu).length - 2;
+    forcedKamatzGadol[word.normalize("NFD")] = [stemIndex];
+  }
   // Siddurim can omit the conjunction from the MAM-attested
   // וְיִכָּלְמוּ while retaining the same pointed stem.
   forcedKamatzGadol["יִכָּלְמוּ".normalize("NFD")] = [1];
@@ -424,10 +434,13 @@
 שָׁמַעְתִּי שָׁמַעְתָּ שָׁמַרְתִּי שָׁמָּה שָׂנֵאתִי שֹׁמַעַת שׇׁמְרֵנִי תַּחַת תָּשֻׁבוּ
   `.normalize("NFD").trim().split(/\s+/u).map(word => [word, true]));
 
-  // Prayer spellings with consistent stress in the MAM accent audit. Use only
-  // in unaccented words. Preserve the explicit reading in cantillated text.
+  // Prayer spellings with stress attested in MAM or parallel siddur editions.
+  // Use as a fallback when the source supplies no locating accent.
   const prayerPenultimateStress = Object.fromEntries(`
 וַיָּרׇץ וַיָּקׇץ
+יָמָּה יָדָעְתִּי וְשָׁמָּה
+הָיִינוּ קִוִּינוּ דִּבַּרְנוּ שֶׁהֶחֱיָנוּ וְקִיְּמָנוּ וְהִגִּיעָנוּ
+זֵכֶר הַגֶּפֶן שֶׁקֶל עֶשֶׂר בְּקֶרֶב
 וַיֹּאמֶר סֹלֶת קְטֹרֶת לַחֹדֶשׁ יֹאבֵדוּ בַבֹּקֶר הַבֹּקֶר בְּאֹהֶל יֹאחֲזֵמוֹ נָמֹגוּ בְּאֹרַח
 יֹאמֵרוּ יְשַׂבֵּרוּ הַכֶּבֶשׂ אַשְׂבִּיעֵהוּ יְהַלְלֶךָּ חָשַׂכְתָּ מֹאזְנַיִם רֹקַח
 נֵבֶל בְּנֵבֶל בְּתֵקַע בְתֵקַע
@@ -647,7 +660,6 @@
   mishkanTefilah.exceptions.exactWords["דְכָל".normalize("NFD")] = "d'chol";
   mishkanTefilah.exceptions.exactWords["אֱלֹהֵיכֶם".normalize("NFD")] = "Eloheichem";
   mishkanTefilah.exceptions.exactWords["אֱלֹהֵיכֶן".normalize("NFD")] = "Eloheichen";
-  mishkanTefilah.exceptions.exactWords["הָאֵל".normalize("NFD")] = "ha-el";
   mishkanTefilah.exceptions.exactWords["וַיְהִי".normalize("NFD")] = "vay'hi";
   mishkanTefilah.exceptions.exactWords["הָיְתָה".normalize("NFD")] = "hay'tah";
   mishkanTefilah.exceptions.exactWords["וְלא".normalize("NFD")] = "v'lo";

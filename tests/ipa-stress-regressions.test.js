@@ -66,6 +66,7 @@ test("the tzere preference applies to El in display and speech, alone and joined
     const name = choice === "ei" ? "ejl" : "el";
     for (const [input, expected] of [
       ["אֵל", "ˈ" + name], ["לְבֵֽית־אֵ֖ל", "le.ˌvejt.ˈ" + name], // Genesis 12:8
+      ["הָאֵל", "ha.ˈʔ" + name], // the Amidah
       ["אֵל־קַנּוֹא", name + ".ka.ˈno"], // Joshua 24:19
       ["אֶל", "ˈʔel"] // the preposition has segol
     ]) assert.deepEqual(speech.prepareAzureHebrew(input, voice).lexicon.map(e => e.phoneme), [expected]);
@@ -73,10 +74,41 @@ test("the tzere preference applies to El in display and speech, alone and joined
       const display = new Transliterator(speech.rulesetForTzere(style, choice));
       const spelling = choice === "ei" ? "Eil" : "El";
       for (const word of ["אֵל", "אֵ֖ל"]) assert.equal(display.transliterate(word), spelling);
+      const prefixed = (style.id === "modernSefardi" ? "Ha·" : "Ha-") + spelling.toLowerCase();
+      for (const word of ["הָאֵל", "הָאֵ֨ל"]) {
+        assert.equal(display.transliterate(word), prefixed);
+        assert.equal(display.transliterateWithStressMarks(word), prefixed);
+      }
       assert.ok(display.transliterate("בֵּית־אֵ֖ל").endsWith(spelling));
       assert.equal(display.transliterate("אֶל").toLowerCase(), "el");
     }
   }
+});
+
+test("unaccented prayer readings retain the vowels and stress of their marked witnesses", () => {
+  for (const [printed, marked, expected] of [
+    ["יָמָּה", "יָ֥מָּה", "ˈja.ma"], ["יָדָעְתִּי", "יָדָֽעְתִּי", "ja.ˈdaʔ.ti"],
+    ["וְשָׁמָּה", "וְשָׁ֣מָּה", "ve.ˈʃa.ma"],
+    ["הָיִינוּ", "הָיִ֥ינוּ", "ha.ˈji.nu"], ["קִוִּינוּ", "קִוִּ֥ינוּ", "ki.ˈvi.nu"],
+    ["דִּבַּרְנוּ", "דִּבַּ֨רְנוּ", "di.ˈbaʁ.nu"],
+    ["שֶׁהֶחֱיָנוּ", "שֶׁהֶחֱיָֽנוּ", "ʃe.he.xe.ˈja.nu"],
+    ["וְקִיְּמָנוּ", "וְקִיְּמָֽנוּ", "ve.ki.je.ˈma.nu"],
+    ["וְקִיְּ֒מָֽנוּ", "וְקִיְּמָֽנוּ", "ve.ki.je.ˈma.nu"], // Sefard Linear
+    ["וְהִגִּיעָנוּ", "וְהִגִּיעָֽנוּ", "ve.hi.gi.ˈʔa.nu"],
+    ["זֵכֶר", "זֵ֣כֶר", "ˈze.xeʁ"], ["הַגֶּפֶן", "הַגֶּ֔פֶן", "ha.ˈge.fen"],
+    ["שֶׁקֶל", "שֶׁ֣קֶל", "ˈʃe.kel"], ["עֶשֶׂר", "עֶ֣שֶׂר", "ˈʔe.seʁ"],
+    ["בְּקֶרֶב", "בְּקֶ֣רֶב", "be.ˈke.ʁev"]
+  ]) {
+    assert.deepEqual(ipa(printed), [expected], printed);
+    assert.deepEqual(ipa(marked), [expected], marked);
+    for (const style of HebrewRulesets.all) {
+      const engine = new HebrewTransliterator.Transliterator(style);
+      assert.equal(engine.transliterate(printed), engine.transliterate(marked), printed);
+      assert.equal(engine.transliterateWithStressMarks(printed), engine.transliterateWithStressMarks(marked), printed);
+    }
+  }
+  // A locating accent on the last syllable overrides the lexical fallback.
+  assert.deepEqual(ipa("הָיִינוּ֣"), ["ha.ji.ˈnu"]);
 });
 
 test("holam segolate nouns follow their located accents in both full and defective spellings", () => {

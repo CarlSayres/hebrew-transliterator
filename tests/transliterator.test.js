@@ -667,7 +667,7 @@ const styleCases = [
       ["לְבָבְכֶן", "L'vav'chen"],
       ["אֱלֹהֵיכֶם", "Eloheichem"],
       ["אֱלֹהֵיכֶן", "Eloheichen"],
-      ["הָאֵל", "Ha-el"],
+      ["הָאֵל", "Ha-eil"],
       ["וַיְהִי", "Vay'hi"],
       ["הָיְתָ֥ה", "Hay'tah"],
       ["בְּעָלְמָא", "B'alma"],
