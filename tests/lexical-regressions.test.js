@@ -24,6 +24,30 @@ test("Lev Shalem recognizes stems after an attached prefix and preserves real ar
   assert.equal(speech.prepareAzureHebrew("מִשֶּׁ֣מֶן", audio).lexicon[0].phoneme, "mi.ˈʃe.men");
 });
 
+test("reviewed articles before resh retain long ha and vocal sh'va without trope or meteg", () => {
+  const lev = new Transliterator(speech.rulesetForTzere(HebrewRulesets.levShalem, "e"));
+  for (const [word, display, phoneme] of [
+    ["הָרְהָטִים", "Ha-r'hatim", "ha.ʁe.ha.ˈtim"],
+    ["הָרְוָחָה", "Ha-r'vaḥah", "ha.ʁe.va.ˈxa"],
+    ["הָרְחֵלִים", "Ha-r'ḥelim", "ha.ʁe.xe.ˈlim"],
+    ["הָרְחָבָה", "Ha-r'ḥavah", "ha.ʁe.xa.ˈva"],
+    ["הָרְחֹבוֹת", "Ha-r'ḥovot", "ha.ʁe.xo.ˈvot"],
+    ["הָרְחוֹב", "Ha-r'ḥov", "ha.ʁe.ˈxov"],
+    ["הָרְחֹקִים", "Ha-r'ḥokim", "ha.ʁe.xo.ˈkim"],
+    ["הָרְחֹקֹת", "Ha-r'ḥokot", "ha.ʁe.xo.ˈkot"],
+    ["הָרְחֹקוֹת", "Ha-r'ḥokot", "ha.ʁe.xo.ˈkot"],
+    ["הָרְשָׁעָה", "Ha-r'sha·ah", "ha.ʁe.ʃa.ˈʔa"],
+    ["הָרְאֻיוֹת", "Ha-r'uyot", "ha.ʁe.ʔu.ˈjot"]
+  ]) {
+    assert.equal(lev.transliterate(word), display, word);
+    assert.equal(speech.prepareAzureHebrew(word, audio).lexicon[0].phoneme, phoneme, word);
+  }
+  // Nehemiah 8:1 marks secondary stress. Ezra 10:9 has a short prefix and silent resh.
+  assert.equal(speech.prepareAzureHebrew("הָ֣רְח֔וֹב", audio).lexicon[0].phoneme, "ˌha.ʁe.ˈxov");
+  assert.equal(lev.transliterate("בִּרְחוֹב"), "Birḥov");
+  assert.equal(lev.transliterate("הָרִשְׁעָה"), "Ha-rish·ah"); // Zechariah 5:8
+});
+
 test("the lexical vav in hooks and the silent nun in Benjamin survive style changes", () => {
   for (const style of HebrewRulesets.all) {
     const t = new Transliterator(style);

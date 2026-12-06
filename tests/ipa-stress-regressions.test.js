@@ -90,8 +90,39 @@ test("BDB stress defaults agree across styles and yield to the source's locating
   }
   assert.deepEqual(ipa("אֲבִימֶלֶ֖ךְ"), ["ʔa.vi.me.ˈlex"]);
   assert.deepEqual(ipa("בָּ֣אָה בָּאָ֣ה"), ["ˈba.ʔa", "ba.ˈʔa"]);
-  assert.deepEqual(ipa("נֹכַח"), ["no.ˈxax"]);
+});
+
+test("directional nokhach has initial stress; Job's verb and the Kings maqaf keep their accents", () => {
+  assert.deepEqual(ipa("נֹכַח"), ["ˈno.xax"]);
   assert.equal(ipa("נֹכַח פְּנֵי")[0], "ˈno.xax");
+  assert.equal(ipa("שָׁ֗ם יָ֭שָׁר נוֹכָ֣ח עִמּ֑וֹ")[2], "no.ˈxax"); // Job 23:7
+  assert.equal(ipa("נוֹכַח לָדַעַת")[0], "no.ˈxax");
+  assert.deepEqual(ipa("נֹכַ֣ח"), ["no.ˈxax"]); // An explicit final accent wins.
+
+  const marked = "נֹֽכַח־אֵ֖לֶּה"; // I Kings 20:29, MAM
+  const unmarked = "נֹכַח־אֵלֶּה";
+  assert.equal(ipa("וַֽיַּחֲנ֧וּ אֵ֦לֶּה " + marked)[2], "ˌno.xax.ˈʔe.le");
+  assert.deepEqual(ipa(unmarked), ["no.xax.ˈʔe.le"]);
+  for (const style of HebrewRulesets.all) {
+    const t = new HebrewTransliterator.Transliterator(style);
+    const display = text => t.transliterateWithStressMarks(text).normalize("NFC");
+    assert.match(display("נֹכַח"), /^Nó/u);
+    assert.match(display("נוֹכָ֣ח"), /^No/u);
+    assert.match(display(marked), /^Nó/u);
+    assert.match(display(unmarked), /^No/u);
+  }
+});
+
+test("Ezekiel 3:18 follows the printed tzere in its final stressed syllable", () => {
+  for (const [choice, spelling, phoneme] of [["e", "avakesh:", "ʔa.va.ˈkeʃ"], ["ei", "avakeish:", "ʔa.va.ˈkejʃ"]]) {
+    const text = "מִיָּדְךָ֥ אֲבַקֵּֽשׁ׃";
+    for (const style of HebrewRulesets.all) {
+      const t = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice));
+      assert.equal(t.transliterate(text).split(" ").at(-1), spelling);
+    }
+    const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    assert.equal(speech.prepareAzureHebrew(text, voice).lexicon.at(-1).phoneme, phoneme);
+  }
 });
 
 test("partially pointed words recover the biblical reading in context and when selected", () => {

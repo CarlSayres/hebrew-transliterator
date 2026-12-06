@@ -532,7 +532,7 @@
   }
 
   // BDB and independent locating accents in WLC and MAM agree on these
-  // exact spellings. Keep other pointings and ambiguous נֹכַח independent.
+  // exact spellings. Directional נֹכַח is distinct from the verb נוֹכָח in Job 23:7.
   for (const word of `
 נְחֹשֶׁת אֲבִימֶלֶךְ רֶכֶב מִשְׁמֶרֶת צָרַעַת דַּמֶּשֶׂק נֶגַע עֹשֶׁר עֵבֶר קֶצֶף תֵּשַׁע מַעַל
 אֵבֶל אֶרֶז אֶפְרָתָה בֶּגֶד דֶּגֶל עֹרֶף גֶּשֶׁם הַמֶּלַח זַיִת נֶזֶם פֶּלֶךְ קֹהֶלֶת
@@ -548,7 +548,7 @@
 נֹפֶךְ פֶּרֶא פֶרַע שַׂעַר אֲבִיָּהוּ אֲחִיָּהוּ אֲחִימֶלֶךְ אֱלִימֶלֶךְ אֲמַרְיָהוּ אֶמֶשׁ
 אֲנַחְנָא אֹסֶף בֹּהַן בֹסֶר גֶּבַע גֶּדֶר חֵלֶם חֶלֶץ חֵפֶר חֶרֶשׁ יַלֶּפֶת יְרִיָּהוּ
 מִסְגֶּרֶת עֹפֶל פֹּכֶרֶת פִּלֶגֶשׁ פֶּלַח פֶּצַע פֶּתַע צֶלֶק קֶצַח רֹתֶם שֶׂכֶר שַׁלְמַנְאֶסֶר
-תֶּבֶל תַּחַשׁ
+תֶּבֶל תַּחַשׁ נֹכַח לְנֹכַח
   `.normalize("NFD").trim().split(/\s+/u)) prayerPenultimateStress[word] = true;
 
   // Both attested Daniel forms (5:6 and 5:9) stress their consonantal vo.

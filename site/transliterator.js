@@ -306,9 +306,9 @@
             return normalize(cluster.replace(MARKS.SIN_DOT, MARKS.HOLAM));
           });
       }
-      // "Opposite" in Esther 5:1 and its prayer-book parallels. The past
-      // verb נוֹכַח ("became convinced") takes final stress.
-      if (/^(?:לְ)?נ(?:ֹ|וֹ)כַח$/u.test(token.value)) {
+      // Plene נוֹכַח needs context: "opposite" has initial stress, while the
+      // past verb "became convinced" has final stress. נֹכַח has a lexical default.
+      if (/^(?:לְ)?נוֹכַח$/u.test(token.value)) {
         const gap = tokens[i + 1], next = tokens[i + 2];
         const head = next?.type === "hebrew" && (gap.type === "maqaf" || /^\s+$/u.test(gap.value))
           ? stripTropeAndMeteg(next.value) : "";
@@ -797,7 +797,16 @@
         (first.base === "ה" && ruleset.exceptions.lexicalInitialHey?.[key]);
       // The Aramaic preposition לְוָת plus its suffix (Ezra 4:12).
       if (key === "לְוָתָךְ") clusters[1].lexicalInitial = true;
-      if (first.base === "ה") first.reviewedArticle = ruleset.exceptions.qamatzArticles?.[key];
+      if (first.base === "ה" && ruleset.exceptions.qamatzArticles?.[key]) {
+        first.reviewedArticle = true;
+        const stem = clusters[1];
+        // At this article boundary the long ha is followed by vocal resh,
+        // including when the edition omits meteg (e.g. Ezekiel 3:18).
+        if (stem.base === "ר" && hasMark(stem, MARKS.SHEVA)) {
+          first.forceKamatzGadol = true;
+          stem.forceVocalSheva = true;
+        }
+      }
       // The plural of bayit contracts to bāttim / bāttei. Its long qamatz
       // survives the internal dagesh (also in suffixed forms such as בָּתֵּינוּ).
       if (first.lexicalInitial && first.base === "ב" && hasMark(first, MARKS.QAMATS) &&

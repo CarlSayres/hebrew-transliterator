@@ -477,7 +477,7 @@ The nouns `מִקְוֵה` (“a gathering of” or “hope of”) close the fir
 
 The initial vav belongs to the noun `וָו` (“hook”). Its biblical forms are *vavim*, *vavei*, and *vaveihem*. In `בִנְיָמִן` and `בִנְיָמִין`, the nun closes the first syllable. An initial vet gives *vinyamin* and an initial bet with dagesh gives *binyamin*.
 
-Lev Shalem keeps the stem together in `מִשֶּׁמֶן` (*mi-shemen*), `וְשֶׁב` (*v’shev*), `וָלָד` (*valad*), and Aramaic `לְוָתָךְ` (*l’vatakh*). The article takes a separator in `הָהָר` (*ha-har*), `הָרַע` (*ha-ra*), and `הָרִאשׁוֹן` (*ha-rishon*). The reviewed article forms require an open *ha* syllable.
+Lev Shalem keeps the stem together in `מִשֶּׁמֶן` (*mi-shemen*), `וְשֶׁב` (*v’shev*), `וָלָד` (*valad*), and Aramaic `לְוָתָךְ` (*l’vatakh*). The article takes a separator in `הָהָר` (*ha-har*), `הָרַע` (*ha-ra*), and `הָרִאשׁוֹן` (*ha-rishon*). In reviewed article forms such as `הָרְשָׁעָה` (*ha-r’sha·ah*, Ezekiel 3:18), the kamatz in *ha* is gadol and the following resh has a vocal sh’va even when the source omits meteg.
 
 Lev Shalem uses a hyphen only when the opening syllable is a genuine attached morpheme. The opening heh of the `הלל` family belongs to the verb, so Psalm 150's `הַ֥לְלוּ`, `הַלְל֥וּהוּ`, and `הַלְלוּיָהּ` render as `Hal'lu`, `Hal'luhu`, and `Hal'luyah`, not as `Ha-` prefix forms. Modern Sefardi continues to render the same lexical forms as `Halelu`, `Haleluhu`, and `Haleluyah`.
 
@@ -496,7 +496,7 @@ Hebrew words ordinarily take ultimate or penultimate primary stress. In the last
 
 Stress detection rules:
 
-1. If a word has no usable stress marking, use its reviewed lexical stress when available. Otherwise assume ultimate stress. Examples corroborated by BDB and Tanach include *avi-ME-lekh*, *ne-KHO-shet* and Aramaic *e-DA-yin*.
+1. If a word has no usable stress marking, use its reviewed lexical stress when available. Otherwise assume ultimate stress. Examples corroborated by BDB and Tanach include *avi-ME-lekh*, *ne-KHO-shet* and Aramaic *e-DA-yin*. Directional `נֹכַח` has initial stress. The verb `נוֹכָ֣ח` in Job 23:7 has final stress. In `נֹֽכַח־אֵ֖לֶּה` (I Kings 20:29, MAM), the meteg gives *no* secondary stress and the second word carries primary stress.
 2. If meteg or trope appears on the second-to-last syllable, assign penultimate primary stress.
 3. If meteg or trope appears on the final syllable, assign ultimate primary stress.
 4. A sole unambiguous locating trope on an earlier vowel gives it primary stress. If a separate accent establishes primary stress elsewhere, an earlier locating trope or meteg can indicate a secondary beat.
