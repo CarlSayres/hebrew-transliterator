@@ -107,6 +107,8 @@ Attested patterns include:
 
 Keep the lamed of an infinitive with the verb. Write *lada·at* (to know), *lavo* (to come), and *la·asot* (to do). The centered dot in *lada·at* separates the vowels around ayin. A separate conjunction keeps its own spelling, as in *u-lavo*. A preposition before a noun takes its usual boundary, as in *la-shemesh* (to the sun).
 
+The blessing before Torah study gives a liturgical example on p. 107. Lev Shalem prints לַעֲסוֹק as *la·asok*.
+
 Write the inflected preposition as one word in *mimeni*, *mimenu*, and *mimenah*. The productive prefix in *mi-mitzrayim* keeps its hyphen. Where a full-vowel article or preposition starts an open syllable, use forms such as *ha-olam* and *ba-rosh*. A rounded conjunction can likewise give *vo-ḥoli*.
 
 When the prefix itself carries vocal sh'va, the sh'va apostrophe is used instead of inventing a full vowel and hyphen: `b'khol`, `l'olam`, `v'al`, `k'vod`.

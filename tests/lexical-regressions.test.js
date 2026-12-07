@@ -13,6 +13,8 @@ test("Lev Shalem joins infinitives and inflected mimenu forms and separates atte
     ["לָדַעַת", "Lada·at"], ["לָבוֹא", "Lavo"], ["לָבֹא", "Lavo"],
     ["וְלָדַעַת", "V'lada·at"], ["וּלָבֹא", "U-lavo"], ["לֵאמֹר", "Lemor"],
     ["לַעֲשׂוֹת", "La·asot"], ["לֶאֱכֹל", "Le·ekhol"], ["לַשֶּׁמֶשׁ", "La-shemesh"],
+    ["לַעֲסוֹק", "La·asok"], ["לַעֲסֹק", "La·asok"], ["וְלַעֲסוֹק", "V'la·asok"],
+    ["וְצִוָּנוּ לַעֲסוֹק בְּדִבְרֵי תוֹרָה", "V'tzivanu la·asok b'divrei torah"],
     ["מִמֶּנִּי", "Mimeni"], ["מִמֶּנּוּ", "Mimenu"], ["מִמֶּנָּה", "Mimenah"],
     ["מִמִּצְרַיִם", "Mi-mitzrayim"], ["הָעוֹלָם", "Ha-olam"], ["בָּרֹאשׁ", "Ba-rosh"],
     ["בָּאֳהָלִים", "Bo-ohalim"], ["וָחֳלִי", "Vo-ḥoli"], ["וָיָּשַׂר", "Vayasar"],
