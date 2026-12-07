@@ -521,6 +521,10 @@ I Samuel 28:24 reads *va-TA-lash*. II Samuel 13:8 reads *va-TA-losh* in the phra
 
 For 675 additional pointed spellings, a single accented Tanach verse supplies the default primary stress. For example, אֵבֶר takes first-syllable stress as in Isaiah 40:31, and אִגֶּרֶת takes middle-syllable stress as in Esther 9:29. The same defaults apply to pointed text in prayers and pasted passages. A locating accent supplied in the text takes precedence. The `single-verse` rows in the [regression fixture](../tests/fixtures/bdb-reviewed-stress.tsv) record each spelling, reference, accented word and expected pronunciation.
 
+An accented biblical spelling can also confirm the stress of a dictionary form with a different initial dagesh or with an added conjunction. Each verified spelling has its own entry. For example, בֶּכֶר reads *BE-kher* and בֶכֶר reads *VE-kher*. The regression fixture records the pronunciation of both the dictionary form and the actual biblical word. [BDB spelling pairs and witnesses](../tests/fixtures/bdb-stress-variants.tsv)
+
+Some identical spellings take different stress in different verses. An unaccented quotation of קוּמִי אוֹרִי in Isaiah 60:1 reads *KU-mi O-ri*. In Psalm 27:1, אוֹרִי (“my light”) reads *o-RI*. The words around an unaccented quotation can identify the reading. A supplied locating accent takes precedence, and selecting a word for audio retains its contextual reading.
+
 Stress affects:
 
 - kamatz gadol vs kamatz katan

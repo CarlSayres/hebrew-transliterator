@@ -75,6 +75,71 @@ test("reviewed stress defaults reproduce the vowel and primary accent of each bi
   }
 });
 
+test("BDB variant stress preserves each spelling's consonants in display and audio", () => {
+  const file = require("node:path").join(__dirname, "fixtures", "bdb-stress-variants.tsv");
+  const rows = require("node:fs").readFileSync(file, "utf8").trim().split(/\r?\n/u)
+    .slice(1).map(line => line.split("\t"));
+  assert.equal(rows.filter(([basis]) => basis === "requested pair").length, 20);
+  assert.equal(new Set(rows.map(row => row[2])).size, 251);
+  for (const [i, choice] of ["e", "ei"].entries()) {
+    const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    const styles = HebrewRulesets.all.map(style =>
+      new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice)));
+    for (const [, ref, spelling, stressLetter, witness, ...sounds] of rows) {
+      const plainWitness = witness.replace(/[\u0591-\u05af\u05bd׃]/gu, "");
+      const letters = spelling.match(/[א-ת]\p{M}*/gu);
+      letters[Number(stressLetter) - 1] += "֣";
+      for (const [plain, marked, expected] of [
+        [spelling, letters.join(""), sounds[i]], [plainWitness, witness, sounds[i + 2]]
+      ]) {
+        for (const form of [plain, marked]) {
+          const phonemes = speech.prepareAzureHebrew(form, voice).lexicon.map(e => e.phoneme.replaceAll("ˌ", ""));
+          assert.deepEqual(phonemes, [expected], ref + " " + form);
+        }
+        for (const style of styles) {
+          const primary = word => style.transliterateWithAllStressMarks(word, {primaryOnly: true}).replace(/:$/u, "");
+          assert.equal(primary(plain), primary(marked), ref + " " + plain);
+        }
+      }
+    }
+  }
+});
+
+test("initial dagesh, a supplied accent and the end of a maqaf group remain independent", () => {
+  for (const [text, expected] of [
+    ["בֶּכֶר", "ˈbe.xeʁ"], ["בֶכֶר", "ˈve.xeʁ"], ["בֶּכֶ֣ר", "be.ˈxeʁ"],
+    ["כִּבַּדְתָּנִי", "ki.bad.ˈta.ni"], ["כִבַּדְתָּנִי", "xi.bad.ˈta.ni"],
+    ["עַל־בֶכֶר", "ʔal.ˈve.xeʁ"], ["בֶּכֶר־אֶחָד", "be.xeʁ.ʔe.ˈxad"],
+    ["אִֽישׁ־בַּ֭עַר", "ʔiʃ.ˈba.ʔaʁ"]
+  ]) assert.deepEqual(ipa(text), [expected], text);
+});
+
+test("unaccented quotations recover the local verse stress, including in an audio selection", () => {
+  for (const [phrase, index, expected] of [
+    ["קוּמִי אוֹרִי", 0, "ˈku.mi"], ["קוּמִי אוֹרִי", 1, "ˈʔo.ʁi"],
+    ["אוֹרִי וְיִשְׁעִי", 0, "ʔo.ˈʁi"], ["קוּמִי אוֹרִ֣י", 1, "ʔo.ˈʁi"],
+    ["אֵיכָכָה אֶלְבָּשֶׁנָּה", 0, "ʔej.ˈxa.xa"], ["אֵיכָכָה אֲטַנְּפֵם", 0, "ʔej.ˈxa.xa"],
+    ["אֵיכָכָה אוּכַל", 0, "ʔej.xa.ˈxa"], ["הַשֶּׁמֶשׁ בָּאָה וַעֲלָטָה", 1, "ˈba.ʔa"],
+    ["וְהַשְּׁמֻעָה בָּאָה עַד", 1, "ˈba.ʔa"], ["בִּתּוֹ בָּאָה עִם", 1, "ba.ˈʔa"],
+    ["יָרׇבְעָם בָּאָה לִדְרֹשׁ", 1, "ba.ˈʔa"], ["בָּאָה", 0, "ba.ˈʔa"],
+    ["בְּאֵרָה שָּׁבַע", 0, "be.ˈʔe.ʁa"], ["בְּאֵרָה בְנוֹ", 0, "be.ʔe.ˈʁa"],
+    ["אָנָה נָפָל", 0, "ˈʔa.na"], ["אָנָה אֲנַחְנוּ", 0, "ʔa.ˈna"],
+    ["וַיֹּאמֶר בֹּאִי אֵשֶׁת", 1, "ˈbo.ʔi"], ["עַד־בֹּאִי אֵלֶיךָ", 0, "ʔad.bo.ˈʔi"],
+    ["כִּי־מָרָה נֶפֶשׁ", 0, "ki.ˈma.ʁa"], ["מָרָה", 0, "ma.ˈʁa"],
+    ["קָרְבָה אֶל־נַפְשִׁי", 0, "koʁ.ˈva"], ["קָרְבָ֣ה אֶל־נַפְשִׁי", 0, "koʁ.ˈva"],
+    ["קָרְבָה שְׁנַת", 0, "ka.ʁe.ˈva"], ["קָרְבָה אֶל־הָעִיר", 0, "ka.ʁe.ˈva"]
+  ]) {
+    assert.equal(ipa(phrase)[index], expected, phrase);
+    for (const style of HebrewRulesets.all) {
+      const tool = new HebrewTransliterator.Transliterator(style);
+      const {segments} = tool.transliterateWithAlignment(phrase);
+      const word = [...phrase.matchAll(/\S+/gu)][index];
+      const selected = speech.selectedOrAll(phrase, {start: word.index, end: word.index + word[0].length}, segments);
+      assert.deepEqual(ipa(selected), [expected], phrase);
+    }
+  }
+});
+
 test("explicit accents, contrasting verse readings and maqaf govern lexical stress defaults", () => {
   for (const [phrase, first] of [
     ["אֵבֶר", "ˈʔe.veʁ"], ["אֵבֶ֣ר", "ʔe.ˈveʁ"], // Isaiah 40:31 and an explicitly different beat

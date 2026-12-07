@@ -314,6 +314,24 @@
     separate, always: !left && !right, left: left?.split(" ").filter(Boolean), right: right?.split(" ").filter(Boolean)
   }]));
 
+  // These spellings have different accents in different verses. Restore the
+  // verse reading in an unaccented quotation when its neighbors identify it.
+  const phraseStress = new Map();
+  for (const [reading, left, right] of [
+    ["ק֥וּמִי", null, "אורי"], ["א֖וֹרִי", "קומי"], // Isaiah 60:1
+    ["אֵיכָ֖כָה", null, "אלבשנה אטנפם"], // Song of Songs 5:3
+    ["בְּאֵ֣רָה", null, "שבע"], // Genesis 46:1, toward Beersheba
+    ["אָ֣נָה", null, "נפל"], // II Kings 6:6
+    ["בֹּ֖אִי", "ויאמר", "אשת"], // I Kings 14:6
+    ["מָ֙רָה֙", "כי", "נפש"], // I Samuel 30:6
+    ["בָּ֔אָה", "השמש", "ועלטה"], // Genesis 15:17
+    ["בָּ֣אָה", "והשמעה והשמועה", "עד"] // I Kings 2:28
+  ]) {
+    const word = stripTropeAndMeteg(normalize(reading));
+    if (!phraseStress.has(word)) phraseStress.set(word, []);
+    phraseStress.get(word).push({ reading: normalize(reading), left: left?.split(" "), right: right?.split(" ") });
+  }
+
   function resolvePrayerPointing(tokens) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew") continue;
@@ -350,6 +368,20 @@
         continue;
       }
       const spelling = stripTropeAndMeteg(token.value);
+      // Psalm 69:19 points the imperative "draw near to my soul" with
+      // kamatz katan. Deuteronomy 15:9 has a long vowel in "the year is near".
+      if (spelling === "קָרְבָה" && token.value.startsWith("קָר") &&
+          prayerNeighbor(tokens, i, 1) === "אל" && stripTropeAndMeteg(tokens[i + 2].value) === "אֶל" &&
+          prayerNeighbor(tokens, i + 2, 1) === "נפשי") {
+        token.value = token.spokenReading = token.value.replace("קָ", "קׇ");
+      }
+      const phrases = phraseStress.get(token.value);
+      if (phrases && tokens[i + 1]?.type !== "maqaf") {
+        const match = phrases.find(({ left, right }) =>
+          (!left || left.includes(prayerNeighbor(tokens, i, -1))) &&
+          (!right || right.includes(prayerNeighbor(tokens, i, 1))));
+        if (match) token.value = token.spokenReading = match.reading;
+      }
       // Isaiah 66:7. The accent retracts before זָכָר. Keep it with a selection.
       if ((token.value === "וְהִמְלִיטָה" || token.value === "הִמְלִיטָה") &&
           prayerNeighbor(tokens, i, 1) === "זכר") {
