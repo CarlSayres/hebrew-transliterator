@@ -7,6 +7,48 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("reviewed BDB readings follow the forms and accents in the cited verses", () => {
+  for (const choice of ["e", "ei"]) {
+    const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    for (const [marked, expected] of [
+      ["תֶּחֱזֶ֣ינָה", "te.xe.ˈze.na"], ["וּלְיֶ֙תֶר֙", "ul.ˈje.teʁ"],
+      ["נָפֹ֧שׁוּ", "na.ˈfo.ʃu"], ["קַרְנַ֥יִן", "kaʁ.ˈna.jin"],
+      ["וְקַרְנַ֥יִן", "ve.kaʁ.ˈna.jin"], ["רַגְלַ֙יִן֙", "ʁag.ˈla.jin"],
+      ["וַיָּ֤שַׂר", "va.ˈja.saʁ"], ["וָיָּ֤שַׂר", "va.ˈja.saʁ"]
+    ]) {
+      for (const form of [marked, marked.replace(/[\u0591-\u05af\u05bd]/gu, "")]) {
+        assert.equal(speech.prepareAzureHebrew(form, voice).lexicon[0].phoneme, expected, form);
+      }
+    }
+  }
+  for (const [words, first] of [
+    ["וַתָּ֔לָשׁ וַתֹּפֵהוּ", "va.ˈta.laʃ"], // I Samuel 28:24
+    ["וַתָּלָשׁ וַתֹּפֵהוּ", "va.ˈta.laʃ"],
+    ["(ותלוש) [וַתָּ֙לׇשׁ֙] וַתְּלַבֵּ֣ב", "va.ˈta.loʃ"], // II Samuel 13:8, qere
+    ["וַתָּלָשׁ וַתְּלַבֵּב", "va.ˈta.loʃ"],
+    ["וְיָ֣קׇם־לָ֑ךְ", "ve.ˌja.kom.ˈlax"], ["וְיָקָם־לָךְ", "ve.ja.kom.ˈlax"],
+    ["וְיָקָם לָךְ", "ve.ˈja.kom"], ["יָקָם", "ja.ˈkam"],
+    ["וְהִמְלִ֥יטָה זָכָר", "ve.him.ˈli.ta"], ["וְהִמְלִיטָה זָכָר", "ve.him.ˈli.ta"],
+    ["וְהִמְלִיטָה", "ve.him.li.ˈta"], ["וְהִמְלִיטָ֣ה זָכָר", "ve.him.li.ˈta"],
+    ["וְיָקָ֣ם לָךְ", "ve.ja.ˈkam"], ["נָפֹשׁוּ֣", "na.fo.ˈʃu"],
+    ["וַיָּלֶן", "va.ˈja.len"], ["שָׁמָּה", "ˈʃa.ma"]
+  ]) assert.equal(ipa(words)[0], first, words);
+});
+
+test("selecting a contextual word retains its verse pronunciation", () => {
+  for (const style of HebrewRulesets.all) {
+    const transliterator = new HebrewTransliterator.Transliterator(style);
+    for (const [phrase, expected] of [
+      ["וְהִמְלִיטָה זָכָר", "ve.him.ˈli.ta"], ["וְיָקָם לָךְ", "ve.ˈja.kom"],
+      ["וַתָּלָשׁ וַתְּלַבֵּב", "va.ˈta.loʃ"]
+    ]) {
+      const {segments} = transliterator.transliterateWithAlignment(phrase);
+      const selected = speech.selectedOrAll(phrase, {start: 0, end: phrase.indexOf(" ")}, segments);
+      assert.deepEqual(ipa(selected), [expected], phrase);
+    }
+  }
+});
+
 test("reviewed stress defaults reproduce the vowel and primary accent of each biblical witness", () => {
   const fixture = require("node:path").join(__dirname, "fixtures", "bdb-reviewed-stress.tsv");
   const rows = require("node:fs").readFileSync(fixture, "utf8").trim().split(/\r?\n/u)

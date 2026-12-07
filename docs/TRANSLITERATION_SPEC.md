@@ -517,6 +517,8 @@ The same fallback supplies penultimate stress in 130 exact prayer spellings chec
 
 Another 185 spellings take their default stress from agreeing biblical verses. In 17 further spellings the beat also determines a vowel. Genesis 21:4 gives *va-YA-mol* for `וַיָּמָל`, and Job 21:14 gives *ḥa-FATZ-nu* for `חָפָצְנוּ`. Some passages preserve a different vowel with the same beat. Ruth 3:15 reads *va-YA-mod*, while Ezekiel 40:48 reads *va-YA-mad*. The exact pointed spelling, any supplied accents, and the surrounding words govern these readings. In a maqaf group the final member supplies the lexical primary stress.
 
+I Samuel 28:24 reads *va-TA-lash*. II Samuel 13:8 reads *va-TA-losh* in the phrase with `וַתְּלַבֵּב`. Job 22:28 reads *ve-ya-kom* before `לָךְ`, including when the two words share a maqaf. In Isaiah 66:7, `וְהִמְלִיטָה זָכָר` has stress on *li*. In Hosea 12:5 both the initial patach and the WLC initial kamatz give *va-YA-sar*.
+
 Stress affects:
 
 - kamatz gadol vs kamatz katan

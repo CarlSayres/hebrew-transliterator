@@ -125,7 +125,7 @@ test("a lone sin dot can also supply holam haser", () => {
     ["וַיֶּחֱשׂף", "Vayeḥesof"],
     ["שׂנֵא", "Sonei"],
     ["שׂבַע", "Sova"],
-    ["לַעֲשׂת", "La-asot"],
+    ["לַעֲשׂת", "La·asot"],
     ["שַׂר", "Sar"],
     ["יִשְׂרָאֵל", "Yisra·eil"],
     ["עָשׂוּ", "Asu"],
@@ -160,8 +160,8 @@ test("Mahzor rules cover Aramaic kol without changing Biblical vav qatan", () =>
   checkCases([
     ["דְּכָל", "D'khol"],
     ["וָחֳלָיִים", "Va-ḥolayim"],
-    ["וָחֳלָיִם", "Voḥolayim"],
-    ["וׇחֳלָיִם", "Voḥolayim"]
+    ["וָחֳלָיִם", "Vo-ḥolayim"],
+    ["וׇחֳלָיִם", "Vo-ḥolayim"]
   ]);
 });
 

@@ -289,8 +289,8 @@
   ].map(normalize));
 
   // An empty entry applies to that exact pointing. For homographs, the
-  // neighboring words identify the lexical reading in the attested passage.
-  const lexicalPrefixReadings = new Map([
+  // neighboring words distinguish a prefix from a lexical opening or infinitive.
+  const contextualPrefixBoundaries = new Map([
     ["מִעֵטוּ"], ["מִכָיְהוּ"], ["בַעֲדִי"], ["מִלֲלַי"], ["מִלְלַי"],
     ["בַּעֲדִי", "והתפלל העתירו גדר מגן יגמר", "ובעד"],
     ["מִלֹּא", "בית"], ["הַצֵּל", "", "יצילנו לקחים"],
@@ -299,9 +299,19 @@
     ["הַעַל", "אלי"], ["מִדַּבֵּר", "הקול", "אלי"],
     ["מֵעִיר", "הנני", "מלוש ומעלה"], ["מִנִּי", "", "ואשכנז"],
     ["מִדִּין", "", "וסככה והלכי"], ["לַפִּיד", "וישם"],
-    ["מִיָּמִין", "", "מעדיה"], ["לָאֵל", "בן"]
-  ].map(([word, left, right]) => [normalize(word), {
-    always: !left && !right, left: left?.split(" ").filter(Boolean), right: right?.split(" ")
+    ["מִיָּמִין", "", "מעדיה"], ["לָאֵל", "בן"],
+    ["הָרֹאֶה", "ושמואל שמואל עד לפנים בזה בית אנכי חנני אל יראה כל", "", true],
+    ["הָעִירָה", "ויבאו רגליך ישראל המים לבוא וישבו העם אתו", "", true],
+    ["הָרֵעַ", "אהב וכל", "ואח לאיש", true],
+    ["הָרֹעִים", "הבקר בכלי אביר עתה נאות ויבאו מיד ירעו וירעו לכן אל עוד ידעוני נבערו על הרעים הילילו מן צעקת משכנות יללת שלשת", "", true],
+    ["הָעֵד", "שקר", "שקר", true],
+    ["בָּחֳרִי", "", "אף", true],
+    ["בַּחוּרִים", "הפח", "כלם כולם", true], // Isaiah 42:22, in holes
+    ["לָרוּם", "שמים", "וארץ", true], // Proverbs 25:3, height; Ezekiel 10:16, to rise
+    ["לָרִיב", "", "וישבו", true], // II Chronicles 19:8, for disputes
+    ["לָרֹב", "וצאן וברזל ונחשת ארזים דויד דם כי ועמך שיש וזבחים הים עוד בשפלה עצים האלה וזהב ובשמים המזון צאן מישראל לחיל וכבוד ובקר בהם כסף חיל בנה עלה לא קהל כהנים הכל שלח השמים ויפרץ וידגו ותושיה ותשיה ארבה כארבה מאכל ובגדים", "למסמרים לרכב", true]
+  ].map(([word, left, right, separate = false]) => [normalize(word), {
+    separate, always: !left && !right, left: left?.split(" ").filter(Boolean), right: right?.split(" ").filter(Boolean)
   }]));
 
   function resolvePrayerPointing(tokens) {
@@ -340,9 +350,23 @@
         continue;
       }
       const spelling = stripTropeAndMeteg(token.value);
-      const lexical = lexicalPrefixReadings.get(spelling);
-      if (lexical && (lexical.always || lexical.left?.includes(prayerNeighbor(tokens, i, -1)) ||
-          lexical.right?.includes(prayerNeighbor(tokens, i, 1)))) token.suppressPrefixSeparator = true;
+      // Isaiah 66:7. The accent retracts before זָכָר. Keep it with a selection.
+      if ((token.value === "וְהִמְלִיטָה" || token.value === "הִמְלִיטָה") &&
+          prayerNeighbor(tokens, i, 1) === "זכר") {
+        token.value = token.spokenReading = token.value.replace("לִ", "לִ֥");
+        continue;
+      }
+      const prefixKey = spelling.replaceAll(MARKS.QAMATS_QATAN, MARKS.QAMATS);
+      let boundary = contextualPrefixBoundaries.get(prefixKey);
+      let prefixIndex = 0;
+      if (!boundary && prefixKey.startsWith("וְ")) {
+        boundary = contextualPrefixBoundaries.get(prefixKey.slice(2));
+        prefixIndex = 1;
+      }
+      if (boundary && (boundary.always || boundary.left?.includes(prayerNeighbor(tokens, i, -1)) ||
+          boundary.right?.includes(prayerNeighbor(tokens, i, 1)))) {
+        token.prefixBoundary = { index: prefixIndex, separate: boundary.separate };
+      }
       // These two MAM readings have ordinary final kamatz and two pashtas.
       // Recover that pointing in an unaccented copy of the same phrase.
       if ((token.value === "וַיָּמָד" && prayerNeighbor(tokens, i, 1) === "אל" &&
@@ -503,6 +527,8 @@
   // These homographs have conflicting readings even with the same accents.
   // Change the analysis token only when its immediate context identifies it.
   const contextualKatan = new Map([
+    ["וְיָקָם", { index: 2, next: "לָךְ" }], // Job 22:28, also quoted without maqaf
+    ["וַתָּלָשׁ", { index: 2, next: "וַתְּלַבֵּב" }], // 2 Samuel 13:8; 1 Samuel 28:24 has gadol
     ["אָכְלָה", { index: 0, previous: "אַחֲרֵי" }], // 1 Samuel 1:9
     ["וַיָּמָד", { index: 2, next: "אֶת" }], // Ezekiel 40:28, contrast 40:48
     ["וַיָּקָץ", { index: 2, next: "מוֹאָב" }], // Numbers 22:3, contrast 1 Kings 11:25
@@ -873,6 +899,16 @@
   function markLexicalInitials(clusters, ruleset) {
     markArticleStem(clusters, ruleset);
     const first = clusters[0];
+    const boundaries = ruleset.exceptions.levShalemPrefixBoundaries;
+    if (boundaries && first) {
+      const word = clusterLookupKey(clusters).replaceAll(MARKS.QAMATS_QATAN, MARKS.QAMATS)
+        .replaceAll(MARKS.HOLAM_HASER, MARKS.HOLAM).replaceAll("\u05bf", "");
+      first.separatePrefix ??= boundaries[word];
+      // A conjunction can precede either a regular prefix or a joined infinitive.
+      if (first.base === "ו" && clusters.length > 2 && /^(?:ו[ְֵֶַָ]|וּ)/u.test(word)) {
+        clusters[1].separatePrefix ??= boundaries[word.replace(/^ו\p{M}*/u, "")];
+      }
+    }
     if (first && "בכלהמ".includes(first.base)) {
       // Initial begadkefat dagesh varies with the preceding word. The corpus
       // lookup excludes spellings attested with both a lexical and a prefix reading.
@@ -2210,7 +2246,12 @@
   }
 
   function initialPrefixValue(clusters, index, consonant, vowelOut) {
-    if (index < 0 || index >= clusters.length - 1 || clusters[index].lexicalInitial || clusters[index].suppressPrefixSeparator) {
+    if (index < 0 || index >= clusters.length - 1) return "";
+    const cluster = clusters[index];
+    if (cluster.separatePrefix !== undefined) {
+      return cluster.separatePrefix && clusters[index + 1].sheva !== "silent" ? "reviewed" : "";
+    }
+    if (cluster.lexicalInitial) {
       return "";
     }
 
@@ -2233,7 +2274,6 @@
       return "";
     }
 
-    const cluster = clusters[index];
     if (cluster.beforeVocalResh && cluster.vowelName === "kamatzGadol") {
       if (cluster.base === "ב") return hasMark(cluster, MARKS.DAGESH) ? "ba" : "va";
       return { "כ": "ka", "ל": "la", "ה": "ha" }[cluster.base];
@@ -3281,7 +3321,7 @@
 
       return {
         parts: readings.map((word, index) =>
-          this.transliterateWord(word, clusterGroups[index], true, wordFormat, false, members[index]?.suppressPrefixSeparator)
+          this.transliterateWord(word, clusterGroups[index], true, wordFormat, false, members[index]?.prefixBoundary)
         ),
         separator,
         clusterGroups
@@ -3312,12 +3352,14 @@
         return token.value;
       }
 
-      return this.transliterateWord(token.value, null, false, format, token.verseEnd, token.suppressPrefixSeparator);
+      return this.transliterateWord(token.value, null, false, format, token.verseEnd, token.prefixBoundary);
     }
 
-    transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, suppressPrefixSeparator = false) {
+    transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, prefixBoundary) {
       const wordClusters = clusters || parseClusters(word);
-      if (suppressPrefixSeparator && wordClusters.length) wordClusters[0].suppressPrefixSeparator = true;
+      if (prefixBoundary && this.ruleset.exceptions.levShalemPrefixBoundaries && wordClusters[prefixBoundary.index]) {
+        wordClusters[prefixBoundary.index].separatePrefix = prefixBoundary.separate;
+      }
       if (!stressAssigned) word = repairMissingHolamMalei(wordClusters, word);
       const normalized = normalize(word);
       const cleaned = stripTropeAndMeteg(word);

@@ -7,6 +7,31 @@ const { HebrewRulesets, HebrewTransliterator } = loadTransliterator();
 const { Transliterator } = HebrewTransliterator;
 const audio = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 
+test("Lev Shalem joins infinitives and inflected mimenu forms and separates attested open prefixes", () => {
+  const lev = new Transliterator(speech.rulesetForTzere(HebrewRulesets.levShalem, "e"));
+  for (const [word, expected] of [
+    ["לָדַעַת", "Lada·at"], ["לָבוֹא", "Lavo"], ["לָבֹא", "Lavo"],
+    ["וְלָדַעַת", "V'lada·at"], ["וּלָבֹא", "U-lavo"], ["לֵאמֹר", "Lemor"],
+    ["לַעֲשׂוֹת", "La·asot"], ["לֶאֱכֹל", "Le·ekhol"], ["לַשֶּׁמֶשׁ", "La-shemesh"],
+    ["מִמֶּנִּי", "Mimeni"], ["מִמֶּנּוּ", "Mimenu"], ["מִמֶּנָּה", "Mimenah"],
+    ["מִמִּצְרַיִם", "Mi-mitzrayim"], ["הָעוֹלָם", "Ha-olam"], ["בָּרֹאשׁ", "Ba-rosh"],
+    ["בָּאֳהָלִים", "Bo-ohalim"], ["וָחֳלִי", "Vo-ḥoli"], ["וָיָּשַׂר", "Vayasar"],
+    ["בִּסֲבָךְ", "Bi-savakh"], ["בִּסְבׇךְ", "Bisvokh"],
+    ["הָאָדָם לָרֹב", "Ha-adam larov"], ["עָצִים לָרֹב", "Atzim la-rov"],
+    ["שָׁמַיִם לָרוּם", "Shamayim la-rum"], ["לָרוּם מֵעַל", "Larum me-al"],
+    ["הָרֵעַ וְאָח", "Ha-rea v'aḥ"], ["הָרֵעַ", "Harea"],
+    ["וְלָרִיב וַיָּשֻׁבוּ", "V'la-riv vayashuvu"]
+  ]) assert.equal(lev.transliterate(word), expected, word);
+  const style = HebrewRulesets.levShalem;
+  const doubled = new Transliterator({ ...style, output: { ...style.output, doubleDageshChazak: true } });
+  assert.equal(doubled.transliterate("מִמֶּנּוּ"), "Mimmennu");
+  assert.equal(doubled.transliterate("מִמִּצְרַיִם"), "Mi-mitzrayim");
+  for (const style of HebrewRulesets.all) {
+    const t = new Transliterator(style);
+    assert.equal(t.transliterate("לָדַעַת"), style === HebrewRulesets.mishkanTefilah ? "Lada-at" : "Lada·at");
+  }
+});
+
 test("Lev Shalem separates genuine prefixes and retains the lexical openings in the reviewed passages", () => {
   const lev = new Transliterator(speech.rulesetForTzere(HebrewRulesets.levShalem, "e"));
   const fixture = require("node:path").join(__dirname, "fixtures", "bdb-reviewed-prefixes.tsv");

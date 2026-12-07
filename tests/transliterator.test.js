@@ -540,7 +540,7 @@ const styleCases = [
       ["שֶׁבְרָכָה", "She-v'rakhah"],
       ["בַּבְרָכָה", "Ba-v'rakhah"],
       ["בָּאָרֶץ", "Ba-aretz"],
-      ["לַעֲשׂוֹת בָּאָרֶץ", "La-asot ba-aretz"],
+      ["לַעֲשׂוֹת בָּאָרֶץ", "La·asot ba-aretz"],
       ["לַבְרָכָה", "La-v'rakhah"],
       ["מִבְרָכָה", "Mi-v'rakhah"],
       ["מִֽי־כָמֹ֤כָה בָּֽאֵלִם֙ יְהֹוָ֔ה        מִ֥י כָּמֹ֖כָה נֶאְדָּ֣ר בַּקֹּ֑דֶשׁ", "Mi khamokhah ba-eilim Adonai        mi kamokhah nedar ba-kodesh"],
@@ -576,7 +576,7 @@ const styleCases = [
       ["מִסְעָדָה", "Mis·adah"],
       ["מִכְנָסַיִם", "Mikhnasayim"],
       ["מִפְּנֵי", "Mi-p'nei"],
-      ["מִמְּךָ", "Mi-m'kha"]
+      ["מִמְּךָ", "Mim'kha"]
       ,
       ["מִגְּנָה", "Mi-g'nah"]
       ,
