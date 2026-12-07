@@ -7,6 +7,44 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+test("reviewed stress defaults reproduce the vowel and primary accent of each biblical witness", () => {
+  const fixture = require("node:path").join(__dirname, "fixtures", "bdb-reviewed-stress.tsv");
+  const rows = require("node:fs").readFileSync(fixture, "utf8").trim().split(/\r?\n/u)
+    .slice(1).map(line => line.split("\t"));
+  assert.equal(new Set(rows.map(row => row[2])).size, 202);
+  assert.equal(rows.filter(row => row[0] === "vowel").length, 17);
+  assert.equal(rows.filter(row => row[0] === "stress").length, 185);
+  for (const [index, choice] of ["e", "ei"].entries()) {
+    const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
+    const styles = HebrewRulesets.all.map(style =>
+      new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice)));
+    for (const [, ref, plain, witness, ...expected] of rows) {
+      const stripped = witness.replace(/[\u0591-\u05af\u05bd]/gu, "");
+      for (const form of new Set([plain, stripped, witness])) {
+        const sounds = speech.prepareAzureHebrew(form, voice).lexicon.map(e => e.phoneme.replaceAll("ˌ", ""));
+        assert.deepEqual(sounds, [expected[index]], ref + " " + form);
+      }
+      for (const style of styles) {
+        const primary = w => style.transliterateWithAllStressMarks(w, { primaryOnly: true });
+        assert.equal(primary(plain), primary(witness), ref + " " + plain);
+      }
+    }
+  }
+});
+
+test("explicit accents, contrasting verse readings and maqaf govern lexical stress defaults", () => {
+  for (const [phrase, first] of [
+    ["צָפוֹנָה", "t͡sa.ˈfo.na"], ["צָפוֹנָ֣ה", "t͡sa.fo.ˈna"],
+    ["וַיָּמָל", "va.ˈja.mol"], ["וַיָּמָ֣ל", "va.ja.ˈmal"],
+    ["וַיָּמָל־שָׁם", "va.ja.mol.ˈʃam"],
+    ["וְלֹֽא־יַכִּירֶנּוּ", "ve.lo.ja.ki.ˈʁe.nu"], // Psalm 103:16 with the final member unaccented
+    ["וְלֹֽא־יַכִּירֶ֖נּוּ", "ve.ˌlo.ja.ki.ˈʁe.nu"],
+    ["וַיָּמָד", "va.ˈja.mod"], ["וַיָּמָד אֵל", "va.ˈja.mad"],
+    ["וַיָּמָד אֶל", "va.ˈja.mod"],
+    ["וַיָּקָץ מוֹאָב", "va.ˈja.kot͡s"], ["וַיָּקָץ בְּיִשְׂרָאֵל", "va.ˈja.kat͡s"]
+  ]) assert.equal(ipa(phrase)[0], first, phrase);
+});
+
 test("secondary stress is rendered on the sounded vowel in a maqaf group", () => {
   const lev = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(HebrewRulesets.levShalem, "e"));
   for (const [group, display, sound] of [

@@ -185,7 +185,7 @@ test("prayer quotations with ordinary kamatz follow the attested katan and stres
     }
     assert.equal(ipa(source), expected);
   }
-  assert.equal(ipa("וַיָּקָץ בְּיִשְׂרָאֵל"), "va.ja.ˈkat͡s"); // 1 Kings 11:25
+  assert.equal(ipa("וַיָּקָץ בְּיִשְׂרָאֵל"), "va.ˈja.kat͡s"); // 1 Kings 11:25
   assert.match(ipa("וַיָּגָֽר"), /gaʁ$/u); // explicit accent on the final kamatz
 });
 

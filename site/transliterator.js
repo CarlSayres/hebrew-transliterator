@@ -288,6 +288,22 @@
     "אֲבָרְ֒כֶֽךָּ", "אֲבָרְ֒כֶֽךָ"
   ].map(normalize));
 
+  // An empty entry applies to that exact pointing. For homographs, the
+  // neighboring words identify the lexical reading in the attested passage.
+  const lexicalPrefixReadings = new Map([
+    ["מִעֵטוּ"], ["מִכָיְהוּ"], ["בַעֲדִי"], ["מִלֲלַי"], ["מִלְלַי"],
+    ["בַּעֲדִי", "והתפלל העתירו גדר מגן יגמר", "ובעד"],
+    ["מִלֹּא", "בית"], ["הַצֵּל", "", "יצילנו לקחים"],
+    ["מֵרֵעֵהוּ", "ואל", "ופיכל"], ["לָאַט", "והמלך"],
+    ["מֵאֵין", "", "יבמי"], ["מֵאֵן", "", "יבמי"],
+    ["הַעַל", "אלי"], ["מִדַּבֵּר", "הקול", "אלי"],
+    ["מֵעִיר", "הנני", "מלוש ומעלה"], ["מִנִּי", "", "ואשכנז"],
+    ["מִדִּין", "", "וסככה והלכי"], ["לַפִּיד", "וישם"],
+    ["מִיָּמִין", "", "מעדיה"], ["לָאֵל", "בן"]
+  ].map(([word, left, right]) => [normalize(word), {
+    always: !left && !right, left: left?.split(" ").filter(Boolean), right: right?.split(" ")
+  }]));
+
   function resolvePrayerPointing(tokens) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew") continue;
@@ -324,6 +340,17 @@
         continue;
       }
       const spelling = stripTropeAndMeteg(token.value);
+      const lexical = lexicalPrefixReadings.get(spelling);
+      if (lexical && (lexical.always || lexical.left?.includes(prayerNeighbor(tokens, i, -1)) ||
+          lexical.right?.includes(prayerNeighbor(tokens, i, 1)))) token.suppressPrefixSeparator = true;
+      // These two MAM readings have ordinary final kamatz and two pashtas.
+      // Recover that pointing in an unaccented copy of the same phrase.
+      if ((token.value === "וַיָּמָד" && prayerNeighbor(tokens, i, 1) === "אל" &&
+           stripTropeAndMeteg(tokens[i + 2].value) === "אֵל") ||
+          (token.value === "וַיָּקָץ" && prayerNeighbor(tokens, i, 1) === "בישראל")) {
+        token.value = token.spokenReading = token.value.replace("יָּ", "יָּ֙") + "֙";
+        continue;
+      }
       // I Kings 10:28 also admits the reading “from Kue”. Preserve the
       // existing reading in the merchants' phrase. Mark the qof's sh'va
       // as vocal in the private reading so selections keep it as well.
@@ -1205,6 +1232,7 @@
     const positionalHelpers = positionalStressHelperIndexes(clusters, lastWordStart);
     let silluqSyllable = -1;
     let finalWordAccents = 0;
+    let finalWordHasStressMark = false;
     let locatingSyllable = -1;
 
     clusters.forEach((cluster, index) => {
@@ -1223,6 +1251,7 @@
       if (!hasEffectiveStressMarker(cluster, index, positionalHelpers)) {
         return;
       }
+      if (index >= lastWordStart) finalWordHasStressMark = true;
 
       const syllableIndex = stressMarkerSyllableIndex(clusters, nuclei, index);
       if (syllableIndex >= 0) {
@@ -1254,7 +1283,13 @@
     });
 
     let primarySyllable = lastSyllable;
-    if (silluqSyllable >= 0) {
+    // An accent on an earlier maqaf member does not supply the final
+    // member's missing primary stress (Psalm 103:16).
+    const lexicalLetter = finalWordHasStressMark ? undefined :
+      ruleset?.exceptions?.lexicalStressLetter?.[clusterLookupKey(clusters, lastWordStart)];
+    if (lexicalLetter !== undefined) {
+      primarySyllable = stressMarkerSyllableIndex(clusters, nuclei, lastWordStart + lexicalLetter);
+    } else if (silluqSyllable >= 0) {
       primarySyllable = silluqSyllable;
     } else if (helperSyllables.size === 1) {
       primarySyllable = [...helperSyllables][0];
@@ -1280,8 +1315,7 @@
             // without mater yod (מַלְכֵּנוּ, Isaiah 33:22). Explicit stress wins.
             /(?:ֶ[ּׁׂ]*יךָ|ֵ[ּׁׂ]*י?נוּ)$/u.test(spelling) || hasPenultimateAyim(spelling) ||
             hasGutturalNounStress(spelling)) &&
-            !clusters.some((cluster, index) => index >= lastWordStart &&
-              hasEffectiveStressMarker(cluster, index, positionalHelpers))))) {
+            !finalWordHasStressMark))) {
         primarySyllable = penultimateSyllable;
       }
     } else if (
@@ -1743,6 +1777,9 @@
 
   function applyForcedKamatzGadol(clusters, word, ruleset) {
     const cleaned = stripTropeAndMeteg(word);
+    // The MAM gadol entries for these two verbs come from the pashta readings
+    // in Ezekiel 40:48 and I Kings 11:25. Elsewhere stress determines the vowel.
+    if ((cleaned === "וַיָּמָד" || cleaned === "וַיָּקָץ") && !hasMark(clusters.at(-1), "\u0599")) return;
     let indices = ruleset.exceptions.forcedKamatzGadol?.[cleaned];
     let preserveExistingStress = false;
     if (!Array.isArray(indices)) {
@@ -2173,7 +2210,7 @@
   }
 
   function initialPrefixValue(clusters, index, consonant, vowelOut) {
-    if (index < 0 || index >= clusters.length - 1 || clusters[index].lexicalInitial) {
+    if (index < 0 || index >= clusters.length - 1 || clusters[index].lexicalInitial || clusters[index].suppressPrefixSeparator) {
       return "";
     }
 
@@ -3134,7 +3171,7 @@
       for (let index = 0; index < tokens.length; index += 1) {
         if (this.startsMaqafGroup(tokens, index)) {
           const group = this.collectMaqafGroup(tokens, index);
-          const rendered = this.transliterateMaqafParts(group.words, format, group.verseEnd);
+          const rendered = this.transliterateMaqafParts(group.words, format, group.verseEnd, group.members);
           rendered.parts.forEach((part, partIndex) => {
             if (partIndex > 0) {
               output += printedMaqaf(group.separators[partIndex - 1], rendered.separator);
@@ -3195,7 +3232,7 @@
       for (let index = 0; index < tokens.length; index += 1) {
         if (this.startsMaqafGroup(tokens, index)) {
           const group = this.collectMaqafGroup(tokens, index);
-          output += this.transliterateMaqafGroup(group.words, format, group.verseEnd, group.separators);
+          output += this.transliterateMaqafGroup(group.words, format, group.verseEnd, group.separators, group.members);
           index = group.endIndex;
         } else {
           output += this.transliterateToken(tokens[index], format);
@@ -3214,20 +3251,20 @@
     }
 
     collectMaqafGroup(tokens, startIndex) {
-      const words = [tokens[startIndex].value];
+      const members = [tokens[startIndex]];
       const separators = [];
       let index = startIndex;
 
       while (tokens[index + 1]?.type === "maqaf" && tokens[index + 2]?.type === "hebrew") {
         separators.push(tokens[index + 1].value);
-        words.push(tokens[index + 2].value);
+        members.push(tokens[index + 2]);
         index += 2;
       }
 
-      return { words, separators, endIndex: index, verseEnd: tokens[index].verseEnd };
+      return { members, words: members.map(token => token.value), separators, endIndex: index, verseEnd: tokens[index].verseEnd };
     }
 
-    transliterateMaqafParts(words, format = "text", verseEnd = false) {
+    transliterateMaqafParts(words, format = "text", verseEnd = false, members = []) {
       const options = outputOptions(this.ruleset);
       const clusterGroups = words.map((word) => parseClusters(word));
       const readings = words.map((word, index) => repairMissingHolamMalei(clusterGroups[index], word));
@@ -3244,15 +3281,15 @@
 
       return {
         parts: readings.map((word, index) =>
-          this.transliterateWord(word, clusterGroups[index], true, wordFormat)
+          this.transliterateWord(word, clusterGroups[index], true, wordFormat, false, members[index]?.suppressPrefixSeparator)
         ),
         separator,
         clusterGroups
       };
     }
 
-    transliterateMaqafGroup(words, format = "text", verseEnd = false, separators = []) {
-      const rendered = this.transliterateMaqafParts(words, format, verseEnd);
+    transliterateMaqafGroup(words, format = "text", verseEnd = false, separators = [], members = []) {
+      const rendered = this.transliterateMaqafParts(words, format, verseEnd, members);
       return rendered.parts.map((part, i) =>
         i ? printedMaqaf(separators[i - 1] || MAQAF, rendered.separator) + part : part
       ).join("");
@@ -3275,11 +3312,12 @@
         return token.value;
       }
 
-      return this.transliterateWord(token.value, null, false, format, token.verseEnd);
+      return this.transliterateWord(token.value, null, false, format, token.verseEnd, token.suppressPrefixSeparator);
     }
 
-    transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false) {
+    transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, suppressPrefixSeparator = false) {
       const wordClusters = clusters || parseClusters(word);
+      if (suppressPrefixSeparator && wordClusters.length) wordClusters[0].suppressPrefixSeparator = true;
       if (!stressAssigned) word = repairMissingHolamMalei(wordClusters, word);
       const normalized = normalize(word);
       const cleaned = stripTropeAndMeteg(word);

@@ -515,6 +515,8 @@ Some prayer editions mark a vocal sh'va with the segol cantillation sign. In cor
 
 The same fallback supplies penultimate stress in 130 exact prayer spellings checked against BDB and accented biblical witnesses, including *va-YE-lekh* in the Akedah, *mi-ME-nah* in Ketoret, and *mitz-RAI-mah* in the Haggadah. The regression fixture records the pointed form, biblical reference, marked witness and expected primary IPA for both tzere settings.
 
+Another 185 spellings take their default stress from agreeing biblical verses. In 17 further spellings the beat also determines a vowel. Genesis 21:4 gives *va-YA-mol* for `וַיָּמָל`, and Job 21:14 gives *ḥa-FATZ-nu* for `חָפָצְנוּ`. Some passages preserve a different vowel with the same beat. Ruth 3:15 reads *va-YA-mod*, while Ezekiel 40:48 reads *va-YA-mad*. The exact pointed spelling, any supplied accents, and the surrounding words govern these readings. In a maqaf group the final member supplies the lexical primary stress.
+
 Stress affects:
 
 - kamatz gadol vs kamatz katan
@@ -571,6 +573,8 @@ Examples:
 In Lev Shalem, a conjunctive vav with a full vowel is separated from the following form: `וּמֹשֶׁה` -> `u-mosheh`, a segol/tzere conjunction may produce `ve-`, and `וָבֶטַח` -> `va-vetaḥ`. A conjunctive `וְ־` with sh'va follows the ordinary Lev Shalem sh'va convention and renders as `v'`, as in `וְאָהַבְתָּ` -> `v'ahavta` and `וְלֹא` -> `v'lo`. Lexical initial-vav words are still excluded from prefix formatting; for example, `וְלָד` remains `v'lad` and `וָו` remains `vav`.
 
 Lev Shalem also separates the definite article when its ordinary patach has undergone compensatory lengthening to qamatz before א, ע, or ר. Thus `הָרָעָב` -> `ha-ra·av`, `הָעָם` -> `ha-am`, and `הָאָרֶץ` -> `ha-aretz`. Lexical initial-heh words are excluded from this formatting; for example, `הָרָה` remains `harah`.
+
+Lev Shalem writes `בִגְדֵי` as *vigdei* and `בִקְעָה` as *vik·ah*. The silent sh’va closes the first syllable in both words. Where a pointed form has two analyses, nearby words can identify the prefix. For example, `מִדַּבֵּר` reads *midaber* for the voice speaking in Ezekiel 2:2 and *mi-daber* for “from speaking” in I Samuel 25:17.
 
 In Modern Sephardi and Mishkan Tefilah, maqaf becomes a roman hyphen. In Lev Shalem, maqaf between independent words normally becomes a space; roman hyphens are reserved for attached-morpheme boundaries.
 

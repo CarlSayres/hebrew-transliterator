@@ -7,6 +7,33 @@ const { HebrewRulesets, HebrewTransliterator } = loadTransliterator();
 const { Transliterator } = HebrewTransliterator;
 const audio = new Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 
+test("Lev Shalem separates genuine prefixes and retains the lexical openings in the reviewed passages", () => {
+  const lev = new Transliterator(speech.rulesetForTzere(HebrewRulesets.levShalem, "e"));
+  const fixture = require("node:path").join(__dirname, "fixtures", "bdb-reviewed-prefixes.tsv");
+  const rows = require("node:fs").readFileSync(fixture, "utf8").trim().split(/\r?\n/u).slice(1);
+  assert.equal(rows.length, 46);
+  for (const row of rows) {
+    const [ref, marked, expected] = row.split("\t");
+    for (const snippet of [marked, marked.replace(/[\u0591-\u05af\u05bd]/gu, "")]) {
+      const [before, word, after] = snippet.split(/[‹›]/u);
+      const result = lev.transliterateWithAlignment(before + word + after);
+      const segment = result.segments.find(s => s.sourceStart === before.length && s.sourceEnd === before.length + word.length);
+      assert.ok(segment, ref);
+      assert.equal(result.text.slice(segment.targetStart, segment.targetEnd).toLowerCase(), expected, ref);
+    }
+  }
+  for (const [phrase, expected] of [
+    ["מִדַּבֵּר אֵלָיו", "Mi-daber elav"], // I Samuel 25:17
+    ["מֵעִיר דָּוִד", "Me-ir david"], // I Kings 8:1
+    ["לַפִּיד בּוּז", "La-pid buz"], // Job 12:5
+    ["הַצֵּל עֶשֶׂר", "Ha-tzel eser"], // II Kings 20:9
+    ["בַּעֲדִי עֲדָיִים", "Ba-adi adayim"], // Ezekiel 16:7
+    ["בִּגְדִי", "Bigdi"], ["בִגְדִי", "Vigdi"],
+    ["מִנִּי", "Mi-ni"], ["מִֽלְלַ֡י", "Mil'lai"], ["מֵאֵן יְבָמִי", "Me·en y'vami"],
+    ["בִדְקֵ֣ךְ", "Vidkekh"], ["לַמְנַצֵּחַ", "La-m'natzeaḥ"]
+  ]) assert.equal(lev.transliterate(phrase), expected, phrase);
+});
+
 test("reviewed closed sh’va syllables contrast with printed Lev Shalem vocal readings", () => {
   const lev = new Transliterator(speech.rulesetForTzere(HebrewRulesets.levShalem, "e"));
   for (const [word, display, phoneme] of [
@@ -116,7 +143,7 @@ test("the lexical vav in hooks and the silent nun in Benjamin survive style chan
   assert.equal(lev.transliterate("וּוָוִים"), "U-vavim"); // conjunction plus lexical vav
   assert.equal(lev.transliterate("וְוָוֵיהֶם"), "V'vaveihem");
   assert.equal(lev.transliterate("וָבֶטַח"), "Va-vetaḥ");
-  assert.equal(lev.transliterate("בִגְדֵי"), "Vig'dei"); // separate lexical family
+  assert.equal(lev.transliterate("בִגְדֵי"), "Vigdei");
 });
 
 test("mikveh, minhem, and Vayzata close the opening syllable in display and audio", () => {
