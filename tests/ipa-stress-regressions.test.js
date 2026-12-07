@@ -53,9 +53,10 @@ test("reviewed stress defaults reproduce the vowel and primary accent of each bi
   const fixture = require("node:path").join(__dirname, "fixtures", "bdb-reviewed-stress.tsv");
   const rows = require("node:fs").readFileSync(fixture, "utf8").trim().split(/\r?\n/u)
     .slice(1).map(line => line.split("\t"));
-  assert.equal(new Set(rows.map(row => row[2])).size, 202);
+  assert.equal(new Set(rows.map(row => row[2])).size, 877);
   assert.equal(rows.filter(row => row[0] === "vowel").length, 17);
   assert.equal(rows.filter(row => row[0] === "stress").length, 185);
+  assert.equal(rows.filter(row => row[0] === "single-verse").length, 675);
   for (const [index, choice] of ["e", "ei"].entries()) {
     const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
     const styles = HebrewRulesets.all.map(style =>
@@ -76,6 +77,8 @@ test("reviewed stress defaults reproduce the vowel and primary accent of each bi
 
 test("explicit accents, contrasting verse readings and maqaf govern lexical stress defaults", () => {
   for (const [phrase, first] of [
+    ["אֵבֶר", "ˈʔe.veʁ"], ["אֵבֶ֣ר", "ʔe.ˈveʁ"], // Isaiah 40:31 and an explicitly different beat
+    ["עַל־אֵבֶר", "ʔal.ˈʔe.veʁ"], ["אֵבֶר־אֶחָד", "ʔe.veʁ.ʔe.ˈxad"],
     ["צָפוֹנָה", "t͡sa.ˈfo.na"], ["צָפוֹנָ֣ה", "t͡sa.fo.ˈna"],
     ["וַיָּמָל", "va.ˈja.mol"], ["וַיָּמָ֣ל", "va.ja.ˈmal"],
     ["וַיָּמָל־שָׁם", "va.ja.mol.ˈʃam"],

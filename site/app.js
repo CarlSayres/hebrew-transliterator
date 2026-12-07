@@ -155,7 +155,9 @@
     }
 
     doubleDageshToggle.checked = Boolean(preferences.doubleDagesh);
-    stressMarkToggle.checked = Boolean(preferences.stressMarks);
+    if (typeof preferences.stressMarks === "boolean") {
+      stressMarkToggle.checked = preferences.stressMarks;
+    }
     if (Number.isFinite(preferences.audioSpeed) && preferences.audioSpeed >= -50 && preferences.audioSpeed <= 50) {
       audioSpeed.value = preferences.audioSpeed;
     }

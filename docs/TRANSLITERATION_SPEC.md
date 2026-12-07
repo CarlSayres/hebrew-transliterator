@@ -519,6 +519,8 @@ Another 185 spellings take their default stress from agreeing biblical verses. I
 
 I Samuel 28:24 reads *va-TA-lash*. II Samuel 13:8 reads *va-TA-losh* in the phrase with `וַתְּלַבֵּב`. Job 22:28 reads *ve-ya-kom* before `לָךְ`, including when the two words share a maqaf. In Isaiah 66:7, `וְהִמְלִיטָה זָכָר` has stress on *li*. In Hosea 12:5 both the initial patach and the WLC initial kamatz give *va-YA-sar*.
 
+For 675 additional pointed spellings, a single accented Tanach verse supplies the default primary stress. For example, אֵבֶר takes first-syllable stress as in Isaiah 40:31, and אִגֶּרֶת takes middle-syllable stress as in Esther 9:29. The same defaults apply to pointed text in prayers and pasted passages. A locating accent supplied in the text takes precedence. The `single-verse` rows in the [regression fixture](../tests/fixtures/bdb-reviewed-stress.tsv) record each spelling, reference, accented word and expected pronunciation.
+
 Stress affects:
 
 - kamatz gadol vs kamatz katan

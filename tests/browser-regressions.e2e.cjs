@@ -90,6 +90,23 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await page.goto(site);
     const editor = page.locator("#hebrewInput");
     const output = page.locator("#transliterationOutput");
+    const stressMarks = page.locator("#stressMarkToggle");
+    assert.equal(await page.inputValue("#styleSelect"), "mishkanTefilah");
+    assert.equal(await stressMarks.isChecked(), true);
+    await editor.fill("אֵבֶר אִגֶּרֶת");
+    assert.equal((await output.textContent()).normalize("NFC"), "Éiver igéret");
+
+    // A partial preference cookie keeps the saved style and inherits the new stress default.
+    await page.context().addCookies([{ name: "ht_preferences", url: site,
+      value: encodeURIComponent(JSON.stringify({ version: 1, style: "levShalem" })) }]);
+    await page.reload();
+    assert.equal(await page.inputValue("#styleSelect"), "levShalem");
+    assert.equal(await stressMarks.isChecked(), true);
+    await stressMarks.uncheck();
+    await page.reload();
+    assert.equal(await page.inputValue("#styleSelect"), "levShalem");
+    assert.equal(await stressMarks.isChecked(), false);
+    await page.selectOption("#styleSelect", "mishkanTefilah");
     await editor.fill("לָךְ מֶלֶךְ");
     assert.equal(await output.textContent(), "Lach melech");
     // Native mouse Back, browser Forward and the green button share a history.
