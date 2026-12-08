@@ -387,7 +387,7 @@ Examples:
 | הִ֖וא | hi | feminine pronoun exception |
 | הֽוּא | hu | masculine pronoun exception |
 | הַהִ֖וא | hahi | prefixed feminine pronoun exception |
-| הָיְתָ֥ה | hayetah | exception |
+| הָיְתָ֥ה | hayetah | vocal yod-sh’va |
 | שְׁתַּיִם | shtayim | exception |
 | שְׁתֵּי | shtei | exception |
 | מִשְׁנֶ֔ה | mishneh | initial mem is root letter, not prefix |
@@ -463,7 +463,11 @@ After conjunctive shuruk (`וּ`), the following sh'va is treated as sh'va nach 
 
 If the letter after initial conjunctive shuruk is an attached prefix letter (`ב`, `כ`, `ל`, or `מ`) with sh'va before another consonant, that sh'va remains silent even when the shuruk has meteg, as in `וּֽבְשׇׁכְבְּךָ֖` -> `uv·shokhbekha`.
 
-In Lev Shalem, initial conjunctive shuruk is output as `u-`.
+Lev Shalem normally writes initial conjunctive shuruk as `u-`. All three styles write `וּבְנֵי` as `uv-nei`, including before a suffix. The bet closes the first syllable even when a siddur places an editorial segol on its sh’va. The same sign on the khaf in `לִכְבוֹד` or `וְלִכְבוֹד` leaves that sh’va silent.
+
+In `הָיְתָה` the yod has a vocal sh’va. All styles spell out the three syllables as `hayetah`, including after a prefix. Written accents still determine stress.
+
+A short prefix vowel alone does not make a guttural’s simple sh’va vocal. The heh closes the first syllable in `מִהְיוֹת` (*mih-yot*), as does the ḥet in `לַחְקֹר` (*laḥ-kor*). A written ḥataf retains its vowel. In the hitpael participle pattern `מִתְקַטֵּל`, the undotted tav closes *mit*, including in `מִתְאַבֵּק` (*mit-a-bek*).
 
 Lev Shalem also recognizes `שֶׁ־` as a second prefix after an attached vocal-sh'va prefix or `מִ־`. Thus `בְשֶׁלִּי` becomes `v'she-li` (or `בְּשֶׁלִּי` -> `b'she-li`), while `מִשֶּׁלָּנוּ` becomes `mi-she-lanu`. The lexical lookup prevents false division in forms such as `בְשֶׁלֶג` -> `v'sheleg`. The distinct biblical word `בַּשֶּׁלִי` has contracted `בַּ־` followed by lexical `שֶׁלִי` and remains `ba-sheli`.
 
@@ -775,7 +779,7 @@ Style-specific examples:
 | וּמְקַיֵּם | um·kayem | u-m'kayem | um-kayeim |
 | וּנְשַׁבֵּחֲךָ | un·shabeḥakha | u-n'shabeiḥakha | un-shabeḥacha |
 | וַיְהִי | vayehi | va-y'hi | vay'hi |
-| הָיְתָה | hayetah | haitah | hay'tah |
+| הָיְתָה | hayetah | hayetah | hayetah |
 | בְּעָלְמָא | be·alma | b'alma | b'alma |
 | וּלְעָלְמֵי | ul·almei | u-l'almei | ul-almei |
 | דְכָל | dekhol | d'khol | d'chol |
@@ -813,7 +817,7 @@ Style-specific examples:
 | הִ֖וא | hi | feminine pronoun exception |
 | הֽוּא | hu | masculine pronoun exception |
 | הַהִ֖וא | hahi | prefixed feminine pronoun exception |
-| הָיְתָ֥ה | hayetah | exception |
+| הָיְתָ֥ה | hayetah | vocal yod-sh’va |
 | שְׁתַּיִם | shtayim | exception |
 | שְׁתֵּי | shtei | exception |
 | מִשְׁנֶ֔ה | mishneh | initial mem is root letter, not prefix |

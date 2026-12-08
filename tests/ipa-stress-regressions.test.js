@@ -114,6 +114,20 @@ test("initial dagesh, a supplied accent and the end of a maqaf group remain inde
   ]) assert.deepEqual(ipa(text), [expected], text);
 });
 
+test("areshet and imperative bo'i retain penultimate prayer stress in display and audio", () => {
+  for (const [word, display, phoneme] of [
+    ["אֲרֶשֶׁת", /^Aréshet$/u, "ʔa.ˈʁe.ʃet"],
+    ["וַאֲרֶשֶׁת", /^Va[·-]aréshet$/u, "va.ʔa.ˈʁe.ʃet"], // Psalm 21:3
+    ["בֹּאִי", /^Bó[·-]i$/u, "ˈbo.ʔi"], ["בּוֹאִי", /^Bó[·-]i$/u, "ˈbo.ʔi"]
+  ]) {
+    for (const style of HebrewRulesets.all) {
+      const tool = new HebrewTransliterator.Transliterator(style);
+      assert.match(tool.transliterateWithStressMarks(word).normalize("NFC"), display);
+    }
+    assert.deepEqual(ipa(word), [phoneme], word);
+  }
+});
+
 test("unaccented quotations recover the local verse stress, including in an audio selection", () => {
   for (const [phrase, index, expected] of [
     ["קוּמִי אוֹרִי", 0, "ˈku.mi"], ["קוּמִי אוֹרִי", 1, "ˈʔo.ʁi"],
@@ -125,6 +139,10 @@ test("unaccented quotations recover the local verse stress, including in an audi
     ["בְּאֵרָה שָּׁבַע", 0, "be.ˈʔe.ʁa"], ["בְּאֵרָה בְנוֹ", 0, "be.ʔe.ˈʁa"],
     ["אָנָה נָפָל", 0, "ˈʔa.na"], ["אָנָה אֲנַחְנוּ", 0, "ʔa.ˈna"],
     ["וַיֹּאמֶר בֹּאִי אֵשֶׁת", 1, "ˈbo.ʔi"], ["עַד־בֹּאִי אֵלֶיךָ", 0, "ʔad.bo.ˈʔi"],
+    ["אֲרֶשֶׁת שְׂפָתֵינוּ", 0, "ʔa.ˈʁe.ʃet"], ["בֹּאִי כַלָּה", 0, "ˈbo.ʔi"],
+    ["בּוֹאִי בְשָׁלוֹם", 0, "ˈbo.ʔi"], ["עַד בֹּאִי בְשָׁלוֹם", 1, "bo.ˈʔi"],
+    ["עַד־בּוֹאִי אֵלֶיךָ", 0, "ʔad.bo.ˈʔi"], ["עַד־בֹּ֣אִי", 0, "ʔad.ˈbo.ʔi"],
+    ["בֹּאִ֥י", 0, "bo.ˈʔi"], ["עֵד בֹּאִי", 1, "ˈbo.ʔi"],
     ["כִּי־מָרָה נֶפֶשׁ", 0, "ki.ˈma.ʁa"], ["מָרָה", 0, "ma.ˈʁa"],
     ["קָרְבָה אֶל־נַפְשִׁי", 0, "koʁ.ˈva"], ["קָרְבָ֣ה אֶל־נַפְשִׁי", 0, "koʁ.ˈva"],
     ["קָרְבָה שְׁנַת", 0, "ka.ʁe.ˈva"], ["קָרְבָה אֶל־הָעִיר", 0, "ka.ʁe.ˈva"]
@@ -219,6 +237,18 @@ test("a sole locating accent before a reduced vowel sets primary stress", () => 
   }
   const verse = require("./fixtures/genesis/source.json").chapters[17].verses[5].hebrew;
   assert.ok(ipa(verse).includes("ha.ˈʔo.he.la"));
+});
+
+test("reviewed sh'vas retain their syllables and the stress of the source text", () => {
+  for (const tzere of ["e", "ei"]) {
+    const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, tzere));
+    for (const [word, expected] of [
+      ["וּבְנֵי", "uv.ˈnej"], ["וּבְ֒נֵי", "uv.ˈnej"],
+      ["וּֽבְ֒נֵ֥י", "ˌuv.ˈnej"], ["וּבְ֒נֵי־יִשְׂרָאֵל", tzere === "e" ? "uv.nej.jis.ʁa.ˈʔel" : "uv.nej.jis.ʁa.ˈʔejl"],
+      ["וְלִכְ֒בוֹד", "ve.lix.ˈvod"], ["לִכְ֒בוֹד", "lix.ˈvod"],
+      ["הָיְתָה", "ha.je.ˈta"], ["וְהָיְתָה", "ve.ha.je.ˈta"], ["הָ֥יְתָה", "ˈha.je.ta"]
+    ]) assert.deepEqual(speech.prepareAzureHebrew(word, voice).lexicon.map(entry => entry.phoneme), [expected], word);
+  }
 });
 
 test("initial meteg survives the different spellings of vayehi and hayetah", () => {

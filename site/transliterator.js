@@ -322,7 +322,6 @@
     ["אֵיכָ֖כָה", null, "אלבשנה אטנפם"], // Song of Songs 5:3
     ["בְּאֵ֣רָה", null, "שבע"], // Genesis 46:1, toward Beersheba
     ["אָ֣נָה", null, "נפל"], // II Kings 6:6
-    ["בֹּ֖אִי", "ויאמר", "אשת"], // I Kings 14:6
     ["מָ֙רָה֙", "כי", "נפש"], // I Samuel 30:6
     ["בָּ֔אָה", "השמש", "ועלטה"], // Genesis 15:17
     ["בָּ֣אָה", "והשמעה והשמועה", "עד"] // I Kings 2:28
@@ -368,6 +367,15 @@
         continue;
       }
       const spelling = stripTropeAndMeteg(token.value);
+      // After עַד, בֹּאִי means “my coming” (Genesis 48:5, I Kings 22:27).
+      // The imperative “come” has its own lexical stress in both spellings.
+      if (token.value === "בֹּאִי" || token.value === "בּוֹאִי") {
+        const gap = tokens[i - 1], previous = tokens[i - 2];
+        if (previous?.type === "hebrew" && stripTropeAndMeteg(previous.value) === "עַד" &&
+            (gap.type === "maqaf" || /^\s+$/u.test(gap.value))) {
+          token.value = token.spokenReading = token.value.replace("אִ", "אִ֥");
+        }
+      }
       // Psalm 69:19 points the imperative "draw near to my soul" with
       // kamatz katan. Deuteronomy 15:9 has a long vowel in "the year is near".
       if (spelling === "קָרְבָה" && token.value.startsWith("קָר") &&
@@ -794,6 +802,24 @@
       }
     }
 
+    // The bet closes uv in uv-nei and its inflections. Some siddurim put
+    // an editorial segol on that sh'va, or on the silent khaf in likhvod.
+    // Discard only that sign on that letter before assigning stress.
+    if (clusters[1]?.base === "ב" && hasShuruk(clusters[0]) &&
+        stripTropeAndMeteg(word).startsWith("וּבְנֵי")) {
+      clusters[1].closesUvnei = true;
+      clusters[1].marks = clusters[1].marks.filter(mark => mark !== "\u0592");
+    }
+    const khaf = clusters.at(-4);
+    if (khaf?.base === "כ" && hasMark(khaf, "\u0592") &&
+        /^(?:וְ)?לִכְבוֹד$/u.test(stripTropeAndMeteg(word))) {
+      khaf.marks = khaf.marks.filter(mark => mark !== "\u0592");
+    }
+    // The enlarged sh'va in Lev Shalem's hayetah also applies after a prefix.
+    if (clusters.at(-3)?.base === "י" && stripTropeAndMeteg(word).endsWith("הָיְתָה")) {
+      clusters.at(-3).hayetahYod = true;
+    }
+
     // Definite ba-/la-/ka-/ha- doubles the opening letter of yom and shamayim.
     // Prayer editions sometimes omit this dot (Exodus 13:8, 1 Chronicles 29:11).
     const articleIndex = clusters[0]?.base === "ו" && hasMark(clusters[0], MARKS.SHEVA) ? 1 : 0;
@@ -1106,24 +1132,32 @@
     return hasMark(cluster, MARKS.SEGOL);
   }
 
-  function isIgnoredInitialPrefix(cluster, ruleset) {
-    if (!cluster) {
-      return false;
+  function prefixLicensesVocalSheva(clusters, index, ruleset) {
+    const prefix = clusters[index - 1];
+    const stem = clusters[index];
+    // A short prefix vowel alone does not make a guttural's simple sh'va
+    // vocal (מִהְיוֹת, לַחְקֹר). An explicitly written hataf is a vowel.
+    if ("אהחע".includes(stem.base)) return false;
+
+    if (prefix.base === "מ" && hasHiriq(prefix)) {
+      // In מִתְקַטֵּל and its inflections the tav closes mit. The patach
+      // on the first radical and doubling of the second identify the stem.
+      return !(stem.base === "ת" && index + 3 < clusters.length &&
+        hasPatach(clusters[index + 1]) && hasMark(clusters[index + 2], MARKS.DAGESH));
     }
 
     return (
-      (cluster.base === "כ" && hasMark(cluster, MARKS.DAGESH) && hasPatach(cluster)) ||
-      (cluster.base === "מ" && hasHiriq(cluster)) ||
+      (prefix.base === "כ" && hasMark(prefix, MARKS.DAGESH) && hasPatach(prefix)) ||
       (
         ruleset?.output?.undageshedBetHiriqPrefix &&
-        cluster.base === "ב" &&
-        !hasMark(cluster, MARKS.DAGESH) &&
-        hasHiriq(cluster)
+        prefix.base === "ב" &&
+        !hasMark(prefix, MARKS.DAGESH) &&
+        hasHiriq(prefix)
       ) ||
-      (cluster.base === "ש" && hasMark(cluster, MARKS.SHIN_DOT) && hasSegol(cluster)) ||
-      (cluster.base === "ב" && hasMark(cluster, MARKS.DAGESH) && hasPatach(cluster)) ||
-      (cluster.base === "ל" && hasPatach(cluster)) ||
-      (cluster.base === "ה" && hasPatach(cluster))
+      (prefix.base === "ש" && hasMark(prefix, MARKS.SHIN_DOT) && hasSegol(prefix)) ||
+      (prefix.base === "ב" && hasMark(prefix, MARKS.DAGESH) && hasPatach(prefix)) ||
+      (prefix.base === "ל" && hasPatach(prefix)) ||
+      (prefix.base === "ה" && hasPatach(prefix))
     );
   }
 
@@ -1686,6 +1720,11 @@
         finalFormBase(clusters[index + 1].base) === finalFormBase(cluster.base)
       );
 
+      if (cluster.closesUvnei || cluster.hayetahYod) {
+        cluster.sheva = cluster.hayetahYod ? "vocal" : "silent";
+        return;
+      }
+
       // Intrinsic evidence on the sh'va-bearing consonant remains decisive.
       if (
         index === 0 ||
@@ -1790,7 +1829,7 @@
       const followsInitialPrefix =
         (index === 1 || followsStackedArticle(clusters, index, ruleset)) &&
         previous &&
-        isIgnoredInitialPrefix(previous, ruleset);
+        prefixLicensesVocalSheva(clusters, index, ruleset);
       const followsVavPatachYod = followsVavPatachYodPrefix(clusters, index);
       const vocal =
         tavSecondPersonSuffix ||
@@ -2917,7 +2956,7 @@
         ) {
           add(options.vowelSeparator);
         }
-        add(index === 0 ? options.conjunctiveShuruk : ruleset.vowels.shuruk,
+        add(index === 0 && !clusters[1]?.closesUvnei ? options.conjunctiveShuruk : ruleset.vowels.shuruk,
           forIPA ? vowelStress : displayedStressKind(cluster));
         return;
       }
@@ -2947,7 +2986,7 @@
           startsConsonantSyllableAfterClosedConsonant(clusters, index, consonant)
         )
       ) {
-        add(options.consonantSeparator);
+        add(clusters[index - 1].closesUvnei ? "-" : options.consonantSeparator);
       }
 
       if (
@@ -2986,7 +3025,8 @@
       }
 
       if (cluster.sheva === "vocal" && !renderedPrefixSheva) {
-        add(ruleset.vowels.vocalSheva, clusterOutputStress);
+        const vowel = ruleset.vowels.vocalSheva;
+        add(cluster.hayetahYod && vowel === "'" ? "e" : vowel, clusterOutputStress);
       }
     });
 
@@ -3412,8 +3452,7 @@
         stressOverride ? stressMarkedVowelGroup(value, stressOverride) : value
       );
 
-      if (exact && usesStressMarks(format) && hasMeteg(wordClusters[0]) &&
-          (cleaned === "וַיְהִי" || cleaned === "הָיְתָה")) {
+      if (exact && usesStressMarks(format) && hasMeteg(wordClusters[0]) && cleaned === "וַיְהִי") {
         // The two written vowels are the first and last in every style.
         // The intervening yod-sh'va can add an e in the speech spelling.
         if (!stressAssigned) assignStress(wordClusters, this.ruleset, verseEnd);

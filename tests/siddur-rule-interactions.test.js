@@ -68,6 +68,21 @@ test("lexical he forms do not masquerade as the article", () => {
   ]);
 });
 
+test("short prefixes and the hitpael participle keep their closed first syllable", () => {
+  for (const style of window.HebrewRulesets.all) {
+    const tool = new Transliterator(speech.rulesetForTzere(style, "e"));
+    const mishkan = style.id === "mishkanTefilah";
+    assert.equal(tool.transliterate("מִהְיוֹת"), "Mihyot");
+    assert.equal(tool.transliterate("לַחְקֹר"), mishkan ? "Lachkor" : "Laḥkor");
+    assert.equal(tool.transliterate("מִתְאַבֵּק"), mishkan ? "Mit-abek" : "Mit·abek");
+  }
+  checkCases([
+    ["מִהְיֹ֣ת", "Mihyot"], ["לַחְקוֹר", "Laḥkor"], ["לַחֲבֹשׁ", "Laḥavosh"],
+    ["מִתְאַבֶּקֶת", "Mit·abeket"], ["מִתְקַבֵּל", "Mitkabeil"],
+    ["מִתְּחִלָּה", "Mi-t'ḥilah"], ["מִשְׁמַנֵּי", "Mi-sh'manei"]
+  ]);
+});
+
 test("siddur-only silent sh'va decisions stay narrow", () => {
   checkCases([
     ["אוּקִימְנָא", "Ukimna"], ["אֹהַבְךָ", "Ohavkha"],
@@ -86,23 +101,24 @@ test("final letter forms participate in the identical-letter rule", () => {
 });
 
 test("conjunctive shuruk keeps the following sh'va silent, including uvnei", () => {
-  const expectedByStyle = {
-    modernSefardi: ["Uv·nei", "Uv·neihem"],
-    levShalem: ["U-v'nei", "U-v'neihem"],
-    mishkanTefilah: ["Uv-nei", "Uv-neihem"]
-  };
   for (const candidate of window.HebrewRulesets.all) {
     const candidateEngine = new Transliterator(candidate);
-    for (const [index, input] of ["וּבְנֵי", "וּבְנֵיהֶם"].entries()) {
+    for (const [input, expected] of [
+      ["וּבְנֵי", "Uv-nei"], ["וּבְ֒נֵי", "Uv-nei"],
+      ["וּבְנֵיהֶם", "Uv-neihem"], ["וּבְנֵיכֶם", candidate.id === "mishkanTefilah" ? "Uv-neichem" : "Uv-neikhem"]
+    ]) {
       const clusters = internals.parseClusters(input);
       internals.classifyShevas(clusters, candidate);
       assert.equal(clusters[1].sheva, "silent", `${candidate.id}: ${input} classification`);
-      assert.equal(
-        candidateEngine.transliterate(input),
-        expectedByStyle[candidate.id][index],
-        `${candidate.id}: ${input}`
-      );
+      assert.equal(candidateEngine.transliterate(input), expected);
+      assert.equal(candidateEngine.transliterateWithStressMarks(input), expected);
     }
+    const likhvod = "וְלִכְבוֹד";
+    assert.equal(candidateEngine.transliterateWithStressMarks("וְלִכְ֒בוֹד"),
+      candidateEngine.transliterateWithStressMarks(likhvod));
+    assert.equal(candidateEngine.transliterate("הָיְתָה"), "Hayetah");
+    assert.match(candidateEngine.transliterate("וְהָיְתָה"), /hayetah$/u);
+    assert.equal(candidateEngine.transliterateWithStressMarks("הָ֥יְתָה").normalize("NFC"), "Háyetah");
   }
 });
 
@@ -297,6 +313,9 @@ test("audio lexicon uses corrected classifications and retains the tzere choice"
       ["וְקִיַּמְתָּֽנוּ", "ve.ki.jam.ˈta.nu"],
       ["וַיֶּחֱשׂף", "va.je.xe.ˈsof"],
       ["זִיו", "ˈziv"],
+      ["מִהְיוֹת", "mih.ˈjot"],
+      ["לַחְקֹר", "lax.ˈkoʁ"],
+      ["מִתְאַבֵּק", tzere === "ei" ? "mit.ʔa.ˈbejk" : "mit.ʔa.ˈbek"],
       ["וּבְנֵי", "uv.ˈnej"],
       ["וּפָקְדֵֽנוּ", tzere === "ei" ? "u.fok.ˈdej.nu" : "u.fok.ˈde.nu"]
     ]) {

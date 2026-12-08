@@ -104,7 +104,6 @@
     "הִוא": "hi",
     "הֽוּא": "hu",
     "הַהִוא": "hahi",
-    "הָיְתָה": "hayetah",
     "שְׁתַּיִם": "shtayim",
     "שְׁתֵּי": "shtei",
     "יִשרָאֵל": "yisrael",
@@ -387,6 +386,7 @@
   const lexicalStressLetter = Object.create(null);
   for (const marked of `
 הָ֫לְאָה חָפָ֫צְנוּ שָׂמָ֫תְהוּ הַיָּ֫מָּה
+אֲרֶ֫שֶׁת וַאֲרֶ֫שֶׁת בֹּ֫אִי בּוֹ֫אִי
 תֶּחֱזֶ֫ינָה וּלְיֶ֫תֶר וַתָּ֫לׇשׁ נָפֹ֫שׁוּ קַרְנַ֫יִן וְקַרְנַ֫יִן רַגְלַ֫יִן
 וָיָּ֫שַׂר וַיָּ֫שַׂר
 וַיָּ֫מׇד וַיָּ֫קׇץ וַיָּ֫גׇז וַתָּ֫גׇר וַיָּ֫הׇם וַתָּ֫חׇס וַיָּ֫חׇם וַיָּ֫מׇל
@@ -899,7 +899,6 @@
   levShalem.exceptions.exactWords["בְּעָלְמָא".normalize("NFD")] = "b'alma";
   levShalem.exceptions.exactWords["דְכָל".normalize("NFD")] = "d'khol";
   levShalem.exceptions.exactWords["וַיְהִי".normalize("NFD")] = "va-y'hi";
-  levShalem.exceptions.exactWords["הָיְתָה".normalize("NFD")] = "haitah";
   levShalem.exceptions.exactWords["וּלְעָלְמֵי".normalize("NFD")] = "u-l'almei";
   levShalem.exceptions.exactWords["וְלא".normalize("NFD")] = "v'lo";
   levShalem.exceptions.exactWords["וְעָרְבָה".normalize("NFD")] = "v'arvah";
@@ -934,7 +933,6 @@
   mishkanTefilah.exceptions.exactWords["אֱלֹהֵיכֶם".normalize("NFD")] = "Eloheichem";
   mishkanTefilah.exceptions.exactWords["אֱלֹהֵיכֶן".normalize("NFD")] = "Eloheichen";
   mishkanTefilah.exceptions.exactWords["וַיְהִי".normalize("NFD")] = "vay'hi";
-  mishkanTefilah.exceptions.exactWords["הָיְתָה".normalize("NFD")] = "hay'tah";
   mishkanTefilah.exceptions.exactWords["וְלא".normalize("NFD")] = "v'lo";
   mishkanTefilah.exceptions.exactWords["וְכָל".normalize("NFD")] = "v'chol";
   mishkanTefilah.exceptions.exactWords["כְּכָל".normalize("NFD")] = "k'chol";
