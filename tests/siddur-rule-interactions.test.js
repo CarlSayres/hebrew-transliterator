@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { loadTransliterator } = require("../scripts/genesis-audit");
 const speech = require("../site/speech");
 
@@ -91,6 +93,100 @@ test("siddur-only silent sh'va decisions stay narrow", () => {
     ["בַּרְתּוֹתָא", "Bartota"],
     ["וּפָקְדֵֽנוּ", "U-fokdeinu"]
   ]);
+});
+
+test("weak-root and defectively pointed participles close mit in display and speech", () => {
+  const words = `מִתְנַהֵג מִתְיָרֵא מִתְוַדֶה מִתְפַּלֵל מִתְחַשֵׁב מִתְחַלֵק
+    מִתְחַרְטִים מִתְחָרֵט מִתְפָּאֵר מִתְגָּאִים מִתְגָּאֶה מִתְכַּהֵן`.split(/\s+/u);
+  for (const style of window.HebrewRulesets.all) {
+    const t = new Transliterator(style);
+    for (const word of words) assert.match(t.transliterate(word), /^Mit[^e']/u, word);
+  }
+  for (const tzere of ["e", "ei"]) {
+    const t = new Transliterator(speech.speechRuleset(window.HebrewRulesets.speechEnglish, tzere));
+    for (const word of words) assert.match(speech.lexiconEntries(word, t)[0].phoneme, /^mit\./u, word);
+    assert.match(speech.lexiconEntries("מִתְּחִלָּה", t)[0].phoneme, /^mi\.te\./u);
+  }
+});
+
+test("contracted infinitives and lexical mem have closed openings in text and IPA", () => {
+  const cases = [
+    ["הַקְרִ֜יב", "Hakriv", "hak"], ["הַשְׁמִיעִ֖נִי", "Hashmi·ini", "haʃ"],
+    ["הַכְשֵׁ֖יר", "Hakhsheir", "hax"], ["הַכְשֵׁ֖ר", "Hakhsher", "hax"],
+    ["לַנְחֹתָ֣ם", "Lanḥotam", "lan"], ["לַצְבּ֥וֹת", "Latzbot", "lat͡s"],
+    ["לַרְאֹֽתְכֶם֙", "Lar·ot'khem", "laʁ"], ["לַשְׁמִ֖ד", "Lashmid", "laʃ"],
+    ["לַסְתִּ֣ר", "Lastir", "las"], ["לַמְר֖וֹת", "Lamrot", "lam"],
+    ["לַֽמְר֥וֹת", "Lam'rot", "ˌla"], ["לַֽמְח֥וֹת", "Lam'ḥot", "ˌla"],
+    ["מִנְהַג", "Minhag", "min"], ["מִנְיַן", "Minyan", "min"],
+    ["מִנְחָתֵנוּ", "Minḥatenu", "min"], ["מִצְוֹתֶיהָ", "Mitzvoteha", "mit͡s"],
+    ["מִצְוֺתֶיהָ", "Mitzvoteha", "mit͡s"], ["מִשְׁפָּטָו", "Mishpatav", "miʃ"],
+    ["מִשְׁפָּטֵינוּ", "Mishpateinu", "miʃ"], ["מִנְעָלֶךָ", "Min·alekha", "min"],
+    ["מִזְבְּחֹתָו", "Mizb'ḥotav", "miz"], ["מִבְרָחָו", "Mivraḥav", "miv"]
+  ];
+  const t = new Transliterator(speech.rulesetForTzere(rules, "e"));
+  const voice = new Transliterator(speech.speechRuleset(window.HebrewRulesets.speechEnglish, "e"));
+  for (const [word, displayed, firstSyllable] of cases) {
+    assert.equal(t.transliterate(word), displayed, word);
+    assert.equal(speech.lexiconEntries(word, voice)[0].phoneme.split(".")[0], firstSyllable, word);
+  }
+});
+
+test("the 36 printed siddur comparisons ignore only the reviewed editorial sign", () => {
+  const examples = `בִּרְ֒קִֽיעַ בִּנְ֒ךָ וְהַיְ֒בוּסִי בִּמְ֒קוֹם וּבִשְׁ֒עָרֶֽיךָ בִּקְ֒הַל בִּלְ֒בָבוֹ הַיְ֒שׁוּעָה
+    בִּטְ֒חוּ בִּגְ֒בוּרָה בִּרְ֒צוֹנְ֒ךָ לַיְ֒שָׁרִים בִּשְׁ֒מֵי כַּיְ֒רִיעָה בִּתְ֒הִלָּתֶֽךָ בִּגְ֒רוֹנָם בִּלְ֒שׁוֹן
+    בִּמְ֒רוֹמָיו בִּהְ֒יוֹתְ֒כֶם בִּמְ֒שִׁיחָי וּבִנְ֒בִיאַי בִּמְ֒קֹמוֹ וּבִדְ֒בַר וּבִשְׁ֒מֵי בִּמְ֒הֵרָה
+    בִּכְ֒לָל וּבִזְ֒מַן בִּרְ֒כָתָא בִּשְׁ֒בָחוֹת וּבִזְ֒מִירוֹת בִּקְ֒דֻשָּׁה וּבִנְ֒עִימָה בִּתְ֒שׁוּבָה
+    בִּשְׁ֒לוֹמֶֽךָ בִּקְ֒דֻשָּׁתוֹ הַיְ֒צוּרִים`.split(/\s+/u);
+  for (const style of window.HebrewRulesets.all) {
+    const t = new Transliterator(style);
+    for (const word of examples) {
+      const expected = word.replace("\u0592", "");
+      assert.equal(t.transliterateWithStressMarks(word), t.transliterateWithStressMarks(expected), word);
+    }
+  }
+  for (const tzere of ["e", "ei"]) {
+    const t = new Transliterator(speech.speechRuleset(window.HebrewRulesets.speechEnglish, tzere));
+    for (const word of examples) {
+      const expected = word.replace("\u0592", "");
+      assert.equal(speech.lexiconEntries(word, t)[0].phoneme, speech.lexiconEntries(expected, t)[0].phoneme, word);
+    }
+  }
+});
+
+test("Hodu keeps the tav vocal and the heh silent with both editorial signs present", () => {
+  const word = "בִּהְ֒יוֹתְ֒כֶם";
+  const readings = {modernSefardi: "Bihyotekhem", levShalem: "Bihyot'khem", mishkanTefilah: "Bihyot'chem"};
+  for (const passage of [word, word + " מְתֵי מִסְפָּר"]) {
+    for (const style of window.HebrewRulesets.all) {
+      const t = new Transliterator(style);
+      assert.equal(t.transliterate(passage).split(" ")[0], readings[style.id]);
+    }
+    for (const tzere of ["e", "ei"]) {
+      const t = new Transliterator(speech.speechRuleset(window.HebrewRulesets.speechEnglish, tzere));
+      const first = speech.prepareAzureHebrew(passage, t).lexicon[0];
+      assert.equal(first.grapheme.normalize("NFD"), word.normalize("NFD"));
+      assert.equal(first.phoneme, "bih.jo.te.ˈxem");
+      assert.equal(speech.lexiconEntries("מִקְ֒וֵה", t)[0].phoneme.split(".")[1], "ke");
+    }
+  }
+});
+
+test("retired sh'va exceptions retain all three displays and both audio readings", () => {
+  const rows = fs.readFileSync(path.join(__dirname, "fixtures/short-prefix-readings.tsv"), "utf8")
+    .trimEnd().split(/\r?\n/u).slice(1);
+  const styles = window.HebrewRulesets.all.map(r => new Transliterator(r));
+  const voices = ["e", "ei"].map(v => new Transliterator(speech.speechRuleset(window.HebrewRulesets.speechEnglish, v)));
+  assert.equal(rows.length, 130);
+  for (const row of rows) {
+    const [word, ...expected] = row.split("\t");
+    for (const table of [rules.exceptions.silentInitialPrefixSheva, rules.exceptions.silentShevaByWord]) {
+      assert.equal(table[word.normalize("NFD")], undefined, word);
+    }
+    assert.deepEqual([
+      ...styles.map(t => t.transliterate(word)),
+      ...voices.map(t => speech.lexiconEntries(word, t)[0].phoneme)
+    ], expected, word);
+  }
 });
 
 test("final letter forms participate in the identical-letter rule", () => {

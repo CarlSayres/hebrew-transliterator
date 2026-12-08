@@ -143,7 +143,6 @@
     "מִנְהֶם": true, // Job 11:20, מִן plus the suffix for “them”
     "בִנְיָמִן": true,
     "בִנְיָמִין": true,
-    "לַחְמָם": true,
     "מִזְבֵּחַ": true,
     "מִזְבְּחוֹת": true,
     "מִנְחָה": true,
@@ -171,9 +170,21 @@
     "הַשְׁתָּא": true,
     "הַנְחִילֵנוּ": true,
     "הַסְתִּירֵם": true,
+    "הַקְרִיב": true,
+    "הַשְׁמִיעִנִי": true,
+    "הַכְשֵׁיר": true, // Ecclesiastes 10:10, also written הַכְשֵׁר.
+    // Lexical mem in construct forms, possessives and defective spellings.
+    "מִנְהַג": true,
+    "מִנְיַן": true,
+    "מִנְחָתֵנוּ": true,
+    "מִצְוֺתֶיהָ": true,
+    "מִשְׁפָּטָו": true,
+    "מִשְׁפָּטֵינוּ": true,
+    "מִנְעָלֶךָ": true,
+    "מִזְבְּחֹתָו": true,
+    "מִבְרָחָו": true,
     // Reviewed Lev Shalem lexical/assimilated forms. Preserve the general
     // hiriq-prefix rule for forms such as מִשְׁמַנֵּי.
-    "מִתְנַשְּׂאִים": true,
     "מִשְׁאֲלוֹת": true,
     "מִשְׁאֲלוֹתֵינוּ": true,
     "מִשְׁאֲלִין": true,
@@ -186,11 +197,7 @@
     "מִשְׂגַּבֵּנוּ": true,
     "מִתְפַּלְלִים": true,
     "מִשְׁכְּבוֹתֵיהֶם": true,
-    "מִתְעַנִּין": true,
     "מִתְיַחֲדִין": true,
-    "מִתְעַבְּרִין": true,
-    "מִתְעַטְּרִין": true,
-    "מִתְעַטֵּף": true,
     "מִקְצֵה": true,
     "בִמְנוּחָתֵנוּ": true,
     "בִשְׁמַיָּא": true,
@@ -539,7 +546,6 @@
     "תַּחְגֹּרְנָה": [3],
     "נַחֲלַתְכֶם": [3],
     "יִשָּׂאוּנְךָ": [4],
-    "לַחְפֹּר": [1],
     "לַשְׁמִעַ": [1], // Contracted infinitive in Psalm 26:7.
     "וַיְזַבֵּחַ": [1], // The yod closes vay in II Kings 16:4 and II Chronicles 28:4.
     "בַּרְתּוֹתָא": [1],

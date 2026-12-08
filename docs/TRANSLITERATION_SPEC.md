@@ -469,6 +469,10 @@ In `הָיְתָה` the yod has a vocal sh’va. All styles spell out the three 
 
 A short prefix vowel alone does not make a guttural’s simple sh’va vocal. The heh closes the first syllable in `מִהְיוֹת` (*mih-yot*), as does the ḥet in `לַחְקֹר` (*laḥ-kor*). A written ḥataf retains its vowel. In the hitpael participle pattern `מִתְקַטֵּל`, the undotted tav closes *mit*, including in `מִתְאַבֵּק` (*mit-a-bek*).
 
+The same *mit* syllable occurs when the middle radical is a guttural or resh, as in `מִתְנַהֵג` and `מִתְחָרֵט`, and in reviewed siddur spellings that omit the middle dagesh. A dagesh on the tav itself still gives a vocal sh’va in `מִתְּחִלָּה`. In contracted hifil infinitives, compare `לַמְרוֹת` (*lamrot*, Isaiah 3:8) with the meteg-bearing pointing of Psalm 78:17, which retains the existing vocal reading.
+
+Some siddur editions put the cantillation sign U+0592 beside a sh’va that Lev Shalem prints as silent. The engine disregards that sign at the reviewed letter of each matching spelling. In Hodu’s `בִּהְ֒יוֹתְ֒כֶם`, the heh closes *bih* and the second marked sh’va, under tav, remains audible.
+
 Lev Shalem also recognizes `שֶׁ־` as a second prefix after an attached vocal-sh'va prefix or `מִ־`. Thus `בְשֶׁלִּי` becomes `v'she-li` (or `בְּשֶׁלִּי` -> `b'she-li`), while `מִשֶּׁלָּנוּ` becomes `mi-she-lanu`. The lexical lookup prevents false division in forms such as `בְשֶׁלֶג` -> `v'sheleg`. The distinct biblical word `בַּשֶּׁלִי` has contracted `בַּ־` followed by lexical `שֶׁלִי` and remains `ba-sheli`.
 
 Lev Shalem's `mi-` separator is used only for a genuine attached `מִ־` prefix. It is not inserted in lexical words whose following sh'va is silent, such as `מִלְחָמָה` -> `milḥamah` and `מִלְחָמוֹת` -> `milḥamot`.

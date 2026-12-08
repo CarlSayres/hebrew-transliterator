@@ -288,6 +288,21 @@
     "אֲבָרְ֒כֶֽךָּ", "אֲבָרְ֒כֶֽךָ"
   ].map(normalize));
 
+  // Some siddur editions use U+0592 as an editorial sh'va sign. Lev Shalem
+  // prints a silent sh'va at these positions. Other marks on the same word
+  // still count, including the second signed sh'va in Hodu's בִּהְיוֹתְכֶם.
+  const editorialSegolPositions = new Map();
+  for (const [index, words] of [
+    [1, `לִכְבוֹד בִּרְקִיעַ בִּנְךָ בִּמְקוֹם בִּקְהַל בִּלְבָבוֹ הַיְשׁוּעָה בִּטְחוּ
+         בִּגְבוּרָה בִּרְצוֹנְךָ לַיְשָׁרִים בִּשְׁמֵי כַּיְרִיעָה בִּתְהִלָּתֶךָ בִּגְרוֹנָם
+         בִּלְשׁוֹן בִּמְרוֹמָיו בִּהְיוֹתְכֶם בִּמְשִׁיחָי בִּמְקֹמוֹ בִּמְהֵרָה בִּכְלָל
+         בִּרְכָתָא בִּשְׁבָחוֹת בִּקְדֻשָּׁה בִּתְשׁוּבָה בִּשְׁלוֹמֶךָ בִּקְדֻשָּׁתוֹ הַיְצוּרִים`],
+    [2, `וְלִכְבוֹד וְהַיְבוּסִי וּבִשְׁעָרֶיךָ וּבִנְבִיאַי וּבִדְבַר וּבִשְׁמֵי וּבִזְמַן
+         וּבִזְמִירוֹת וּבִנְעִימָה`]
+  ]) {
+    for (const word of words.split(/\s+/u)) editorialSegolPositions.set(normalize(word), index);
+  }
+
   // An empty entry applies to that exact pointing. For homographs, the
   // neighboring words distinguish a prefix from a lexical opening or infinitive.
   const contextualPrefixBoundaries = new Map([
@@ -803,17 +818,18 @@
     }
 
     // The bet closes uv in uv-nei and its inflections. Some siddurim put
-    // an editorial segol on that sh'va, or on the silent khaf in likhvod.
+    // an editorial segol on that sh'va.
     // Discard only that sign on that letter before assigning stress.
     if (clusters[1]?.base === "ב" && hasShuruk(clusters[0]) &&
         stripTropeAndMeteg(word).startsWith("וּבְנֵי")) {
       clusters[1].closesUvnei = true;
       clusters[1].marks = clusters[1].marks.filter(mark => mark !== "\u0592");
     }
-    const khaf = clusters.at(-4);
-    if (khaf?.base === "כ" && hasMark(khaf, "\u0592") &&
-        /^(?:וְ)?לִכְבוֹד$/u.test(stripTropeAndMeteg(word))) {
-      khaf.marks = khaf.marks.filter(mark => mark !== "\u0592");
+    if (word.includes("\u0592")) {
+      const marked = clusters[editorialSegolPositions.get(stripTropeAndMeteg(word))];
+      if (marked && hasMark(marked, MARKS.SHEVA)) {
+        marked.marks = marked.marks.filter(mark => mark !== "\u0592");
+      }
     }
     // The enlarged sh'va in Lev Shalem's hayetah also applies after a prefix.
     if (clusters.at(-3)?.base === "י" && stripTropeAndMeteg(word).endsWith("הָיְתָה")) {
@@ -1132,6 +1148,28 @@
     return hasMark(cluster, MARKS.SEGOL);
   }
 
+  // These siddur spellings omit the expected middle-radical dagesh but have
+  // the same mit- as their fully pointed counterparts.
+  const undoubledHitpael = new Set(["מִתְוַדֶה", "מִתְפַּלֵל", "מִתְחַשֵׁב", "מִתְחַלֵק"].map(normalize));
+  const contractedHifil = new Set([
+    "לַנְחֹתָם", "לַצְבּוֹת", "לַרְאֹתְכֶם", "לַמְרוֹת", "לַשְׁמִד", "לַסְתִּר"
+  ].map(normalize));
+
+  function isMitParticiple(clusters, index) {
+    if (clusters[index].base !== "ת" || index + 3 >= clusters.length) return false;
+    const first = clusters[index + 1], middle = clusters[index + 2];
+    if (hasPatach(first) && hasMark(middle, MARKS.DAGESH)) return true;
+
+    // With a guttural or resh in the middle, there may be no dagesh to
+    // identify the binyan. Compare mitnaheg, mitḥaret and plural mitḥartim.
+    if ("אהחער".includes(middle.base) && (hasPatach(first) || hasMark(first, MARKS.QAMATS))) {
+      if (hasMark(middle, MARKS.TSERE) || hasSegol(middle)) return true;
+      if ((hasMark(middle, MARKS.SHEVA) || hasHiriq(middle)) &&
+          clusterLookupKey(clusters).endsWith("ִים")) return true;
+    }
+    return undoubledHitpael.has(clusterLookupKey(clusters));
+  }
+
   function prefixLicensesVocalSheva(clusters, index, ruleset) {
     const prefix = clusters[index - 1];
     const stem = clusters[index];
@@ -1140,11 +1178,12 @@
     if ("אהחע".includes(stem.base)) return false;
 
     if (prefix.base === "מ" && hasHiriq(prefix)) {
-      // In מִתְקַטֵּל and its inflections the tav closes mit. The patach
-      // on the first radical and doubling of the second identify the stem.
-      return !(stem.base === "ת" && index + 3 < clusters.length &&
-        hasPatach(clusters[index + 1]) && hasMark(clusters[index + 2], MARKS.DAGESH));
+      return !isMitParticiple(clusters, index);
     }
+    // The infinitive can lose its he after lamed. Preserve the meteg
+    // distinction between Isaiah 3:8 and Psalm 78:17.
+    if (prefix.base === "ל" && hasPatach(prefix) && !hasMark(prefix, MARKS.METEG) &&
+        contractedHifil.has(clusterLookupKey(clusters, index - 1))) return false;
 
     return (
       (prefix.base === "כ" && hasMark(prefix, MARKS.DAGESH) && hasPatach(prefix)) ||
