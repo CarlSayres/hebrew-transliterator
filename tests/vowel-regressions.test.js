@@ -1,11 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadTransliterator } = require("../scripts/genesis-audit");
+const { establishedStyles, loadTransliterator } = require("../scripts/genesis-audit");
 const speech = require("../site/speech");
 
 const runtime = loadTransliterator();
 const { Transliterator } = runtime.HebrewTransliterator;
-const styles = runtime.HebrewRulesets.all.map(style => new Transliterator(style));
+const styles = establishedStyles(runtime.HebrewRulesets).map(style => new Transliterator(style));
+const modernSefardiEngine = new Transliterator(runtime.HebrewRulesets.modernSefardi);
 const speechEngine = new Transliterator(speech.speechRuleset(runtime.HebrewRulesets.speechEnglish, "e"));
 const ipa = word => speech.prepareAzureHebrew(word, speechEngine).lexicon[0].phoneme;
 
@@ -146,7 +147,7 @@ test("double-pointed biblical Jerusalem supplies the same syllables and accents 
     assert.equal(ipa(source), ipa(plene));
     assert.match(ipa(source), /ˈla\.jim$/u);
   }
-  assert.match(styles[0].transliterate("יְרוּשְׁלֶם"), /lem$/u); // Aramaic Ezra 7:14
+  assert.match(modernSefardiEngine.transliterate("יְרוּשְׁלֶם"), /lem$/u); // Aramaic Ezra 7:14
 });
 
 test("prayer editions with the hiriq on Jerusalem's final mem preserve the ayim ending", () => {
@@ -201,11 +202,11 @@ test("holam-vav preserves a previous vowel and consonantal vav", () => {
   }
   assert.equal(ipa("מֵאוֹת֙"), "me.ˈʔot");
   assert.equal(ipa("עָוֹן"), "ʔa.ˈvon");
-  assert.equal(styles[0].transliterate("וּלְצַוּ֣וֹת"), "Ul·tzavot");
+  assert.equal(modernSefardiEngine.transliterate("וּלְצַוּ֣וֹת"), "Ul·tzavot");
   assert.equal(ipa("וּלְצַוּ֣וֹת"), "ul.t͡sa.ˈvot");
-  assert.equal(styles[0].transliterate("הַוּ֥וֹת"), "Havot");
+  assert.equal(modernSefardiEngine.transliterate("הַוּ֥וֹת"), "Havot");
   assert.equal(ipa("גּוֹזֵר"), "go.ˈzeʁ");
-  assert.equal(styles[0].transliterate("עֲשׂוֹת"), "Asot");
+  assert.equal(modernSefardiEngine.transliterate("עֲשׂוֹת"), "Asot");
 });
 
 test("final yod-vav preserves a yod with its own vowel", () => {
@@ -238,5 +239,5 @@ test("Daniel's attested zīwōhī keeps its consonantal vav with either holam sp
     assert.equal(ipa(source.replace(/[\u0591-\u05ae]/gu, "")), expected);
   }
   // Ordinary holam-vav after a yod can also spell yo, as in arayot.
-  assert.match(styles[0].transliterate("אֲרָיוֹת"), /ayot$/u);
+  assert.match(modernSefardiEngine.transliterate("אֲרָיוֹת"), /ayot$/u);
 });

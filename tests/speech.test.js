@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const speech = require("../site/speech");
+const { establishedStyles } = require("../scripts/genesis-audit");
 
 test("MAM ketiv and qere stay visible but only the qere enters speech, including selections", () => {
   const { HebrewTransliterator, HebrewRulesets } = require("../scripts/genesis-audit").loadTransliterator();
@@ -172,7 +173,7 @@ test("mem-prefixed divine names keep their style and tzere with any subset of po
   for (const tzere of ["e", "ei"]) {
     const prefix = "m" + tzere;
     const audio = new Trans(speech.speechRuleset(engine.HebrewRulesets.speechEnglish, tzere));
-    for (const style of engine.HebrewRulesets.all) {
+    for (const style of establishedStyles(engine.HebrewRulesets)) {
       const t = new Trans({ ...style, vowels: { ...style.vowels, tzere } });
       const modern = style.id === "modernSefardi";
       for (const word of ["מֵיְהֹוָ֖ה", "וּמֵיְהֹוָה"]) {

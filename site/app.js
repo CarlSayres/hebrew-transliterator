@@ -726,56 +726,14 @@
     }
   }
 
-  function cloneRuleset(ruleset) {
-    return JSON.parse(JSON.stringify(ruleset));
-  }
-
-  function remapStyleSensitiveExceptions(ruleset, selectedRuleset, chetValue, khafValue) {
-    const baseChet = selectedRuleset.consonants["ח"];
-    const baseKhaf = selectedRuleset.consonants["כ"].plain;
-    if (baseChet === chetValue && baseKhaf === khafValue) return;
-    const sounds = new RegExp([baseKhaf, baseChet].join("|"), "gi");
-    for (const table of ["exactWords", "niqqudless"]) {
-      for (const [word, value] of Object.entries(ruleset.exceptions[table])) {
-        const letters = Array.from(word).filter((letter) => "חכך".includes(letter));
-        let index = 0;
-        ruleset.exceptions[table][word] = value.replace(sounds, (sound) => {
-          const chet = baseChet === baseKhaf ? letters[index++] === "ח" : sound.toLowerCase() === baseChet;
-          const replacement = chet ? chetValue : khafValue;
-          return sound[0] === sound[0].toUpperCase() ? replacement[0].toUpperCase() + replacement.slice(1) : replacement;
-        });
-      }
-    }
-  }
-
   function currentRuleset() {
     const selectedRuleset = rulesets.find((candidate) => candidate.id === styleSelect.value) || rulesets[0];
-    const ruleset = cloneRuleset(selectedRuleset);
-    const tzereOverride = tzereOverrideRadios.find((radio) => radio.checked)?.value || ruleset.vowels.tzere;
-    const chetValue = chetOverride?.value || ruleset.consonants["ח"];
-    const khafValue = khafOverride?.value || ruleset.consonants["כ"]?.plain;
-    ruleset.vowels = {
-      ...(ruleset.vowels || {}),
-      tzere: tzereOverride
-    };
-    ruleset.consonants = {
-      ...(ruleset.consonants || {}),
-      "ח": chetValue,
-      "כ": {
-        ...(ruleset.consonants["כ"] || {}),
-        plain: khafValue
-      },
-      "ך": {
-        ...(ruleset.consonants["ך"] || {}),
-        plain: khafValue
-      }
-    };
-    remapStyleSensitiveExceptions(ruleset, selectedRuleset, chetValue, khafValue);
-    ruleset.output = {
-      ...(ruleset.output || {}),
-      doubleDageshChazak: Boolean(doubleDageshToggle?.checked)
-    };
-    return ruleset;
+    return window.HebrewRulesets.withSpellingOptions(selectedRuleset, {
+      tzere: tzereOverrideRadios.find(radio => radio.checked)?.value,
+      chet: chetOverride?.value,
+      khaf: khafOverride?.value,
+      doubleDageshChazak: doubleDageshToggle?.checked
+    });
   }
 
   function refreshTransliterator() {

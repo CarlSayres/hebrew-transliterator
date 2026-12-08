@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { loadTransliterator } = require("../scripts/genesis-audit");
+const { establishedStyles, loadTransliterator } = require("../scripts/genesis-audit");
 const speech = require("../site/speech");
 
 const { HebrewRulesets, HebrewTransliterator } = loadTransliterator();
@@ -28,7 +28,7 @@ test("Lev Shalem joins infinitives and inflected mimenu forms and separates atte
   const doubled = new Transliterator({ ...style, output: { ...style.output, doubleDageshChazak: true } });
   assert.equal(doubled.transliterate("מִמֶּנּוּ"), "Mimmennu");
   assert.equal(doubled.transliterate("מִמִּצְרַיִם"), "Mi-mitzrayim");
-  for (const style of HebrewRulesets.all) {
+  for (const style of establishedStyles(HebrewRulesets)) {
     const t = new Transliterator(style);
     assert.equal(t.transliterate("לָדַעַת"), style === HebrewRulesets.mishkanTefilah ? "Lada-at" : "Lada·at");
   }
@@ -156,7 +156,7 @@ test("an undoubled article yod closes hay or lay while a dotted yod remains voca
 });
 
 test("the lexical vav in hooks and the silent nun in Benjamin survive style changes", () => {
-  for (const style of HebrewRulesets.all) {
+  for (const style of establishedStyles(HebrewRulesets)) {
     const t = new Transliterator(style);
     for (const [word, expected] of [
       ["וָו", "Vav"], ["וָוִ֖ים", "Vavim"], ["וָוֵ֧י", "Vavei"], ["וָוֵיהֶ֖ם", "Vaveihem"],
@@ -174,7 +174,7 @@ test("the lexical vav in hooks and the silent nun in Benjamin survive style chan
 });
 
 test("mikveh, minhem, and Vayzata close the opening syllable in display and audio", () => {
-  for (const style of HebrewRulesets.all) {
+  for (const style of establishedStyles(HebrewRulesets)) {
     const t = new Transliterator(speech.rulesetForTzere(style, "e"));
     for (const [word, expected] of [["מִקְוֵה", "Mikveh"], ["מִנְהֶ֑ם", "Minhem"], ["וַיְזָתָא", "Vayzata"]]) {
       assert.equal(t.transliterate(word), expected);
@@ -208,7 +208,7 @@ test("the two readings in I Kings 10:28 survive playback of a passage or a selec
       assert.equal(full[4], "mi.ke.ˈ" + ve);
       // Even without trope, the same spelling can have both readings in one lexicon.
       assert.ok(sounds(verse + " מִקְוֵה יִשְׂרָאֵל").includes("mik.ˈ" + ve));
-      for (const style of HebrewRulesets.all) {
+      for (const style of establishedStyles(HebrewRulesets)) {
         const t = new Transliterator(speech.rulesetForTzere(style, choice));
         const { text, segments } = t.transliterateWithAlignment(verse, "stressMarks");
         const seg = segments.find(s => s.sourceStart === start);
@@ -273,7 +273,7 @@ test("lexical initials keep their stems together, and internal dagesh can double
     assert.equal(doubled.transliterate(word), geminated, word);
   }
   for (const [word, expected] of [["לִבִּי", "Libbi"], ["בִּכּוּרִים", "Bikkurim"]]) {
-    for (const style of HebrewRulesets.all) {
+    for (const style of establishedStyles(HebrewRulesets)) {
       const t = new Transliterator({ ...style, output: { ...style.output, doubleDageshChazak: true } });
       assert.equal(t.transliterate(word), expected);
     }

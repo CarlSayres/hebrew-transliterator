@@ -3,6 +3,34 @@
     return JSON.parse(JSON.stringify(value));
   }
 
+  function withSpellingOptions(style, options = {}) {
+    const ruleset = clone(style);
+    const baseChet = style.consonants["ח"];
+    const baseKhaf = style.consonants["כ"].plain;
+    const chet = options.chet || baseChet;
+    const khaf = options.khaf || baseKhaf;
+    ruleset.vowels.tzere = options.tzere || style.vowels.tzere;
+    ruleset.consonants["ח"] = chet;
+    ruleset.consonants["כ"].plain = khaf;
+    ruleset.consonants["ך"].plain = khaf;
+    ruleset.output.doubleDageshChazak = Boolean(options.doubleDageshChazak);
+
+    if (baseChet === chet && baseKhaf === khaf) return ruleset;
+    const sounds = new RegExp([baseKhaf, baseChet].join("|"), "gi");
+    for (const table of ["exactWords", "niqqudless"]) {
+      for (const [word, value] of Object.entries(ruleset.exceptions[table])) {
+        const letters = Array.from(word).filter(letter => "חכך".includes(letter));
+        let index = 0;
+        ruleset.exceptions[table][word] = value.replace(sounds, sound => {
+          const isChet = baseChet === baseKhaf ? letters[index++] === "ח" : sound.toLowerCase() === baseChet;
+          const replacement = isChet ? chet : khaf;
+          return sound[0] === sound[0].toUpperCase() ? replacement[0].toUpperCase() + replacement.slice(1) : replacement;
+        });
+      }
+    }
+    return ruleset;
+  }
+
   function normalizeLookup(table) {
     for (const [key, value] of Object.entries(table)) {
       table[key.normalize("NFD")] = value;
@@ -960,6 +988,7 @@
   window.HebrewRulesets.levShalem = levShalem;
   window.HebrewRulesets.mishkanTefilah = mishkanTefilah;
   window.HebrewRulesets.speechEnglish = speechEnglish;
+  window.HebrewRulesets.withSpellingOptions = withSpellingOptions;
   window.HebrewRulesets.all = [
     modernSefardi,
     levShalem,

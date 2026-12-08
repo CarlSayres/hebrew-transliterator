@@ -1,11 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadTransliterator } = require("../scripts/genesis-audit");
+const { establishedStyles, loadTransliterator } = require("../scripts/genesis-audit");
 const speech = require("../site/speech");
 
 const runtime = loadTransliterator();
 const Transliterator = runtime.HebrewTransliterator.Transliterator;
-const styles = runtime.HebrewRulesets.all.map(style => new Transliterator(style));
+const styles = establishedStyles(runtime.HebrewRulesets).map(style => new Transliterator(style));
+const levShalemEngine = new Transliterator(runtime.HebrewRulesets.levShalem);
 const voice = new Transliterator(speech.speechRuleset(runtime.HebrewRulesets.speechEnglish, "e"));
 const spoken = input => speech.prepareAzureHebrew(input, voice);
 const adonai = "אֲדֹנָי".normalize("NFC");
@@ -241,10 +242,10 @@ test("Adonai paired with the tetragrammaton reads Adonai Elohim in both written 
     assert.equal(spoken(source).text, adonai + " " + elohim);
     assert.deepEqual(spoken(source).lexicon.map(entry => entry.phoneme), ["a.do.ˈnaj", "e.lo.ˈhim"]);
   }
-  assert.equal(styles[1].transliterate("אֲדֹנָי־יהוה"), "Adonai Elohim");
+  assert.equal(levShalemEngine.transliterate("אֲדֹנָי־יהוה"), "Adonai Elohim");
   assert.equal(spoken("אֲדֹנָי־יהוה").text, adonai + elohim);
   assert.equal(spoken("יֱהֹוִה").text, elohim);
-  assert.equal(styles[1].transliterate("וְלֵיהֹוִ֥ה אֲדֹנָ֑י"), "V'ladonai Elohim");
+  assert.equal(levShalemEngine.transliterate("וְלֵיהֹוִ֥ה אֲדֹנָ֑י"), "V'ladonai Elohim");
 });
 
 test("the repeated Name in Exodus 34:6 and the secular adoni remain distinct", () => {
@@ -268,9 +269,9 @@ test("stacked prefixes keep the reading of the Name, while an interrogative he s
     ["הַֽיהֹוָה֙", "Ha-Adonai", "ha.ʔa.do.ˈnaj"], // Jeremiah 8:19
     ["הַ", "Ha", "ˈha"], ["הֲ", "Ha", "ˈha"]
   ]) {
-    assert.equal(styles[1].transliterate(input), levShalem);
+    assert.equal(levShalemEngine.transliterate(input), levShalem);
     assert.equal(spoken(input).lexicon[0].phoneme, ipa);
-    assert.equal(styles[1].unvocalizedWords(input).length, 0);
+    assert.equal(levShalemEngine.unvocalizedWords(input).length, 0);
   }
   const ha = spoken("הַ לְיְהֹוָה֙").lexicon.map(entry => entry.phoneme); // Deuteronomy 32:6
   assert.deepEqual(ha, ["ˈha", "la.do.ˈnaj"]);

@@ -165,9 +165,19 @@ function loadTransliterator() {
   return context.window;
 }
 
+// These styles have reviewed fixtures. Other registered styles can have
+// their own expectations without inheriting another edition's spelling.
+function establishedStyles(registry) {
+  return ["modernSefardi", "levShalem", "mishkanTefilah"].map(id => {
+    const matches = registry.all.filter(style => style.id === id);
+    if (matches.length !== 1) throw new Error(`Expected one registered style with ID ${id}, found ${matches.length}`);
+    return matches[0];
+  });
+}
+
 function transliterateGenesis(fixture, windowObject) {
   const rows = [];
-  const rulesets = windowObject.HebrewRulesets.all;
+  const rulesets = establishedStyles(windowObject.HebrewRulesets);
 
   for (const chapter of fixture.chapters) {
     for (const verse of chapter.verses) {
@@ -370,11 +380,13 @@ async function main() {
   const windowObject = loadTransliterator();
   const snapshot = transliterateGenesis(fixture, windowObject);
   const audit = buildAudit(snapshot);
-  writeJson(SNAPSHOT_PATH, snapshot);
+  if (process.argv.includes("--update-snapshot")) {
+    writeJson(SNAPSHOT_PATH, snapshot);
+    process.stdout.write(`Wrote ${SNAPSHOT_PATH}\n`);
+  }
   writeIrregularities(snapshot, audit);
   writeReviewHtml(snapshot, audit);
 
-  process.stdout.write(`Wrote ${SNAPSHOT_PATH}\n`);
   process.stdout.write(`Wrote ${IRREGULARITIES_PATH}\n`);
   process.stdout.write(`Wrote ${REVIEW_PATH}\n`);
   process.stdout.write(`Flagged ${audit.flaggedRows.length} of ${audit.totalVerses} verses.\n`);
@@ -389,6 +401,7 @@ if (require.main === module) {
 
 module.exports = {
   cleanHebrew,
+  establishedStyles,
   flagRow,
   loadTransliterator,
   transliterateGenesis

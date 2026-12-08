@@ -76,6 +76,15 @@ Run the application, Worker, and Genesis regression tests with:
 npm test
 ```
 
+The suite compares six complete passages with their saved output from release
+`e67b1ea` in Modern Sephardi, Lev Shalem and Mishkan Tefilah, with stress marks
+on and off. The Hebrew sources and edition credits are in
+`tests/fixtures/prayers/sources.json`. Each style has its own expected-output file.
+Tests read these fixtures offline. Keep a new style's expectations in a separate
+file, and review any intentional changes to an existing style's saved readings.
+The spelling-control tests exercise all combinations of tzere, chet, khaf,
+dagesh doubling and stress on a short passage.
+
 The optional browser suite uses Playwright and installed Chrome or Edge. Run `npm run test:browser` with Playwright available to Node. Set `BROWSER_CHANNEL=msedge` to use Edge. The suite uses local responses for Sefaria and audio.
 
 The deployment roadmap is maintained in `DEPLOYMENT_PLAN.md`.

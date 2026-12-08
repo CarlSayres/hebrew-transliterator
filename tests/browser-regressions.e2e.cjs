@@ -140,6 +140,25 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await page.selectOption("#khafOverride", "kh");
     assert.equal(await output.textContent(), "Lakh melekh");
 
+    const spellingSample = "חֵפֶץ מְלָכִים מֶלֶךְ לָךְ שַׁבָּת כָּל";
+    await editor.fill(spellingSample);
+    for (const [id, mem] of [["modernSefardi", "me"], ["levShalem", "m'"], ["mishkanTefilah", "m'"]]) {
+      await page.selectOption("#styleSelect", id);
+      await page.selectOption("#chetOverride", "kh");
+      await page.selectOption("#khafOverride", "h");
+      await page.locator('input[name="tzereOverride"][value="ei"]').check();
+      await page.locator("#doubleDageshToggle").check();
+      await stressMarks.check();
+      assert.equal((await output.textContent()).normalize("NFC"), `Khéifetz ${mem}lahim méleh lah shabbat kol`);
+      await page.locator('input[name="tzereOverride"][value="e"]').check();
+      await page.locator("#doubleDageshToggle").uncheck();
+      await stressMarks.uncheck();
+      assert.equal(await output.textContent(), `Khefetz ${mem}lahim meleh lah shabat kol`);
+    }
+    await page.selectOption("#styleSelect", "mishkanTefilah");
+    await page.selectOption("#chetOverride", "h");
+    await page.selectOption("#khafOverride", "kh");
+
     const importRef = async (ref) => {
       await page.fill("#sefariaQuery", ref);
       await page.click("#sefariaImportButton");

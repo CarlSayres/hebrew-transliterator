@@ -10,17 +10,14 @@ const root = path.resolve(__dirname, "..");
 const sourcePath = path.join(root, "tests", "fixtures", "genesis", "source.json");
 const snapshotPath = path.join(root, "tests", "fixtures", "genesis", "transliterations.json");
 
-if (!fs.existsSync(sourcePath) || !fs.existsSync(snapshotPath)) {
-  console.log("Genesis snapshot test skipped. Run scripts/genesis-audit.js --download to create fixtures.");
-  process.exit(0);
-}
-
 const source = JSON.parse(fs.readFileSync(sourcePath, "utf8"));
 const expected = JSON.parse(fs.readFileSync(snapshotPath, "utf8"));
 const actual = transliterateGenesis(source, loadTransliterator());
 
 const failures = [];
 const expectedRows = new Map(expected.rows.map((row) => [row.ref, row]));
+assert.equal(actual.rows.length, 1533, "Genesis verse count");
+assert.equal(expectedRows.size, actual.rows.length, "Genesis snapshot reference count");
 
 for (const row of actual.rows) {
   const expectedRow = expectedRows.get(row.ref);

@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { loadTransliterator } = require("../scripts/genesis-audit");
+const { establishedStyles, loadTransliterator } = require("../scripts/genesis-audit");
 const speech = require("../site/speech");
 
 const window = loadTransliterator();
@@ -71,7 +71,7 @@ test("lexical he forms do not masquerade as the article", () => {
 });
 
 test("short prefixes and the hitpael participle keep their closed first syllable", () => {
-  for (const style of window.HebrewRulesets.all) {
+  for (const style of establishedStyles(window.HebrewRulesets)) {
     const tool = new Transliterator(speech.rulesetForTzere(style, "e"));
     const mishkan = style.id === "mishkanTefilah";
     assert.equal(tool.transliterate("מִהְיוֹת"), "Mihyot");
@@ -98,7 +98,7 @@ test("siddur-only silent sh'va decisions stay narrow", () => {
 test("weak-root and defectively pointed participles close mit in display and speech", () => {
   const words = `מִתְנַהֵג מִתְיָרֵא מִתְוַדֶה מִתְפַּלֵל מִתְחַשֵׁב מִתְחַלֵק
     מִתְחַרְטִים מִתְחָרֵט מִתְפָּאֵר מִתְגָּאִים מִתְגָּאֶה מִתְכַּהֵן`.split(/\s+/u);
-  for (const style of window.HebrewRulesets.all) {
+  for (const style of establishedStyles(window.HebrewRulesets)) {
     const t = new Transliterator(style);
     for (const word of words) assert.match(t.transliterate(word), /^Mit[^e']/u, word);
   }
@@ -157,7 +157,7 @@ test("Hodu keeps the tav vocal and the heh silent with both editorial signs pres
   const word = "בִּהְ֒יוֹתְ֒כֶם";
   const readings = {modernSefardi: "Bihyotekhem", levShalem: "Bihyot'khem", mishkanTefilah: "Bihyot'chem"};
   for (const passage of [word, word + " מְתֵי מִסְפָּר"]) {
-    for (const style of window.HebrewRulesets.all) {
+    for (const style of establishedStyles(window.HebrewRulesets)) {
       const t = new Transliterator(style);
       assert.equal(t.transliterate(passage).split(" ")[0], readings[style.id]);
     }
@@ -172,20 +172,19 @@ test("Hodu keeps the tav vocal and the heh silent with both editorial signs pres
 });
 
 test("retired sh'va exceptions retain all three displays and both audio readings", () => {
-  const rows = fs.readFileSync(path.join(__dirname, "fixtures/short-prefix-readings.tsv"), "utf8")
-    .trimEnd().split(/\r?\n/u).slice(1);
-  const styles = window.HebrewRulesets.all.map(r => new Transliterator(r));
-  const voices = ["e", "ei"].map(v => new Transliterator(speech.speechRuleset(window.HebrewRulesets.speechEnglish, v)));
+  const [columns, ...rows] = fs.readFileSync(path.join(__dirname, "fixtures/short-prefix-readings.tsv"), "utf8")
+    .trimEnd().split(/\r?\n/u).map(row => row.split("\t"));
+  const styles = establishedStyles(window.HebrewRulesets).map(r => new Transliterator(r));
+  const voices = ["e", "ei"].map(choice => [choice, new Transliterator(speech.speechRuleset(window.HebrewRulesets.speechEnglish, choice))]);
   assert.equal(rows.length, 130);
   for (const row of rows) {
-    const [word, ...expected] = row.split("\t");
+    const expected = Object.fromEntries(columns.map((column, i) => [column, row[i]]));
+    const { word } = expected;
     for (const table of [rules.exceptions.silentInitialPrefixSheva, rules.exceptions.silentShevaByWord]) {
       assert.equal(table[word.normalize("NFD")], undefined, word);
     }
-    assert.deepEqual([
-      ...styles.map(t => t.transliterate(word)),
-      ...voices.map(t => speech.lexiconEntries(word, t)[0].phoneme)
-    ], expected, word);
+    for (const t of styles) assert.equal(t.transliterate(word), expected[t.ruleset.id], word);
+    for (const [choice, t] of voices) assert.equal(speech.lexiconEntries(word, t)[0].phoneme, expected["ipa_" + choice], word);
   }
 });
 
@@ -197,7 +196,7 @@ test("final letter forms participate in the identical-letter rule", () => {
 });
 
 test("conjunctive shuruk keeps the following sh'va silent, including uvnei", () => {
-  for (const candidate of window.HebrewRulesets.all) {
+  for (const candidate of establishedStyles(window.HebrewRulesets)) {
     const candidateEngine = new Transliterator(candidate);
     for (const [input, expected] of [
       ["וּבְנֵי", "Uv-nei"], ["וּבְ֒נֵי", "Uv-nei"],

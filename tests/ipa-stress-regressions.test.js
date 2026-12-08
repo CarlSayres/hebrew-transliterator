@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const speech = require("../site/speech");
-const { loadTransliterator } = require("../scripts/genesis-audit");
+const { establishedStyles, loadTransliterator } = require("../scripts/genesis-audit");
 
 const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
@@ -120,7 +120,7 @@ test("areshet and imperative bo'i retain penultimate prayer stress in display an
     ["וַאֲרֶשֶׁת", /^Va[·-]aréshet$/u, "va.ʔa.ˈʁe.ʃet"], // Psalm 21:3
     ["בֹּאִי", /^Bó[·-]i$/u, "ˈbo.ʔi"], ["בּוֹאִי", /^Bó[·-]i$/u, "ˈbo.ʔi"]
   ]) {
-    for (const style of HebrewRulesets.all) {
+    for (const style of establishedStyles(HebrewRulesets)) {
       const tool = new HebrewTransliterator.Transliterator(style);
       assert.match(tool.transliterateWithStressMarks(word).normalize("NFC"), display);
     }
@@ -231,7 +231,7 @@ test("a sole locating accent before a reduced vowel sets primary stress", () => 
     ["גֹּאֲלִי", "go.ʔa.ˈli"], ["גֹּ֣אֲלִֽי׃", "ˌgo.ʔa.ˈli"],
     ["וְאָ֣הַבְתָּ֔", "ve.ˌʔa.hav.ˈta"]
   ]) assert.deepEqual(ipa(word), [expected], word);
-  for (const style of HebrewRulesets.all) {
+  for (const style of establishedStyles(HebrewRulesets)) {
     const t = new HebrewTransliterator.Transliterator(style);
     assert.match(t.transliterateWithStressMarks("גֹּ֣אֲלִי").normalize("NFC"), /^Gó[·-]ali$/u);
   }
@@ -293,7 +293,7 @@ test("unaccented prayer names in -yahu follow their accented Tanach witnesses", 
     ["מַתִּתְיָהוּ", "מַתִּתְיָ֔הוּ"], ["חִזְקִיָּהוּ", "חִזְקִיָּ֥הוּ"],
     ["לְחִזְקִיָּהוּ", "לְחִזְקִיָּ֣הוּ"], ["בְּנָיָהוּ", "בְּנָיָ֖הוּ"]
   ]) {
-    for (const style of HebrewRulesets.all) {
+    for (const style of establishedStyles(HebrewRulesets)) {
       const engine = new HebrewTransliterator.Transliterator(style);
       assert.match(engine.transliterateWithStressMarks(plain).normalize("NFC"), /yáhu$/u);
     }
@@ -368,7 +368,7 @@ test("directional nokhach has initial stress; Job's verb and the Kings maqaf kee
   const unmarked = "נֹכַח־אֵלֶּה";
   assert.equal(ipa("וַֽיַּחֲנ֧וּ אֵ֦לֶּה " + marked)[2], "ˌno.xax.ˈʔe.le");
   assert.deepEqual(ipa(unmarked), ["no.xax.ˈʔe.le"]);
-  for (const style of HebrewRulesets.all) {
+  for (const style of establishedStyles(HebrewRulesets)) {
     const t = new HebrewTransliterator.Transliterator(style);
     const display = text => t.transliterateWithStressMarks(text).normalize("NFC");
     assert.match(display("נֹכַח"), /^Nó/u);
@@ -381,7 +381,7 @@ test("directional nokhach has initial stress; Job's verb and the Kings maqaf kee
 test("Ezekiel 3:18 follows the printed tzere in its final stressed syllable", () => {
   for (const [choice, spelling, phoneme] of [["e", "avakesh:", "ʔa.va.ˈkeʃ"], ["ei", "avakeish:", "ʔa.va.ˈkejʃ"]]) {
     const text = "מִיָּדְךָ֥ אֲבַקֵּֽשׁ׃";
-    for (const style of HebrewRulesets.all) {
+    for (const style of establishedStyles(HebrewRulesets)) {
       const t = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice));
       assert.equal(t.transliterate(text).split(" ").at(-1), spelling);
     }
@@ -419,7 +419,7 @@ test("a long vowel before two final sh'vas does not insert a syllable into the c
     ["וַתֵּֽבְךְּ", "Vatevk", "va.ˈtevk"], ["וַיֵּֽבְךְּ", "Vayevk", "va.ˈjevk"],
     ["נֵרְדְּ", "Nerd", "ˈneʁd"], ["תּ֥וֹסְףְּ", "Tosp", "ˈtosp"]
   ]) {
-    for (const style of HebrewRulesets.all) {
+    for (const style of establishedStyles(HebrewRulesets)) {
       const engine = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, "e"));
       assert.equal(engine.transliterate(word), display);
     }
@@ -477,7 +477,7 @@ test("the tzere preference applies to El in display and speech, alone and joined
       ["אֵל־קַנּוֹא", name + ".ka.ˈno"], // Joshua 24:19
       ["אֶל", "ˈʔel"] // the preposition has segol
     ]) assert.deepEqual(speech.prepareAzureHebrew(input, voice).lexicon.map(e => e.phoneme), [expected]);
-    for (const style of HebrewRulesets.all) {
+    for (const style of establishedStyles(HebrewRulesets)) {
       const display = new Transliterator(speech.rulesetForTzere(style, choice));
       const spelling = choice === "ei" ? "Eil" : "El";
       for (const word of ["אֵל", "אֵ֖ל"]) assert.equal(display.transliterate(word), spelling);
@@ -630,7 +630,7 @@ test("all three Ten Plagues mnemonics are read in Sefaria's Haggadah sentence", 
     levShalem: "D'tzakh adash b'aḥav.",
     mishkanTefilah: "D'tzach adash b'achav."
   };
-  for (const style of HebrewRulesets.all) {
+  for (const style of establishedStyles(HebrewRulesets)) {
     const engine = new HebrewTransliterator.Transliterator(style);
     assert.ok(engine.transliterate(sentence).endsWith(expectedEndings[style.id]));
   }
