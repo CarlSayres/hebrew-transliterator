@@ -68,7 +68,7 @@ test("reviewed stress defaults reproduce the vowel and primary accent of each bi
         assert.deepEqual(sounds, [expected[index]], ref + " " + form);
       }
       for (const style of styles) {
-        const primary = w => style.transliterateWithAllStressMarks(w, { primaryOnly: true });
+        const primary = w => style.forPassage(w, ref).transliterateWithAllStressMarks(w, { primaryOnly: true });
         assert.equal(primary(plain), primary(witness), ref + " " + plain);
       }
     }
@@ -97,7 +97,7 @@ test("BDB variant stress preserves each spelling's consonants in display and aud
           assert.deepEqual(phonemes, [expected], ref + " " + form);
         }
         for (const style of styles) {
-          const primary = word => style.transliterateWithAllStressMarks(word, {primaryOnly: true}).replace(/:$/u, "");
+          const primary = word => style.forPassage(word, ref).transliterateWithAllStressMarks(word, {primaryOnly: true}).replace(/:$/u, "");
           assert.equal(primary(plain), primary(marked), ref + " " + plain);
         }
       }
@@ -217,7 +217,7 @@ test("substituting Adonai preserves a corroborated preceding meteg in full and s
       const { text: display, segments } = tool.transliterateWithAlignment(text, "stressMarks");
       const first = segments.at(-2);
       const visible = display.slice(first.targetStart, first.targetEnd).normalize("NFC");
-      assert.equal(visible.includes("ú"), expected.startsWith("ˌ"), display);
+      assert.equal(visible.includes(style.id === "artscroll" ? "ù" : "ú"), expected.startsWith("ˌ"), display);
       const selected = speech.selectedOrAll(text, {start: first.sourceStart, end: text.length}, segments);
       assert.deepEqual(ipa(selected), [expected], selected);
     }
@@ -261,6 +261,11 @@ test("initial meteg survives the different spellings of vayehi and hayetah", () 
     for (const style of HebrewRulesets.all) {
       const t = new HebrewTransliterator.Transliterator(style);
       const display = t.transliterateWithStressMarks(marked);
+      if (style.id === "artscroll") {
+        assert.match(display, /^[VH][ao]\u0300.*[io]\u0301$/u);
+        assert.equal(display.replaceAll("\u0300", ""), t.transliterateWithStressMarks(plain));
+        continue;
+      }
       assert.equal(display.replaceAll("\u0301", ""), t.transliterate(plain));
       assert.match(display, /^[VH]a\u0301.*[ia]\u0301h?$/u);
       assert.doesNotMatch(t.transliterateWithStressMarks(plain), /\u0301/u);
@@ -341,7 +346,8 @@ test("130 prayer spellings retain the primary stress of their independently acce
       // with the same primary accent alone, across all three writing styles.
       const primaryWitness = /[\u0591-\u05ae]/u.test(witness) ? witness.replaceAll("ֽ", "") : witness;
       for (const style of styles) {
-        assert.equal(style.transliterateWithStressMarks(word), style.transliterateWithStressMarks(primaryWitness), label);
+        const biblical = style.forPassage(word, ref);
+        assert.equal(biblical.transliterateWithStressMarks(word), biblical.transliterateWithStressMarks(primaryWitness), label);
       }
     }
   }
@@ -526,7 +532,7 @@ test("holam segolate nouns follow their located accents in both full and defecti
   ]) {
     const accented = word.replace("ֹ", "ֹ֣");
     for (const style of HebrewRulesets.all) {
-      const engine = new HebrewTransliterator.Transliterator(style);
+      const engine = new HebrewTransliterator.Transliterator(style).forPassage(word, "", ["Tanakh"]);
       assert.equal(engine.transliterateWithStressMarks(word), engine.transliterateWithStressMarks(accented));
     }
     assert.deepEqual(ipa(word), [phoneme]);
@@ -1115,7 +1121,7 @@ test("MAM-backed kamatz readings apply before stress assignment and retain an ex
 test("plain tzere in Yisrael and prefixed Eloheinu follows the preference; stress stays on hei", () => {
   for (const choice of ["e", "ei"]) {
     const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
-    for (const style of HebrewRulesets.all) {
+    for (const style of establishedStyles(HebrewRulesets)) {
       const engine = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice));
       assert.equal(engine.transliterate("יִשרָאֵל"), "Yisra" + choice + "l");
       assert.equal(engine.transliterate("בְּיִשרָאֵל"), "Beyisra" + choice + "l");

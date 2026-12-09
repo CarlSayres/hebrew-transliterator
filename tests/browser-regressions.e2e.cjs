@@ -68,7 +68,8 @@ test("editor, imports, preferences, selection and audio attribution", async () =
         }
         if (importStarted) importStarted();
         if (holdImport) await holdImport;
-        return route.fulfill({ json: { ref, categories: ["Tanakh"], versions: [{ language: "he", text: passage, versionSource: "https://example.org/edition" }] } });
+        const categories = /Siddur/u.test(ref) ? ["Liturgy"] : ["Tanakh"];
+        return route.fulfill({ json: { ref, categories, versions: [{ language: "he", text: passage, versionSource: "https://example.org/edition" }] } });
       }
       if (url.pathname === "/api/feedback") {
         feedbackRequests.push(route.request().postDataJSON());
@@ -467,6 +468,28 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     assert.match(await output.textContent(), /Hu /u);
     await editor.fill("דָּוִד " + passage[0]);
     assert.match(await output.textContent(), /hu /u);
+    await page.selectOption("#styleSelect", "artscroll");
+    await stressMarks.check();
+    assert.equal(await page.locator("#tzereDiphthongLabel").innerText(), "ay");
+    passage = ["שַׁבָּת וַיְכֻלּ֛וּ"];
+    for (const [ref, spelling, sound] of [
+      ["Genesis 2:1", "Shabós", "ʃa.ˈbos"],
+      ["Siddur Ashkenaz, Shabbat, Friday Night Kiddush", "Shábos", "ˈʃa.bos"]
+    ]) {
+      await importRef(ref);
+      await page.waitForFunction(r => document.querySelector("#sefariaStatus").textContent.startsWith("Imported " + r + "."), ref);
+      assert.ok((await output.textContent()).normalize("NFC").includes(spelling), ref);
+      await editor.evaluate(el => {
+        const start = el.value.indexOf("ש");
+        el.focus();
+        el.setSelectionRange(start, el.value.indexOf(" ", start));
+        el.dispatchEvent(new Event("select"));
+      });
+      const downloaded = page.waitForEvent("download");
+      await page.click("#speechDownloadButton");
+      await downloaded;
+      assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), [sound], ref);
+    }
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

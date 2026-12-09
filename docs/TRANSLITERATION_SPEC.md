@@ -10,7 +10,7 @@ The application accepts Hebrew text with niqqud and outputs readable translitera
 
 Default pronunciation style:
 
-- Modern Sephardi readable pronunciation.
+- The initial selection is Mishkan Tefilah with stress marks enabled. Returning users keep their saved preferences.
 - Output is lowercase by default, except the first letter of the output, a new line, or text following a period or colon is capitalized.
 - Sacred names and recognized liturgical phrase forms may be capitalized.
 - Dagesh chazak affects analysis; an optional checkbox can also double the consonant in output.
@@ -22,6 +22,15 @@ The page offers selectable output styles:
 | Modern Sephardi | Baseline style. Vocal sh'va is `e`; khaf is `kh`; vowel-vowel and selected consonant boundaries use `·`; mappiq heh is `ḣ`. |
 | Lev Shalem | Based on the evidence-based [Lev Shalem Style Guide](LEV_SHALEM_STYLE_GUIDE.md). Tzere is `ei`; vocal sh'va uses an apostrophe; a hyphen follows genuine attached morphemes with a full vowel; hiatus and selected consonant boundaries use `·`; mappiq heh is plain `h`. |
 | Mishkan Tefilah | Based on Modern Sephardi. Khaf and chet are `ch`; tzeire is `ei`; vocal sh'va is an apostrophe after the consonant; vowel-vowel boundaries and selected consonant boundaries use `-`. |
+| ArtScroll/NCSY | American Ashkenazi spelling with `o` for kamatz, `ō` for cholam, `ay` for tzerei, and `s` for an undageshed tav. A sounded sh’va is usually written as an apostrophe. |
+
+#### Stress and audio in ArtScroll/NCSY
+
+Tanach imports use the biblical accents, with the reviewed biblical stress defaults supplying readings when the source omits a mark. Siddur imports use a prayer cadence even when the prayer quotes a biblical verse. For pasted text, cantillation or a sof pasuq selects the biblical reading. An isolated editorial segol sign in the siddur does not trigger this rule. Other pasted text uses the prayer reading.
+
+Prayer stress usually falls on the next-to-last syllable. A prefix or a vocal sh’va generally cannot receive that beat. Adōnóy, Elōhím and omáyn keep final stress, as do contrastive possessives such as malkóh (“her king”). The ArtScroll spelling follows the [Seif Edition sample](https://blog.artscroll.com/wp-content/uploads/2014/10/click-here-for-a-free-download-of-seif-edition-transliterated-sabbath-prayers-and-songs.pdf). The prayer stress conventions draw on [Dovid Katz’s Ashkenazic Hebrew Manual](https://defendinghistory.com/intro-ashkenazic-hebrew).
+
+With Stress marks enabled, an acute accent marks the primary beat and a grave accent marks an indicated biblical secondary beat. The bar on `ō` identifies cholam. Listen and Download use the same accent decisions even when the marks are hidden. Selected words inherit the register of the passage. The tzerei control changes plain tzerei between `e` and `ay`; tzerei-yod keeps its glide.
 
 Optional modifiers:
 

@@ -3,8 +3,8 @@
   const MAQAF = "\u05be";
   const PSIK = "\u05c0";
   const SOF_PASUQ = "\u05c3";
-  const OUTPUT_VOWEL_RE = /[aeiou]$/i;
-  const INPUT_VOWEL_RE = /^[aeiou]/i;
+  const OUTPUT_VOWEL_RE = /[aeiouō]$/i;
+  const INPUT_VOWEL_RE = /^[aeiouō]/i;
 
   const MARKS = {
     SHEVA: "\u05b0",
@@ -705,7 +705,7 @@
     return (value.startsWith("]") ? "]" : "") + separator + (value.endsWith("[") ? "[" : "");
   }
 
-  function splitInput(text, displaySourceRef = null) {
+  function splitInput(text, displaySourceRef = null, ruleset) {
     const { text: source, offsets } = analysisInput(String(text || ""));
     const brackets = maqafBrackets(source);
     const tokens = [];
@@ -732,7 +732,10 @@
           token.value = fullName(special.groups.prefix);
         } else {
           const pointed = normalize(special[0].replace(/[״"׳'’]/gu, ""));
-          if (pronouncedQuotedWords.has(stripTropeAndMeteg(pointed))) {
+          const acronym = ruleset?.acronymReadings?.[stripMarks(pointed)];
+          if (acronym && (stripMarks(pointed) === pointed || stripTropeAndMeteg(pointed) === normalize(acronym))) {
+            token.value = token.spokenReading = normalize(acronym);
+          } else if (pronouncedQuotedWords.has(stripTropeAndMeteg(pointed))) {
             token.value = pointed;
           } else {
             token.type = "quoted";
@@ -780,7 +783,9 @@
     }
     resolvePrayerPointing(tokens);
     // Match the written Name, including a specially pointed Name read as Elohim.
-    if (displaySourceRef !== null) markDivineAddress(tokens, displaySourceRef);
+    if (displaySourceRef !== null) {
+      markDivineAddress(tokens, displaySourceRef, ruleset?.id === "artscroll" ? artscrollPronoun : establishedPronoun);
+    }
     resolveDivineNames(tokens);
     resolveKamatzReadings(tokens);
     return tokens;
@@ -2600,9 +2605,10 @@
 
   // Match the pronoun inside any attached prefix, preserving the style's
   // accents, separators and optional doubling.
-  const divinePronoun = /(?:a[\u0300\u0301]*tt?a[\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
+  const establishedPronoun = /(?:a[\u0300\u0301]*tt?a[\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
+  const artscrollPronoun = /(?:a[\u0300\u0301]*tt?[ao][\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
 
-  function markDivineAddress(tokens, sourceRef) {
+  function markDivineAddress(tokens, sourceRef, divinePronoun) {
     // A two-word excerpt conventionally quotes the prayer response. With
     // surrounding text, use its subject (compare Numbers 22:12 and Ruth 2:20).
     const excerptPunctuation = t => t.type === "sofPasuq" || t.type === "maqaf" ||
@@ -2614,7 +2620,7 @@
         tokens[hu].capitalize = divinePronoun;
       }
     }
-    markPronounsInPhrases(tokens, sourceRef);
+    markPronounsInPhrases(tokens, sourceRef, divinePronoun);
     for (const [i, atah] of tokens.entries()) {
       if (atah.type !== "hebrew" || !/^[וש]?אתה$/u.test(stripMarks(atah.value))) continue;
       const next = nextAddressWord(tokens, i);
@@ -2692,7 +2698,7 @@
     return false;
   }
 
-  function markPronounRun(words, tokens, adonOlam) {
+  function markPronounRun(words, tokens, adonOlam, divinePronoun) {
     for (let i = 0; i < words.length; i++) {
       const word = words[i];
       if (!/^[וש]?(?:אתה|הוא)$/u.test(word)) continue;
@@ -2731,7 +2737,7 @@
     }
   }
 
-  function markPronounsInPhrases(tokens, sourceRef) {
+  function markPronounsInPhrases(tokens, sourceRef, divinePronoun) {
     const adonOlam = /(?:^|, )Adon Olam(?:$| [0-9])/iu.test(sourceRef);
     const words = [];
     const hebrew = [];
@@ -2743,12 +2749,12 @@
         hebrew.push(token);
       } else if (token.type !== "maqaf" && token.type !== "psik" &&
           !(token.type === "other" && /^[\s,.:()[\]“”"׳״]+$/u.test(token.value) && !/\n\s*\n/u.test(token.value))) {
-        markPronounRun(words, hebrew, adonOlam);
+        markPronounRun(words, hebrew, adonOlam, divinePronoun);
         words.length = 0;
         hebrew.length = 0;
       }
     }
-    markPronounRun(words, hebrew, adonOlam);
+    markPronounRun(words, hebrew, adonOlam, divinePronoun);
   }
 
   function capitalizeSentenceStarts(text, segments) {
@@ -2758,7 +2764,7 @@
     let output = "";
 
     for (const char of text) {
-      if (/[a-z]/i.test(char)) {
+      if (/[a-zō]/i.test(char)) {
         while (segment < segments.length && segments[segment].targetEnd <= offset) segment++;
         const generated = segment < segments.length && segments[segment].targetStart <= offset;
         output += shouldCapitalize && generated ? char.toUpperCase() : char;
@@ -2908,14 +2914,57 @@
     return format === "stressMarks" || format === "stressMarksAll" || format === "primaryStress" || format === "phonemeStress";
   }
 
-  function transliterateClusters(clusters, ruleset, format = "text") {
+  const finalPrayerStress = new Set([
+    "אָמֵן", "יַעֲמֹד", "יַעֲמוֹד", "חַבַּד", "חֲזַל", "חֲזָל", "תַּנַךְ", "רַמְבַּן"
+  ].map(normalize));
+  const prayerClosedFirstSyllables = new Set(["קִדְּשָׁנוּ", "הַשְּׁבִיעִי"].map(normalize));
+
+  function ashkenaziAccent(chunks, clusters, register, nonfinal, word, override) {
+    if (nonfinal) return;
+    const vowels = chunks.filter(chunk => chunk.nucleus);
+    if (!vowels.length) return;
+    const last = vowels.at(-1);
+    let primary = last;
+    const spelling = stripTropeAndMeteg(word);
+    const adonoy = /ד(?:ֹ|וֹ)נָי$/u.test(spelling);
+    if (register === "prayer") {
+      const fixedFinal = adonoy || /ל(?:ֹ|וֹ)הִים$/u.test(spelling) || finalPrayerStress.has(spelling);
+      const possessiveHe = /ָ[ּׁׂ]*הּ$/u.test(spelling);
+      const penult = vowels.at(-2);
+      if (penult && !fixedFinal && !possessiveHe && !isFurtivePatach(clusters, clusters.length - 1)) {
+        const c = clusters[penult.index];
+        const prefix = initialPrefixValue(clusters, penult.index);
+        const prefixed = prefix || (!penult.index && c.base === "ו" && !c.lexicalInitial);
+        const reduced = c.sheva === "vocal" || (penult.index > 0 && c.vowelName?.startsWith("chataf"));
+        if (!prefixed && !reduced) primary = penult;
+        // Katz records kódshəkho; the intervening reduced vowel cannot carry the accent.
+        if (/קָדְשְׁךָ$/u.test(spelling)) primary = vowels.at(-3) || last;
+      }
+    } else {
+      primary = vowels.find(v => v.stressKind === "primary" && clusters[v.index].sheva !== "vocal") ||
+        vowels.find(v => v.stressKind === "primary") || last;
+      if (override?.vowelFromEnd && !/[\u0591-\u05ae\u05bd]/u.test(word)) {
+        primary = vowels.at(-override.vowelFromEnd) || primary;
+      }
+      if (adonoy) primary = last;
+    }
+    primary.primary = true;
+  }
+
+  function transliterateClusters(clusters, ruleset, format = "text", register, nonfinal, word, override) {
     let output = "";
     const chunks = [];
     const options = outputOptions(ruleset);
     const forIPA = format === "phonemeStress";
-    const add = (value, stressKind = "", consonant = false) => {
+    const marked = usesStressMarks(format);
+    let activeIndex = 0;
+    const add = (value, stressKind = "", consonant = false, nucleus = false) => {
       output += value;
-      if (usesStressMarks(format) && value) {
+      if (register) {
+        if (marked && value) chunks.push({ value, index: activeIndex, nucleus, consonant, stressKind });
+        return;
+      }
+      if (marked && value) {
         // The IPA tokenizer reads each Hebrew consonant atomically: e.g. shin is
         // |sh, but a sin followed by he is |s|h. This is never a syllable break.
         chunks.push({
@@ -2927,6 +2976,7 @@
     };
 
     clusters.forEach((cluster, index) => {
+      activeIndex = index;
       if (shouldSkipMater(clusters, index)) {
         return;
       }
@@ -2935,7 +2985,7 @@
         return;
       }
 
-      const clusterOutputStress = outputStressForCluster(clusters, index, forIPA);
+      const clusterOutputStress = outputStressForCluster(clusters, index, forIPA || Boolean(register));
       const vowelStress = forIPA && cluster.audioSecondaryStress ? "secondary" : cluster.primaryStress;
       if (isFinalYodVav(clusters, index)) {
         // Final יו after hiriq is long i plus consonantal v (זִיו, פִּיו,
@@ -2943,7 +2993,7 @@
         add(
           clusters[index - 1]?.vowelName === "hiriq"
             ? "v"
-            : (output.endsWith("a") ? "v" : "av"),
+            : (register || output.endsWith("a") ? "v" : "av"),
           vowelStress
         );
         return;
@@ -2956,7 +3006,9 @@
         !getVowelMark(cluster) && !hasMark(cluster, MARKS.SHEVA) && !hasMark(cluster, MARKS.DAGESH) &&
         previous && isSyllableNucleus(previous) && !hasShuruk(clusters[index + 1]) &&
         !isHolamMalei(clusters, index + 1);
-      const consonant = quiescentAlef ? "" : consonantWithDageshDoubling(clusters, index, ruleset, options);
+      const silentHe = register && cluster.base === "ה" && cluster.wordFinal &&
+        !hasMark(cluster, MARKS.DAGESH) && !getVowelMark(cluster);
+      const consonant = quiescentAlef || silentHe ? "" : consonantWithDageshDoubling(clusters, index, ruleset, options);
 
       if (
         cluster.base === "ו" &&
@@ -2964,7 +3016,7 @@
         clusters[index - 1]?.base === "י" &&
         !clusters[index - 1]?.vowelName
       ) {
-        add(ruleset.vowels.holam, vowelStress);
+        add(ruleset.vowels.holam, register ? clusterOutputStress : vowelStress, false, true);
         return;
       }
 
@@ -2981,7 +3033,7 @@
       if (hasShuruk(cluster)) {
         if (isConsonantalDottedVav(clusters, index)) {
           add(consonant, clusterOutputStress, true);
-          if (isHolamMalei(clusters, index + 1)) add(ruleset.vowels.holam, clusterOutputStress);
+          if (isHolamMalei(clusters, index + 1)) add(ruleset.vowels.holam, clusterOutputStress, false, true);
           return;
         }
 
@@ -2996,11 +3048,15 @@
           add(options.vowelSeparator);
         }
         add(index === 0 && !clusters[1]?.closesUvnei ? options.conjunctiveShuruk : ruleset.vowels.shuruk,
-          forIPA ? vowelStress : displayedStressKind(cluster));
+          register ? clusterOutputStress : forIPA ? vowelStress : displayedStressKind(cluster), false, true);
         return;
       }
 
-      const vowelOut = adjustedVowelOut(clusters, index);
+      let vowelOut = adjustedVowelOut(clusters, index);
+      if (register) {
+        if (vowelOut === "o" && !cluster.vowelName) vowelOut = "ō"; // mater or shared shin dot
+        if (vowelOut === "ei" && !forIPA) vowelOut = "ay";
+      }
       const styledVowelOut = (
         cluster.base === "י" &&
         cluster.vowelName === "tzere" &&
@@ -3051,7 +3107,7 @@
         add(options.mappiqHeh.slice(1), clusterOutputStress);
       }
 
-      add(styledVowelOut, clusterOutputStress);
+      add(styledVowelOut, clusterOutputStress, false, true);
 
       const prefixValue = initialPrefixValue(clusters, index, consonant, vowelOut);
       const dashedPrefix = options.dashedInitialPrefixes.includes(prefixValue);
@@ -3065,16 +3121,40 @@
 
       if (cluster.sheva === "vocal" && !renderedPrefixSheva) {
         const vowel = ruleset.vowels.vocalSheva;
-        add(cluster.hayetahYod && vowel === "'" ? "e" : vowel, clusterOutputStress);
+        const pronounceE = (register && forIPA) || (cluster.hayetahYod && vowel === "'");
+        add(pronounceE ? "e" : vowel, clusterOutputStress, false, true);
       }
     });
 
-    return usesStressMarks(format) ? stressMarksFromChunks(chunks) : output;
+    if (register && marked) {
+      ashkenaziAccent(chunks, clusters, register, nonfinal, word, override);
+      return chunks.map(chunk => {
+        if (forIPA && chunk.consonant) return "|" + chunk.value;
+        const secondary = register === "biblical" && chunk.nucleus && chunk.stressKind === "secondary";
+        if (chunk.primary || (secondary && format !== "primaryStress")) {
+          return chunk.value.replace(/[aeiouō]/iu, vowel => vowel + (chunk.primary ? "\u0301" : "\u0300"));
+        }
+        return chunk.value;
+      }).join("");
+    }
+    return marked ? stressMarksFromChunks(chunks) : output;
   }
 
   class Transliterator {
-    constructor(ruleset) {
+    constructor(ruleset, register = "") {
       this.ruleset = ruleset;
+      this.register = register;
+    }
+
+    forPassage(text, sourceRef = "", categories = []) {
+      if (this.ruleset.id !== "artscroll" || this.register) return this;
+      const catalog = window.HebrewTransliteratorSefariaCatalog;
+      const book = sourceRef.replace(/\s+\d.*$/u, "").trim();
+      // Siddur editions also use the segol cantillation character as an editorial
+      // sh'va marker. By itself it cannot identify a pasted text as biblical.
+      const biblical = categories.length ? categories.some(category => /^tanakh$/iu.test(category)) :
+        Boolean(catalog?.chapterCount(book)) || (!sourceRef && /[\u0591\u0593-\u05ae׃]/u.test(text));
+      return new Transliterator(this.ruleset, biblical ? "biblical" : "prayer");
     }
 
     transliterate(text) {
@@ -3087,7 +3167,7 @@
 
     transliterateWithAllStressMarks(text, { primaryOnly = false, forIPA = false } = {}) {
       const format = forIPA ? "phonemeStress" : primaryOnly ? "primaryStress" : "stressMarksAll";
-      return this.transliterateTokens(splitInput(text), format);
+      return this.forPassage(text).transliterateTokens(splitInput(text, null, this.ruleset), format);
     }
 
     expandDivineNameAbbreviations(text) {
@@ -3095,7 +3175,7 @@
     }
 
     nameReadingsForSpeech(text) {
-      return splitInput(text).map(token => token.spokenReading || token.value).join("");
+      return splitInput(text, null, this.ruleset).map(token => token.spokenReading || token.value).join("");
     }
 
     pronunciationHebrew(text, options = {}) {
@@ -3298,8 +3378,10 @@
       }).join("");
     }
 
-    transliterateWithAlignment(text, format = "text", sourceRef = "") {
-      const tokens = splitInput(text, sourceRef);
+    transliterateWithAlignment(text, format = "text", sourceRef = "", categories = []) {
+      const reader = this.forPassage(text, sourceRef, categories);
+      if (reader !== this) return reader.transliterateWithAlignment(text, format, sourceRef);
+      const tokens = splitInput(text, sourceRef, this.ruleset);
       const segments = [];
       let output = "";
 
@@ -3415,8 +3497,21 @@
       return { members, words: members.map(token => token.value), separators, endIndex: index, verseEnd: tokens[index].verseEnd };
     }
 
+    ashkenaziReading(word) {
+      const spelling = stripTropeAndMeteg(word);
+      const divine = spokenDivineNames.get(stripMarks(word));
+      if (divine) {
+        // A soft initial vet is contextual (Isaiah 26:4).
+        return /^בַי/u.test(spelling) ? normalize("בַדֹנָי") : normalize(divine);
+      }
+      const reading = this.ruleset.readings[spelling];
+      return reading ? applyPointing(word, normalize(reading)) : word;
+    }
+
     transliterateMaqafParts(words, format = "text", verseEnd = false, members = []) {
       const options = outputOptions(this.ruleset);
+      if (this.ruleset.id === "artscroll") words = words.map((word, i) =>
+        this.ashkenaziReading(members[i]?.spokenReading || word));
       const clusterGroups = words.map((word) => parseClusters(word));
       const readings = words.map((word, index) => repairMissingHolamMalei(clusterGroups[index], word));
       const combinedClusters = clusterGroups.flat();
@@ -3432,7 +3527,7 @@
 
       return {
         parts: readings.map((word, index) =>
-          this.transliterateWord(word, clusterGroups[index], true, wordFormat, false, members[index]?.prefixBoundary)
+          this.transliterateWord(word, clusterGroups[index], true, wordFormat, false, members[index]?.prefixBoundary, index < words.length - 1)
         ),
         separator,
         clusterGroups
@@ -3466,7 +3561,10 @@
       return this.transliterateWord(token.value, null, false, format, token.verseEnd, token.prefixBoundary);
     }
 
-    transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, prefixBoundary) {
+    transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, prefixBoundary, nonfinal = false) {
+      const ashkenazi = this.ruleset.id === "artscroll";
+      const original = word;
+      if (ashkenazi && !clusters) word = this.ashkenaziReading(word);
       const wordClusters = clusters || parseClusters(word);
       if (prefixBoundary && this.ruleset.exceptions.levShalemPrefixBoundaries && wordClusters[prefixBoundary.index]) {
         wordClusters[prefixBoundary.index].separatePrefix = prefixBoundary.separate;
@@ -3491,7 +3589,7 @@
         stressOverride ? stressMarkedVowelGroup(value, stressOverride) : value
       );
 
-      if (exact && usesStressMarks(format) && hasMeteg(wordClusters[0]) && cleaned === "וַיְהִי") {
+      if (!ashkenazi && exact && usesStressMarks(format) && hasMeteg(wordClusters[0]) && cleaned === "וַיְהִי") {
         // The two written vowels are the first and last in every style.
         // The intervening yod-sh'va can add an e in the speech spelling.
         if (!stressAssigned) assignStress(wordClusters, this.ruleset, verseEnd);
@@ -3506,7 +3604,7 @@
         });
       }
 
-      if (exact && !useRuleStress) {
+      if (!ashkenazi && exact && !useRuleStress) {
         // An exception supplies a spelling. A cantillation mark can still
         // locate its stressed vowel, including when "ai" spells one vowel.
         if (usesStressMarks(format) && !niqqudless && (!stressOverride || format === "phonemeStress")) {
@@ -3528,7 +3626,7 @@
         return usesStressMarks(format) ? markStress(exact) : exact;
       }
 
-      if (niqqudless) {
+      if (!ashkenazi && niqqudless) {
         const reading = noMarks === "מיהוה" || noMarks === "ומיהוה"
           ? niqqudless.replace(/mei?/, "m" + this.ruleset.vowels.tzere)
           : niqqudless;
@@ -3543,7 +3641,7 @@
       if (!stressAssigned) {
         assignStress(wordClusters, this.ruleset, verseEnd);
       }
-      if (usesStressMarks(format)) {
+      if (ashkenazi ? this.register === "biblical" && !/[\u0591-\u05ae\u05bd]/u.test(word) : usesStressMarks(format)) {
         applyStressOverrideToClusters(wordClusters, stressOverride);
       }
       applyMissingMetegKamatzSheva(wordClusters, word, this.ruleset);
@@ -3557,6 +3655,18 @@
         forceSilentInitialPrefixSheva(wordClusters);
       }
       applyForcedSilentShevas(wordClusters, word, this.ruleset);
+      if (ashkenazi) {
+        const register = this.register || this.forPassage(word).register;
+        if (register === "prayer") {
+          // The recited Kiddush closes vay- before a consonant, and the
+          // blessing closes kid- in kidshonu.
+          if (/^וַיְ/u.test(cleaned) || prayerClosedFirstSyllables.has(cleaned)) wordClusters[1].sheva = "silent";
+        }
+        const value = transliterateClusters(wordClusters, this.ruleset, format, register, nonfinal, word, stressOverride);
+        const name = this.ruleset.exceptions.exactWords[stripTropeAndMeteg(original)] || exact;
+        const capitalize = /^[A-Z]/u.test(name || "") || /ד(?:ֹ|וֹ)נָי$/u.test(cleaned) || cleaned === normalize("אֱלוֹהִים");
+        return capitalize && format !== "phonemeStress" && value ? value[0].toUpperCase() + value.slice(1) : value;
+      }
       if (usesStressMarks(format) && stressOverride?.vowelFromEnd) {
         const spelling = format === "phonemeStress"
           ? transliterateClusters(wordClusters, this.ruleset, format).replace(/\u0301/gu, "")

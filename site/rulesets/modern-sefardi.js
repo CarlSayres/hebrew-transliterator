@@ -984,6 +984,34 @@
   // Keep the established vowel onset of atah in the speech lexicon.
   speechEnglish.exceptions.exactWords["אַתָּה".normalize("NFD")] = "atah";
 
+  const artscroll = clone(modernSefardi);
+  artscroll.id = "artscroll";
+  artscroll.name = "ArtScroll/NCSY";
+  artscroll.acronymReadings = {
+    "חבד": "חַבַּד", "חזל": "חֲזַל", "תנך": "תַּנַךְ",
+    "רשי": "רַשִׁי", "רמבם": "רַמְבַּם", "רמבן": "רַמְבַּן"
+  };
+  artscroll.consonants["ת"] = { dagesh: "t", plain: "s" };
+  artscroll.consonants["ח"] = "ch";
+  artscroll.consonants["כ"].plain = artscroll.consonants["ך"].plain = "ch";
+  Object.assign(artscroll.vowels, { kamatzGadol: "o", holam: "ō", tzere: "ei", vocalSheva: "'" });
+  Object.assign(artscroll.output, { vowelSeparator: "-", consonantSeparator: "", mappiqHeh: "h" });
+  // Supply missing pointing in Hebrew so spelling and speech use the same reading.
+  // Fully vocalized words go through the ordinary vowel and sh'va analysis.
+  artscroll.readings = normalizeLookup({
+    "טוב": "טוֹב", "עושה": "עוֹשֶׂה", "בו": "בּוֹ", "או": "אוֹ", "אור": "אוֹר",
+    "הוד": "הוֹד", "סוף": "סוֹף", "אדני": "אֲדֹנָי", "אלהינו": "אֱלֹהֵינוּ",
+    "אלהי": "אֱלֹהֵי", "גדל": "גֹּדֶל", "גדֶל": "גֹּדֶל", "גּדֶל": "גֹּדֶל",
+    "הכל": "הַכֹּל", "הַכּל": "הַכֹּל", "יעקב": "יַעֲקֹב", "לא": "לֹא", "לו": "לוֹ",
+    "וְלא": "וְלֹא", "ולו": "וְלוֹ", "כּל": "כֹּל", "כל": "כֹל", "וכל": "וְכֹל", "וכּל": "וְכֹּל",
+    "שפָתַי": "שְׂפָתַי", "אֲדנָי": "אֲדֹנָי", "שְׁתַּיִם": "שׁתַּיִם", "שְׁתֵּי": "שׁתֵּי"
+  });
+  for (const word of Object.keys(exactWords)) {
+    if (/אֱלה/u.test(word)) artscroll.readings[word] = word.replace("אֱלה", "אֱלֹה");
+    if (word.endsWith("יִשרָאֵל")) artscroll.readings[word] = word.replace("יִשרָאֵל", "יִשְׂרָאֵל");
+    if (word.endsWith("אלהֵינוּ")) artscroll.readings[word] = word.replace("אלהֵינוּ", "אלֹהֵינוּ");
+  }
+  window.HebrewRulesets.artscroll = artscroll;
   window.HebrewRulesets.modernSefardi = modernSefardi;
   window.HebrewRulesets.levShalem = levShalem;
   window.HebrewRulesets.mishkanTefilah = mishkanTefilah;
@@ -992,6 +1020,7 @@
   window.HebrewRulesets.all = [
     modernSefardi,
     levShalem,
-    mishkanTefilah
+    mishkanTefilah,
+    artscroll
   ];
 })();

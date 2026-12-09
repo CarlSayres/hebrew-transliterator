@@ -355,7 +355,7 @@
   }
 
   const ipaVowels = new Map([
-    ["ei", "ej"], ["ai", "aj"], ["oi", "oj"],
+    ["o\u0304", "ou"], ["ei", "ej"], ["ai", "aj"], ["oi", "oj"],
     ["a", "a"], ["e", "e"], ["i", "i"], ["o", "o"], ["u", "u"]
   ]);
   const ipaConsonants = new Map([
@@ -503,6 +503,7 @@
   }
 
   function lexiconEntries(text, transliterator) {
+    transliterator = transliterator.forPassage(text);
     const prepared = canonicalHebrew(text);
     const units = prepared.matchAll(
       /([\u05d0-\u05ea][\u0591-\u05bd\u05bf-\u05c2\u05c4\u05c5\u05c7\u05d0-\u05ea]*(?:־[\u05d0-\u05ea][\u0591-\u05bd\u05bf-\u05c2\u05c4\u05c5\u05c7\u05d0-\u05ea]*)*)(׃?)/gu
@@ -520,8 +521,11 @@
           omitPrimary: joined && index < parts.length - 1,
           preserveFinalH: /ה[^א-ת]*\u05bc[^א-ת]*$/u.test(grapheme)
         });
+        if (transliterator.ruleset.id === "artscroll" && index === 0 && grapheme.startsWith("א")) {
+          phoneme = phoneme.replace(/^([ˈˌ]?)ʔ(?=[aeiou])/u, "$1");
+        }
         // For final-stressed levavekha, Hila needs full stress on VA as well as KHA.
-        if (/^le\.ˌ?va\.ve\.ˈxa$/u.test(phoneme) && grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "") === "לְבָבְךָ") {
+        if (transliterator.ruleset?.id !== "artscroll" && /^le\.ˌ?va\.ve\.ˈxa$/u.test(phoneme) && grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "") === "לְבָבְךָ") {
           phoneme = "le.ˈva.ve.ˈxa";
         }
         return { grapheme, phoneme };
@@ -564,6 +568,7 @@
   }
 
   function prepareAzureHebrew(text, transliterator) {
+    transliterator = transliterator.forPassage(text);
     // Azure receives the reading itself, including when it does not match a lexicon entry.
     const reading = spokenQereText(withoutHebrewListNumbers(text));
     const spoken = distinguishVerseEndings(azurePronunciationText(transliterator.nameReadingsForSpeech(reading)));

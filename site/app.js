@@ -305,10 +305,12 @@
     stopAudio();
     clearPreparedAudio();
     speechSelectionSnapshot = null;
+    const ref = currentSefariaRef();
     currentAlignment = transliterator.transliterateWithAlignment(
       input.value,
       stressMarkToggle?.checked ? "stressMarks" : "text",
-      currentSefariaRef()
+      ref,
+      ref ? lastImportedSefariaContext.categories : []
     );
     renderAlignedOutput();
     resizeHebrewInputToContent();
@@ -475,11 +477,15 @@
 
   function audioPreparation(hebrew) {
     const tzere = tzereOverrideRadios.find((radio) => radio.checked)?.value || "e";
+    const ashkenazi = transliterator.ruleset.id === "artscroll";
     const speechRuleset = speechTools.speechRuleset(
-      window.HebrewRulesets.speechEnglish || window.HebrewRulesets.modernSefardi,
+      ashkenazi ? window.HebrewRulesets.artscroll : window.HebrewRulesets.speechEnglish,
       tzere
     );
-    const speechTransliterator = new window.HebrewTransliterator.Transliterator(speechRuleset);
+    // A selection inherits the register of the entire passage, even without trope in the selection.
+    const ref = currentSefariaRef();
+    const speechTransliterator = new window.HebrewTransliterator.Transliterator(speechRuleset)
+      .forPassage(input.value, ref, ref ? lastImportedSefariaContext.categories : []);
     const { text, lexicon } = speechTools.prepareAzureHebrew(hebrew, speechTransliterator);
     const sourceType = speechTools.audioSourceType(
       input.value,
@@ -755,6 +761,7 @@
   function syncTzereOverrideToStyle() {
     const selectedRuleset = rulesets.find((candidate) => candidate.id === styleSelect.value) || rulesets[0];
     const tzereValue = selectedRuleset.vowels?.tzere || "e";
+    document.getElementById("tzereDiphthongLabel").textContent = selectedRuleset.id === "artscroll" ? "ay" : "ei";
     for (const radio of tzereOverrideRadios) {
       radio.checked = radio.value === tzereValue;
     }
@@ -1086,6 +1093,7 @@
     setLineNumberAvailability(result);
     lastImportedSefariaContext = {
       ref: result.ref || reference,
+      categories: result.categories || [],
       versionTitle: result.versionTitle || "",
       text: result.text
     };

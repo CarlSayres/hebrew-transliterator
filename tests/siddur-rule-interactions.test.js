@@ -138,7 +138,7 @@ test("the 36 printed siddur comparisons ignore only the reviewed editorial sign"
     בִּכְ֒לָל וּבִזְ֒מַן בִּרְ֒כָתָא בִּשְׁ֒בָחוֹת וּבִזְ֒מִירוֹת בִּקְ֒דֻשָּׁה וּבִנְ֒עִימָה בִּתְ֒שׁוּבָה
     בִּשְׁ֒לוֹמֶֽךָ בִּקְ֒דֻשָּׁתוֹ הַיְ֒צוּרִים`.split(/\s+/u);
   for (const style of window.HebrewRulesets.all) {
-    const t = new Transliterator(style);
+    const t = new Transliterator(style).forPassage("", "Siddur Ashkenaz");
     for (const word of examples) {
       const expected = word.replace("\u0592", "");
       assert.equal(t.transliterateWithStressMarks(word), t.transliterateWithStressMarks(expected), word);

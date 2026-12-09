@@ -150,7 +150,7 @@ test("English cues and their punctuation are omitted while passage punctuation s
   assert.equal(speech.speakableHebrewOnly("(sing " + first + "!)"), (first + "!").normalize("NFC"));
 });
 
-test("the vav-prefixed divine name is Vadonai in every style and in the speech lexicon", () => {
+test("the vav-prefixed divine name takes the vowels of the selected style", () => {
   const engine = require("../scripts/genesis-audit").loadTransliterator();
   const Trans = engine.HebrewTransliterator.Transliterator;
   const audio = new Trans(speech.speechRuleset(engine.HebrewRulesets.speechEnglish, "e"));
@@ -161,7 +161,7 @@ test("the vav-prefixed divine name is Vadonai in every style and in the speech l
   assert.equal(words.length, 7);
   for (const word of [...words, "ויהוה"]) {
     for (const style of engine.HebrewRulesets.all) {
-      assert.equal(new Trans(style).transliterate(word), "Vadonai");
+      assert.equal(new Trans(style).transliterate(word), style.id === "artscroll" ? "Vodōnoy" : "Vadonai");
     }
     assert.equal(speech.prepareAzureHebrew(word, audio).lexicon[0].phoneme, "va.do.ˈnaj");
   }

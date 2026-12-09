@@ -54,7 +54,7 @@ for (const style of engine.HebrewRulesets.all) {
   const trans = new engine.HebrewTransliterator.Transliterator(style);
   for (const chapter of source.chapters) {
     for (const verse of chapter.verses) {
-      const marked = trans.transliterateWithStressMarks(verse.hebrew).normalize("NFD").replace(/\u0301/g, "");
+      const marked = trans.transliterateWithStressMarks(verse.hebrew).normalize("NFD").replace(/[\u0300\u0301]/g, "");
       assert.equal(marked, trans.transliterate(verse.hebrew).normalize("NFD"),
         style.name + " Genesis " + chapter.chapter + ":" + verse.verse);
     }
