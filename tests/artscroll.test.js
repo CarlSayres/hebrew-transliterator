@@ -36,27 +36,27 @@ test("only ArtScroll capitalizes the Ato reading of the divine pronoun", () => {
 
 test("ArtScroll candle blessing uses the reviewed prayer syllables in print and IPA", () => {
   checkPassage("בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם, אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו וְצִוָּנוּ לְהַדְלִיק נֵר שֶׁל שַׁבָּת.",
-    siddur, "Bóruch Áto Adōnóy Elōháynu mélech ho-ṓlom, ásher kidshónu b'mitzvṓsov v'tzivónu l'hádlik náyr shél shábos.",
+    siddur, "Bóruch Áto Adōnóy Elōháynu mélech ho-ṓlom, ásher kid'shónu b'mitzvṓsov v'tzivónu l'hádlik náyr shél shábos.",
     ["ˈbo.ʁux", "ˈa.to", "a.dou.ˈnoj", "e.lou.ˈhej.nu", "ˈme.lex", "ho.ˈʔou.lom", "ˈa.ʃeʁ",
-      "kid.ˈʃo.nu", "be.mit͡s.ˈvou.sov", "ve.t͡si.ˈvo.nu", "le.ˈhad.lik", "ˈnejʁ", "ˈʃel", "ˈʃa.bos"]);
+      "ki.de.ˈʃo.nu", "be.mit͡s.ˈvou.sov", "ve.t͡si.ˈvo.nu", "le.ˈhad.lik", "ˈnejʁ", "ˈʃel", "ˈʃa.bos"]);
 });
 
 test("Genesis and siddur Kiddush use the source register even with identical pointing", () => {
   const opening = "וַיְכֻלּ֛וּ הַשָּׁמַ֥יִם";
-  checkPassage(opening, siddur, "Vaychúlu hashomáyim", ["vaj.ˈxu.lu", "ha.ʃo.ˈma.jim"]);
-  checkPassage(opening, "Genesis 2:1", "Vay'chulú hashomáyim", ["va.je.xu.ˈlu", "ha.ʃo.ˈma.jim"]);
+  checkPassage(opening, siddur, "Vaichúlu hashomá-yim", ["vaj.ˈxu.lu", "ha.ʃo.ˈma.jim"]);
+  checkPassage(opening, "Genesis 2:1", "Vay'chulú hashomá-yim", ["va.je.xu.ˈlu", "ha.ʃo.ˈma.jim"]);
   checkPassage("וְאָ֣הַבְתָּ֔", "Deuteronomy 6:5", "V'òhavtó", ["ve.ˌʔo.hav.ˈto"]);
   checkPassage("בָּרוּךְ אַתָּה יְהֹוָה", "I Chronicles 29:10", "Borúch Ató Adōnóy",
     ["bo.ˈʁux", "a.ˈto", "a.dou.ˈnoj"]);
   checkPassage("קָדְשְׁךָ מְקַדֵּשׁ הַשַּׁבָּת", siddur, "Kódsh'cho m'kádaysh hashábos",
     ["ˈkod.ʃe.xo", "me.ˈka.dejʃ", "ha.ˈʃa.bos"]);
-  checkPassage("וַיְכַל אֱלֹהִים בַּיּוֹם הַשְּׁבִיעִי", siddur, "Vaychál Elōhím bayṓm hashví-i",
-    ["vaj.ˈxal", "e.lou.ˈhim", "ba.ˈjoum", "haʃ.ˈvi.ʔi"]);
+  checkPassage("וַיְכַל אֱלֹהִים בַּיּוֹם הַשְּׁבִיעִי", siddur, "Vaichál Elōhím ba-yṓm hash'ví-i",
+    ["vaj.ˈxal", "e.lou.ˈhim", "ba.ˈjoum", "ha.ʃe.ˈvi.ʔi"]);
 });
 
 test("prayer stress respects prefixes, reduced vowels, contrastive endings and sacred readings", () => {
   checkPassage("הַיּוֹם מִכָּל שֶׁבָּא גְּבוּל אָמֵן אֲדוֹנָי אֱלֹהִים", siddur,
-    "Hayṓm mikól shebó g'vúl omáyn Adōnóy Elōhím",
+    "Ha-yṓm mikól shebó g'vúl omáyn Adōnóy Elōhím",
     ["ha.ˈjoum", "mi.ˈkol", "ʃe.ˈbo", "ge.ˈvul", "o.ˈmejn", "a.dou.ˈnoj", "e.lou.ˈhim"]);
   checkPassage("מַלְכָּה מַלְכָּהּ אִשָּׁה אִישָׁהּ", siddur, "Málko malkóh ísho ishóh",
     ["ˈmal.ko", "mal.ˈkoh", "ˈi.ʃo", "i.ˈʃoh"]);
@@ -68,6 +68,55 @@ test("prayer stress respects prefixes, reduced vowels, contrastive endings and s
 test("plain tzerei obeys the spelling control and tzerei-yod keeps its glide", () => {
   checkPassage("נֵר אֱלֹהֵינוּ שְׁתֵּי", siddur, "Náyr Elōháynu shtáy", ["ˈnejʁ", "e.lou.ˈhej.nu", "ˈʃtej"]);
   checkPassage("נֵר אֱלֹהֵינוּ שְׁתֵּי", siddur, "Nér Elōháynu shtáy", ["ˈneʁ", "e.lou.ˈhej.nu", "ˈʃtej"], "e");
+});
+
+test("all four styles sound the sh’va in kiddeshanu and hashevi’i and close halva’atam", () => {
+  const spellings = {
+    modernSefardi: "Kideshanu hashevi·i halva·atam",
+    levShalem: "Kid'shanu ha-sh'vi·i halva·atam",
+    mishkanTefilah: "Kid'shanu hash'vi-i halva-atam",
+    artscroll: "Kid'shonu hash'vi-i halvo-osom"
+  };
+  for (const ruleset of HebrewRulesets.all) {
+    const display = new Transliterator(ruleset);
+    const voiceStyle = ruleset.id === "artscroll" ? ruleset : HebrewRulesets.speechEnglish;
+    const reader = new Transliterator(speech.speechRuleset(voiceStyle, "ei"));
+    for (const hebrew of ["קִדְּשָׁנוּ הַשְּׁבִיעִי הַלְוָאָתָם", "קִדְּ֒שָֽׁנוּ הַשְּׁ֒בִיעִי הַלְוָאָתָם"]) {
+      assert.equal(display.transliterateWithAlignment(hebrew, "text", siddur).text, spellings[ruleset.id]);
+      const phonemes = speech.prepareAzureHebrew(hebrew, reader.forPassage(hebrew, siddur)).lexicon;
+      assert.match(phonemes[0].phoneme, /^ki\.de\./u);
+      assert.match(phonemes[1].phoneme, /^ha\.ʃe\./u);
+      assert.match(phonemes[2].phoneme, /^hal\.v/u);
+    }
+  }
+});
+
+test("the loan noun keeps its closed syllable with an ending or conjunction", () => {
+  checkPassage("וְהַלְוָאָתָם הַלְוָאַת הַלְוָאָתִי", siddur, "V'halvo-ósom halvó-as halvo-ósi",
+    ["ve.hal.vo.ˈʔo.som", "hal.ˈvo.ʔas", "hal.vo.ˈʔo.si"]);
+  checkPassage("הַלְוָאָה הַשְּׁמִינִי", siddur, "Halvó-o hash'míni", ["hal.ˈvo.ʔo", "ha.ʃe.ˈmi.ni"]);
+});
+
+test("the sh’va in zochraynu stays silent with either printed kamatz", () => {
+  for (const word of ["זָכְרֵֽנוּ", "זׇכְרֵֽנוּ"]) {
+    checkPassage(word, siddur, "Zochráynu", ["zox.ˈʁej.nu"]);
+  }
+});
+
+test("Seif distinguishes closing yod, consonantal yod, hiatus and separate consonants", () => {
+  checkPassage("וַיְהִי וַיִּשְׁבֹּת חַיִּים גְּמָלַתְהוּ מָשִׁיחַ", siddur,
+    "Vai-hí va-yíshbōs chá-yim g'molás-hu moshí-ach",
+    ["vaj.ˈhi", "va.ˈjiʃ.bous", "ˈxa.jim", "ge.mo.ˈlas.hu", "mo.ˈʃi.ax"]);
+  checkPassage("הַזֶּה מֵעַתָּה מֵעַל", siddur, "Ha-zé may-áto may-ál", ["ha.ˈze", "mej.ˈʔa.to", "mej.ˈʔal"]);
+  checkPassage("הַזֶּה מֵעַתָּה מֵעַל", siddur, "Ha-zé me-áto me-ál", ["ha.ˈze", "me.ˈʔa.to", "me.ˈʔal"], "e");
+  checkPassage("הָיְתָה הַיְשׁוּעוֹת הַיְּשׁוּעוֹת הַיְדַעְתֶּם", siddur,
+    "Hoy'só hai-shú-ōs hay'shú-ōs hay'dátem", ["ho.je.ˈso", "haj.ˈʃu.ʔous", "ha.je.ˈʃu.ʔous", "ha.je.ˈdaʔ.tem"]);
+});
+
+test("both holam encodings preserve divine-name capitalization and prayer stress", () => {
+  for (const hebrew of ["כִּי אֱלֹהֵינוּ אֱלֹהִים", "כִּי אֱלֺהֵֽינוּ אֱלֺהִים"]) {
+    checkPassage(hebrew, siddur, "Kí Elōháynu Elōhím", ["ˈki", "e.lou.ˈhej.nu", "e.lou.ˈhim"]);
+  }
 });
 
 test("a selection inherits its source and a maqaf compound has one primary beat", () => {

@@ -26,6 +26,10 @@ The page offers selectable output styles:
 
 #### Stress and audio in ArtScroll/NCSY
 
+Seif spells a closing patach–yod sound with `ai` in words such as `Vai-hi`. A yod that begins the next syllable is visible in `cha-yim`. A hyphen can also separate two consonant sounds in `g’molas-hu` or mark a vowel transition in `moshi-ach` and `may-ato`. These hyphens guide the reader without adding a pause to the audio.
+
+The sh’vas in `kid’shonu` and `hash’vi-i` are vocal in all four styles. The lamed in הַלְוָאָתָם closes the first syllable of the noun, giving ArtScroll `halvo-osom`.
+
 Tanach imports use the biblical accents, with the reviewed biblical stress defaults supplying readings when the source omits a mark. Siddur imports use a prayer cadence even when the prayer quotes a biblical verse. For pasted text, cantillation or a sof pasuq selects the biblical reading. An isolated editorial segol sign in the siddur does not trigger this rule. Other pasted text uses the prayer reading.
 
 Prayer stress usually falls on the next-to-last syllable. A prefix or a vocal sh’va generally cannot receive that beat. Adōnóy, Elōhím and omáyn keep final stress, as do contrastive possessives such as malkóh (“her king”). The ArtScroll spelling follows the [Seif Edition sample](https://blog.artscroll.com/wp-content/uploads/2014/10/click-here-for-a-free-download-of-seif-edition-transliterated-sabbath-prayers-and-songs.pdf). The prayer stress conventions draw on [Dovid Katz’s Ashkenazic Hebrew Manual](https://defendinghistory.com/intro-ashkenazic-hebrew).

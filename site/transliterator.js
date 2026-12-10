@@ -961,7 +961,9 @@
     if (!stem || !"הבכל".includes(prefix.base)) return;
     if (hasPatach(prefix) && stem.base === "י" && hasMark(stem, MARKS.SHEVA) &&
         !hasMark(stem, MARKS.DAGESH) && !hasMeteg(prefix) && !hasStressMarker(stem)) {
-      stem.silentArticleYod = silentArticleYodStems.has(clusterLookupKey(clusters, index + 1));
+      const spelling = clusterLookupKey(clusters, index + 1);
+      stem.silentArticleYod = silentArticleYodStems.has(spelling) ||
+        (ruleset.id === "artscroll" && prefix.base === "ה" && spelling === "יְשׁוּעוֹת".normalize("NFD"));
     }
     if (!hasMark(prefix, MARKS.QAMATS)) return;
     if (prefix.base === "ה") {
@@ -1201,7 +1203,9 @@
       (prefix.base === "ש" && hasMark(prefix, MARKS.SHIN_DOT) && hasSegol(prefix)) ||
       (prefix.base === "ב" && hasMark(prefix, MARKS.DAGESH) && hasPatach(prefix)) ||
       (prefix.base === "ל" && hasPatach(prefix)) ||
-      (prefix.base === "ה" && hasPatach(prefix))
+      // The initial ha- belongs to the noun halva'ah, including its
+      // construct and suffixed forms. It cannot open the lamed's sh'va.
+      (prefix.base === "ה" && hasPatach(prefix) && !clusterLookupKey(clusters, index - 1).startsWith("הַלְוָא"))
     );
   }
 
@@ -2917,7 +2921,6 @@
   const finalPrayerStress = new Set([
     "אָמֵן", "יַעֲמֹד", "יַעֲמוֹד", "חַבַּד", "חֲזַל", "חֲזָל", "תַּנַךְ", "רַמְבַּן"
   ].map(normalize));
-  const prayerClosedFirstSyllables = new Set(["קִדְּשָׁנוּ", "הַשְּׁבִיעִי"].map(normalize));
 
   function ashkenaziAccent(chunks, clusters, register, nonfinal, word, override) {
     if (nonfinal) return;
@@ -2928,7 +2931,7 @@
     const spelling = stripTropeAndMeteg(word);
     const adonoy = /ד(?:ֹ|וֹ)נָי$/u.test(spelling);
     if (register === "prayer") {
-      const fixedFinal = adonoy || /ל(?:ֹ|וֹ)הִים$/u.test(spelling) || finalPrayerStress.has(spelling);
+      const fixedFinal = adonoy || /ל(?:[ֹֺ]|וֹ)הִים$/u.test(spelling) || finalPrayerStress.has(spelling);
       const possessiveHe = /ָ[ּׁׂ]*הּ$/u.test(spelling);
       const penult = vowels.at(-2);
       if (penult && !fixedFinal && !possessiveHe && !isFurtivePatach(clusters, clusters.length - 1)) {
@@ -2956,6 +2959,7 @@
     const chunks = [];
     const options = outputOptions(ruleset);
     const forIPA = format === "phonemeStress";
+    const seifDisplay = Boolean(register) && !forIPA;
     const marked = usesStressMarks(format);
     let activeIndex = 0;
     const add = (value, stressKind = "", consonant = false, nucleus = false) => {
@@ -3008,7 +3012,10 @@
         !isHolamMalei(clusters, index + 1);
       const silentHe = register && cluster.base === "ה" && cluster.wordFinal &&
         !hasMark(cluster, MARKS.DAGESH) && !getVowelMark(cluster);
-      const consonant = quiescentAlef || silentHe ? "" : consonantWithDageshDoubling(clusters, index, ruleset, options);
+      let consonant = quiescentAlef || silentHe ? "" : consonantWithDageshDoubling(clusters, index, ruleset, options);
+      if (seifDisplay && cluster.base === "י" && cluster.sheva === "silent" && previous?.vowelName === "patach") {
+        consonant = "i";
+      }
 
       if (
         cluster.base === "ו" &&
@@ -3021,6 +3028,7 @@
       }
 
       if (isFurtivePatach(clusters, index)) {
+        if (seifDisplay) add(options.vowelSeparator);
         add(ruleset.vowels.patach);
         if (cluster.base === "ה" && hasMark(cluster, MARKS.DAGESH)) {
           add(options.mappiqHeh, clusterOutputStress, true);
@@ -3069,6 +3077,8 @@
         options.vowelSeparator &&
         (
           startsNewVowelAfterSilentGuttural(output, consonant, styledVowelOut) ||
+          (seifDisplay && !consonant && "אע".includes(cluster.base) &&
+            output.endsWith("ay") && INPUT_VOWEL_RE.test(styledVowelOut)) ||
           startsVowelSyllableAfterClosedConsonant(clusters, index, output, consonant, styledVowelOut)
         )
       ) {
@@ -3101,6 +3111,17 @@
         add(options.vowelSeparator);
       }
 
+      // Seif separates an onset y from the preceding vowel (cha-yim),
+      // and keeps distinct consonants legible in sis-halol and vatis-chak.
+      if (seifDisplay && (
+        (cluster.base === "י" && !cluster.sheva && styledVowelOut && /[ao]$/u.test(output)) ||
+        (previous?.base === "י" && previous.sheva === "silent" && output.endsWith("ai") &&
+          (consonant === "h" || previous.silentArticleYod)) ||
+        (previous?.sheva === "silent" && previousConsonant === "s" && /^(?:h|ch)/u.test(consonant))
+      )) {
+        add(options.vowelSeparator);
+      }
+
       add(consonant, clusterOutputStress, true);
 
       if (cluster.base === "ה" && index === clusters.length - 1 && hasMark(cluster, MARKS.DAGESH)) {
@@ -3117,11 +3138,14 @@
       }
       if (dashedPrefix) {
         add("-");
+      } else if (seifDisplay && cluster.base === "ה" && clusters.length - index === 3 &&
+          clusterLookupKey(clusters, index) === "הַזֶּה".normalize("NFD")) {
+        add(options.vowelSeparator);
       }
 
       if (cluster.sheva === "vocal" && !renderedPrefixSheva) {
         const vowel = ruleset.vowels.vocalSheva;
-        const pronounceE = (register && forIPA) || (cluster.hayetahYod && vowel === "'");
+        const pronounceE = (register && forIPA) || (!register && cluster.hayetahYod && vowel === "'");
         add(pronounceE ? "e" : vowel, clusterOutputStress, false, true);
       }
     });
@@ -3657,14 +3681,14 @@
       applyForcedSilentShevas(wordClusters, word, this.ruleset);
       if (ashkenazi) {
         const register = this.register || this.forPassage(word).register;
-        if (register === "prayer") {
-          // The recited Kiddush closes vay- before a consonant, and the
-          // blessing closes kid- in kidshonu.
-          if (/^וַיְ/u.test(cleaned) || prayerClosedFirstSyllables.has(cleaned)) wordClusters[1].sheva = "silent";
-        }
+        // In prayer, the opening of Vaichulu uses a closed diphthong.
+        if (register === "prayer" && /^וַיְ/u.test(cleaned)) wordClusters[1].sheva = "silent";
         const value = transliterateClusters(wordClusters, this.ruleset, format, register, nonfinal, word, stressOverride);
-        const name = this.ruleset.exceptions.exactWords[stripTropeAndMeteg(original)] || exact;
-        const capitalize = /^[A-Z]/u.test(name || "") || /ד(?:ֹ|וֹ)נָי$/u.test(cleaned) || cleaned === normalize("אֱלוֹהִים");
+        // Metsudah also writes holam haser on the lamed of Elohaynu/Elohim.
+        const nameKey = stripTropeAndMeteg(original).replace("לֺ", "לֹ");
+        const name = this.ruleset.exceptions.exactWords[nameKey] || exact;
+        const capitalize = /^[A-Z]/u.test(name || "") || /ד(?:ֹ|וֹ)נָי$/u.test(cleaned) ||
+          nameKey === normalize("אֱלוֹהִים");
         return capitalize && format !== "phonemeStress" && value ? value[0].toUpperCase() + value.slice(1) : value;
       }
       if (usesStressMarks(format) && stressOverride?.vowelFromEnd) {
