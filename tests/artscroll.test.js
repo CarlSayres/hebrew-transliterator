@@ -8,7 +8,7 @@ const style = HebrewRulesets.all.find(ruleset => ruleset.id === "artscroll");
 const siddur = "Siddur Ashkenaz, Shabbat, Friday Night Kiddush";
 
 function checkPassage(hebrew, ref, expected, phonemes, tzere = "ei") {
-  const display = new Transliterator(speech.rulesetForTzere(style, tzere));
+  const display = new Transliterator(HebrewRulesets.withSpellingOptions(style, { tzere }));
   const marked = display.transliterateWithAlignment(hebrew, "stressMarks", ref).text;
   assert.equal(marked.normalize("NFC"), expected.normalize("NFC"), ref + " " + hebrew);
   const plain = display.transliterateWithAlignment(hebrew, "text", ref).text;
@@ -17,15 +17,16 @@ function checkPassage(hebrew, ref, expected, phonemes, tzere = "ei") {
   assert.deepEqual(speech.prepareAzureHebrew(hebrew, voice).lexicon.map(entry => entry.phoneme), phonemes);
 }
 
-test("only ArtScroll capitalizes the Ato reading of the divine pronoun", () => {
+test("Ashkenazi styles capitalize the Ato reading of the divine pronoun", () => {
   for (const ruleset of HebrewRulesets.all) {
     const display = new Transliterator(ruleset);
-    const artscroll = ruleset.id === "artscroll";
+    const ashkenazi = ruleset.family === "Ashkenazi";
+    const withHolam = { artscroll: "atō", litvish: "atey" };
     for (const format of ["text", "stressMarks"]) {
       for (const [words, expected] of [
-        ["בָּרוּךְ אַתָּה יְהֹוָה", artscroll ? "Ato" : "Atah"],
-        ["בָּרוּךְ אַתֹּה יְהֹוָה", artscroll ? "atō" : "atoh"],
-        ["בָּרוּךְ אַתָּה בָּעִיר", artscroll ? "ato" : "atah"]
+        ["בָּרוּךְ אַתָּה יְהֹוָה", ashkenazi ? "Ato" : "Atah"],
+        ["בָּרוּךְ אַתֹּה יְהֹוָה", withHolam[ruleset.id] || "atoh"],
+        ["בָּרוּךְ אַתָּה בָּעִיר", ashkenazi ? "ato" : "atah"]
       ]) {
         const { text } = display.transliterateWithAlignment(words, format, siddur);
         assert.equal(text.split(" ")[1].replace(/[\u0300\u0301]/gu, ""), expected, ruleset.name + " " + words);
@@ -65,21 +66,23 @@ test("prayer stress respects prefixes, reduced vowels, contrastive endings and s
   checkPassage("אֲדֹנָי יֱהֹוִה", siddur, "Adōnóy Elōhím", ["a.dou.ˈnoj", "e.lou.ˈhim"]);
 });
 
-test("plain tzerei obeys the spelling control and tzerei-yod keeps its glide", () => {
-  checkPassage("נֵר אֱלֹהֵינוּ שְׁתֵּי", siddur, "Náyr Elōháynu shtáy", ["ˈnejʁ", "e.lou.ˈhej.nu", "ˈʃtej"]);
-  checkPassage("נֵר אֱלֹהֵינוּ שְׁתֵּי", siddur, "Nér Elōháynu shtáy", ["ˈneʁ", "e.lou.ˈhej.nu", "ˈʃtej"], "e");
+test("ArtScroll keeps its own tzerei in display and speech for either saved Sephardic spelling", () => {
+  for (const tzere of ["e", "ei"]) {
+    checkPassage("נֵר אֱלֹהֵינוּ שְׁתֵּי", siddur, "Náyr Elōháynu shtáy", ["ˈnejʁ", "e.lou.ˈhej.nu", "ˈʃtej"], tzere);
+  }
 });
 
-test("all four styles sound the sh’va in kiddeshanu and hashevi’i and close halva’atam", () => {
+test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva’atam", () => {
   const spellings = {
     modernSefardi: "Kideshanu hashevi·i halva·atam",
     levShalem: "Kid'shanu ha-sh'vi·i halva·atam",
     mishkanTefilah: "Kid'shanu hash'vi-i halva-atam",
-    artscroll: "Kid'shonu hash'vi-i halvo-osom"
+    artscroll: "Kid'shonu hash'vi-i halvo-osom",
+    litvish: "Kid'shonu hash'vi-i halvo-osom"
   };
   for (const ruleset of HebrewRulesets.all) {
     const display = new Transliterator(ruleset);
-    const voiceStyle = ruleset.id === "artscroll" ? ruleset : HebrewRulesets.speechEnglish;
+    const voiceStyle = ruleset.family === "Ashkenazi" ? ruleset : HebrewRulesets.speechEnglish;
     const reader = new Transliterator(speech.speechRuleset(voiceStyle, "ei"));
     for (const hebrew of ["קִדְּשָׁנוּ הַשְּׁבִיעִי הַלְוָאָתָם", "קִדְּ֒שָֽׁנוּ הַשְּׁ֒בִיעִי הַלְוָאָתָם"]) {
       assert.equal(display.transliterateWithAlignment(hebrew, "text", siddur).text, spellings[ruleset.id]);
@@ -108,7 +111,6 @@ test("Seif distinguishes closing yod, consonantal yod, hiatus and separate conso
     "Vai-hí va-yíshbōs chá-yim g'molás-hu moshí-ach",
     ["vaj.ˈhi", "va.ˈjiʃ.bous", "ˈxa.jim", "ge.mo.ˈlas.hu", "mo.ˈʃi.ax"]);
   checkPassage("הַזֶּה מֵעַתָּה מֵעַל", siddur, "Ha-zé may-áto may-ál", ["ha.ˈze", "mej.ˈʔa.to", "mej.ˈʔal"]);
-  checkPassage("הַזֶּה מֵעַתָּה מֵעַל", siddur, "Ha-zé me-áto me-ál", ["ha.ˈze", "me.ˈʔa.to", "me.ˈʔal"], "e");
   checkPassage("הָיְתָה הַיְשׁוּעוֹת הַיְּשׁוּעוֹת הַיְדַעְתֶּם", siddur,
     "Hoy'só hai-shú-ōs hay'shú-ōs hay'dátem", ["ho.je.ˈso", "haj.ˈʃu.ʔous", "ha.je.ˈʃu.ʔous", "ha.je.ˈdaʔ.tem"]);
 });

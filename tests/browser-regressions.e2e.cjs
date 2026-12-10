@@ -92,6 +92,11 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     const editor = page.locator("#hebrewInput");
     const output = page.locator("#transliterationOutput");
     const stressMarks = page.locator("#stressMarkToggle");
+    assert.deepEqual(await page.locator("#styleSelect optgroup").evaluateAll(groups =>
+      groups.map(group => [group.label, Array.from(group.children, option => option.textContent)])), [
+      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah"]],
+      ["Ashkenazi", ["ArtScroll/NCSY", "Litvish"]]
+    ]);
     assert.equal(await page.inputValue("#styleSelect"), "mishkanTefilah");
     assert.equal(await stressMarks.isChecked(), true);
     await editor.fill("אֵבֶר אִגֶּרֶת");
@@ -145,6 +150,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await editor.fill(spellingSample);
     for (const [id, mem] of [["modernSefardi", "me"], ["levShalem", "m'"], ["mishkanTefilah", "m'"]]) {
       await page.selectOption("#styleSelect", id);
+      assert.equal(await page.locator("#tzereOptions").isVisible(), true);
       await page.selectOption("#chetOverride", "kh");
       await page.selectOption("#khafOverride", "h");
       await page.locator('input[name="tzereOverride"][value="ei"]').check();
@@ -470,7 +476,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     assert.match(await output.textContent(), /hu /u);
     await page.selectOption("#styleSelect", "artscroll");
     await stressMarks.check();
-    assert.equal(await page.locator("#tzereDiphthongLabel").innerText(), "ay");
+    assert.equal(await page.locator("#tzereOptions").isVisible(), false);
     passage = ["שַׁבָּת וַיְכֻלּ֛וּ"];
     for (const [ref, spelling, sound] of [
       ["Genesis 2:1", "Shabós", "ʃa.ˈbos"],
@@ -490,6 +496,51 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       await downloaded;
       assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), [sound], ref);
     }
+    // An old ArtScroll cookie can still contain the former plain-e setting.
+    await page.context().addCookies([{ name: "ht_preferences", url: site,
+      value: encodeURIComponent(JSON.stringify({ version: 1, style: "artscroll", tzere: "e", stressMarks: false })) }]);
+    await page.reload();
+    assert.equal(await page.locator("#tzereOptions").isVisible(), false);
+    await editor.fill("נֵר");
+    assert.equal(await output.textContent(), "Nayr");
+    const nerDownload = page.waitForEvent("download");
+    await page.click("#speechDownloadButton");
+    await nerDownload;
+    assert.equal(audioRequests.at(-1).tzere, "ei");
+    assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), ["ˈnejʁ"]);
+
+    await page.selectOption("#styleSelect", "litvish");
+    await page.reload();
+    assert.equal(await page.inputValue("#styleSelect"), "litvish");
+    assert.equal(await page.locator("#tzereOptions").isVisible(), false);
+    await stressMarks.check();
+    passage = ["שָׁלֽוֹם׃"];
+    for (const [ref, expected, sound] of [
+      ["Numbers 6:26", "Sholéym:", "ʃo.ˈlejm"],
+      ["Siddur Ashkenaz, Weekday, Shacharit, Priestly Blessing", "Shóleym:", "ˈʃo.lejm"]
+    ]) {
+      await importRef(ref);
+      await page.waitForFunction(r => document.querySelector("#sefariaStatus").textContent.startsWith("Imported " + r + "."), ref);
+      assert.ok((await output.textContent()).normalize("NFC").includes(expected), ref);
+      const downloaded = page.waitForEvent("download");
+      await page.click("#speechDownloadButton");
+      await downloaded;
+      assert.equal(audioRequests.at(-1).tzere, "ei");
+      assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), [sound], ref);
+    }
+
+    // Preserve a legacy Sephardic preference across a visit to ArtScroll and a reload.
+    await page.context().addCookies([{ name: "ht_preferences", url: site,
+      value: encodeURIComponent(JSON.stringify({ version: 1, style: "levShalem", tzere: "e" })) }]);
+    await page.reload();
+    const plainE = page.locator('input[name="tzereOverride"][value="e"]');
+    assert.equal(await plainE.isChecked(), true);
+    await page.selectOption("#styleSelect", "artscroll");
+    await page.reload();
+    await page.selectOption("#styleSelect", "mishkanTefilah");
+    assert.equal(await plainE.isChecked(), false);
+    await page.selectOption("#styleSelect", "levShalem");
+    assert.equal(await plainE.isChecked(), true);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

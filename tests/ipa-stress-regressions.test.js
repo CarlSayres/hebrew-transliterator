@@ -217,7 +217,7 @@ test("substituting Adonai preserves a corroborated preceding meteg in full and s
       const { text: display, segments } = tool.transliterateWithAlignment(text, "stressMarks");
       const first = segments.at(-2);
       const visible = display.slice(first.targetStart, first.targetEnd).normalize("NFC");
-      assert.equal(visible.includes(style.id === "artscroll" ? "ù" : "ú"), expected.startsWith("ˌ"), display);
+      assert.equal(visible.includes(style.family === "Ashkenazi" ? "ù" : "ú"), expected.startsWith("ˌ"), display);
       const selected = speech.selectedOrAll(text, {start: first.sourceStart, end: text.length}, segments);
       assert.deepEqual(ipa(selected), [expected], selected);
     }
@@ -261,7 +261,7 @@ test("initial meteg survives the different spellings of vayehi and hayetah", () 
     for (const style of HebrewRulesets.all) {
       const t = new HebrewTransliterator.Transliterator(style);
       const display = t.transliterateWithStressMarks(marked);
-      if (style.id === "artscroll") {
+      if (style.family === "Ashkenazi") {
         assert.match(display, /^[VH][ao]\u0300.*[io]\u0301$/u);
         assert.equal(display.replaceAll("\u0300", ""), t.transliterateWithStressMarks(plain));
         continue;

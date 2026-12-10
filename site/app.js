@@ -8,6 +8,8 @@
   const styleSelect = document.getElementById("styleSelect");
   const doubleDageshToggle = document.getElementById("doubleDageshToggle");
   const stressMarkToggle = document.getElementById("stressMarkToggle");
+  const tzereOptions = document.getElementById("tzereOptions");
+  const tzereByStyle = {};
   const tzereOverrideRadios = Array.from(document.querySelectorAll("input[name='tzereOverride']"));
   const chetOverride = document.getElementById("chetOverride");
   const khafOverride = document.getElementById("khafOverride");
@@ -129,12 +131,12 @@
 
   function savePreferences() {
     const preferences = {
-      version: 1,
+      version: 2,
       style: styleSelect.value,
       doubleDagesh: Boolean(doubleDageshToggle?.checked),
       stressMarks: Boolean(stressMarkToggle?.checked),
       audioSpeed: audioSpeed.valueAsNumber,
-      tzere: tzereOverrideRadios.find((radio) => radio.checked)?.value || "e",
+      tzereByStyle,
       chet: chetOverride?.value || "",
       khaf: khafOverride?.value || ""
     };
@@ -147,7 +149,12 @@
     if (preferences && rulesets.some((ruleset) => ruleset.id === preferences.style)) {
       styleSelect.value = preferences.style;
     }
-
+    for (const style of rulesets) {
+      if (style.fixedTzere) continue;
+      const saved = preferences?.tzereByStyle?.[style.id] ??
+        (preferences?.style === style.id ? preferences.tzere : undefined);
+      if (["e", "ei"].includes(saved)) tzereByStyle[style.id] = saved;
+    }
     syncTzereOverrideToStyle();
     syncConsonantOverridesToStyle();
     if (!preferences) {
@@ -160,11 +167,6 @@
     }
     if (Number.isFinite(preferences.audioSpeed) && preferences.audioSpeed >= -50 && preferences.audioSpeed <= 50) {
       audioSpeed.value = preferences.audioSpeed;
-    }
-    if (["e", "ei"].includes(preferences.tzere)) {
-      for (const radio of tzereOverrideRadios) {
-        radio.checked = radio.value === preferences.tzere;
-      }
     }
     if (hasSelectValue(chetOverride, preferences.chet)) {
       chetOverride.value = preferences.chet;
@@ -476,10 +478,10 @@
   }
 
   function audioPreparation(hebrew) {
-    const tzere = tzereOverrideRadios.find((radio) => radio.checked)?.value || "e";
-    const ashkenazi = transliterator.ruleset.id === "artscroll";
+    const tzere = transliterator.ruleset.vowels.tzere;
+    const style = transliterator.ruleset;
     const speechRuleset = speechTools.speechRuleset(
-      ashkenazi ? window.HebrewRulesets.artscroll : window.HebrewRulesets.speechEnglish,
+      style.family === "Ashkenazi" ? window.HebrewRulesets[style.id] : window.HebrewRulesets.speechEnglish,
       tzere
     );
     // A selection inherits the register of the entire passage, even without trope in the selection.
@@ -496,6 +498,7 @@
       text,
       sourceType,
       sourceRef,
+      tzere,
       lexicon,
       identity: JSON.stringify({ text, sourceType, sourceRef, tzere, lexicon })
     };
@@ -591,7 +594,7 @@
           text: prepared.text,
           sourceType: prepared.sourceType,
           sourceRef: prepared.sourceRef,
-          tzere: tzereOverrideRadios.find((radio) => radio.checked)?.value || "e",
+          tzere: prepared.tzere,
           lexicon: prepared.lexicon
         })
       });
@@ -723,19 +726,24 @@
   }
 
   function populateStyleSelect() {
-    for (const ruleset of rulesets) {
-      const option = document.createElement("option");
-      option.value = ruleset.id;
-      option.textContent = ruleset.name;
-      option.defaultSelected = ruleset.id === "mishkanTefilah";
-      styleSelect.appendChild(option);
+    for (const family of ["Sephardi", "Ashkenazi"]) {
+      const group = document.createElement("optgroup");
+      group.label = family;
+      for (const ruleset of rulesets.filter(style => style.family === family)) {
+        const option = document.createElement("option");
+        option.value = ruleset.id;
+        option.textContent = ruleset.name;
+        option.defaultSelected = ruleset.id === "mishkanTefilah";
+        group.appendChild(option);
+      }
+      styleSelect.appendChild(group);
     }
   }
 
   function currentRuleset() {
     const selectedRuleset = rulesets.find((candidate) => candidate.id === styleSelect.value) || rulesets[0];
     return window.HebrewRulesets.withSpellingOptions(selectedRuleset, {
-      tzere: tzereOverrideRadios.find(radio => radio.checked)?.value,
+      tzere: tzereByStyle[selectedRuleset.id],
       chet: chetOverride?.value,
       khaf: khafOverride?.value,
       doubleDageshChazak: doubleDageshToggle?.checked
@@ -760,8 +768,8 @@
 
   function syncTzereOverrideToStyle() {
     const selectedRuleset = rulesets.find((candidate) => candidate.id === styleSelect.value) || rulesets[0];
-    const tzereValue = selectedRuleset.vowels?.tzere || "e";
-    document.getElementById("tzereDiphthongLabel").textContent = selectedRuleset.id === "artscroll" ? "ay" : "ei";
+    tzereOptions.hidden = tzereOptions.disabled = Boolean(selectedRuleset.fixedTzere);
+    const tzereValue = tzereByStyle[selectedRuleset.id] ?? selectedRuleset.vowels.tzere;
     for (const radio of tzereOverrideRadios) {
       radio.checked = radio.value === tzereValue;
     }
@@ -1944,6 +1952,8 @@
   });
   for (const radio of tzereOverrideRadios) {
     radio.addEventListener("change", () => {
+      if (!radio.checked || tzereOptions.disabled) return;
+      tzereByStyle[styleSelect.value] = radio.value;
       setOptions();
       savePreferences();
     });

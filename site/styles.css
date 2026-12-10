@@ -262,6 +262,10 @@ h1 {
   margin-right: 2px;
 }
 
+.radio-options[hidden] {
+  display: none;
+}
+
 .radio-options label {
   display: inline-flex;
   align-items: center;

@@ -254,8 +254,9 @@
 
   function rulesetForTzere(baseRuleset, tzere) {
     const ruleset = JSON.parse(JSON.stringify(baseRuleset || {}));
-    const selected = tzere === "e" ? "e" : "ei";
-    ruleset.vowels = { ...(ruleset.vowels || {}), tzere: selected };
+    if (!ruleset.fixedTzere) {
+      ruleset.vowels = { ...(ruleset.vowels || {}), tzere: tzere === "e" ? "e" : "ei" };
+    }
     return ruleset;
   }
 
@@ -521,11 +522,12 @@
           omitPrimary: joined && index < parts.length - 1,
           preserveFinalH: /ה[^א-ת]*\u05bc[^א-ת]*$/u.test(grapheme)
         });
-        if (transliterator.ruleset.id === "artscroll" && index === 0 && grapheme.startsWith("א")) {
+        if (transliterator.ruleset.family === "Ashkenazi" && index === 0 &&
+            (grapheme.startsWith("א") || (transliterator.ruleset.id === "litvish" && grapheme.startsWith("ע")))) {
           phoneme = phoneme.replace(/^([ˈˌ]?)ʔ(?=[aeiou])/u, "$1");
         }
         // For final-stressed levavekha, Hila needs full stress on VA as well as KHA.
-        if (transliterator.ruleset?.id !== "artscroll" && /^le\.ˌ?va\.ve\.ˈxa$/u.test(phoneme) && grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "") === "לְבָבְךָ") {
+        if (transliterator.ruleset.family !== "Ashkenazi" && /^le\.ˌ?va\.ve\.ˈxa$/u.test(phoneme) && grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "") === "לְבָבְךָ") {
           phoneme = "le.ˈva.ve.ˈxa";
         }
         return { grapheme, phoneme };

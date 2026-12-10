@@ -15,7 +15,7 @@ Default pronunciation style:
 - Sacred names and recognized liturgical phrase forms may be capitalized.
 - Dagesh chazak affects analysis; an optional checkbox can also double the consonant in output.
 
-The page offers selectable output styles:
+The Style menu groups Modern Sephardi, Lev Shalem and Mishkan Tefilah under **Sephardi**, and ArtScroll/NCSY and Litvish under **Ashkenazi**.
 
 | Style | Main Differences |
 |---|---|
@@ -23,18 +23,25 @@ The page offers selectable output styles:
 | Lev Shalem | Based on the evidence-based [Lev Shalem Style Guide](LEV_SHALEM_STYLE_GUIDE.md). Tzere is `ei`; vocal sh'va uses an apostrophe; a hyphen follows genuine attached morphemes with a full vowel; hiatus and selected consonant boundaries use `·`; mappiq heh is plain `h`. |
 | Mishkan Tefilah | Based on Modern Sephardi. Khaf and chet are `ch`; tzeire is `ei`; vocal sh'va is an apostrophe after the consonant; vowel-vowel boundaries and selected consonant boundaries use `-`. |
 | ArtScroll/NCSY | American Ashkenazi spelling with `o` for kamatz, `ō` for cholam, `ay` for tzerei, and `s` for an undageshed tav. A sounded sh’va is usually written as an apostrophe. |
+| Litvish | Northeastern Ashkenazi pronunciation. Both cholam and tzerei are `ey` (/ej/). Kamatz gadol is `o`, patach is `a`, and undageshed tav is `s`. |
 
 #### Stress and audio in ArtScroll/NCSY
 
 Seif spells a closing patach–yod sound with `ai` in words such as `Vai-hi`. A yod that begins the next syllable is visible in `cha-yim`. A hyphen can also separate two consonant sounds in `g’molas-hu` or mark a vowel transition in `moshi-ach` and `may-ato`. These hyphens guide the reader without adding a pause to the audio.
 
-The sh’vas in `kid’shonu` and `hash’vi-i` are vocal in all four styles. The lamed in הַלְוָאָתָם closes the first syllable of the noun, giving ArtScroll `halvo-osom`.
+The sh’vas in `kid’shonu` and `hash’vi-i` are vocal in all five styles. The lamed in הַלְוָאָתָם closes the first syllable of the noun, giving ArtScroll `halvo-osom`.
 
 Tanach imports use the biblical accents, with the reviewed biblical stress defaults supplying readings when the source omits a mark. Siddur imports use a prayer cadence even when the prayer quotes a biblical verse. For pasted text, cantillation or a sof pasuq selects the biblical reading. An isolated editorial segol sign in the siddur does not trigger this rule. Other pasted text uses the prayer reading.
 
 Prayer stress usually falls on the next-to-last syllable. A prefix or a vocal sh’va generally cannot receive that beat. Adōnóy, Elōhím and omáyn keep final stress, as do contrastive possessives such as malkóh (“her king”). The ArtScroll spelling follows the [Seif Edition sample](https://blog.artscroll.com/wp-content/uploads/2014/10/click-here-for-a-free-download-of-seif-edition-transliterated-sabbath-prayers-and-songs.pdf). The prayer stress conventions draw on [Dovid Katz’s Ashkenazic Hebrew Manual](https://defendinghistory.com/intro-ashkenazic-hebrew).
 
-With Stress marks enabled, an acute accent marks the primary beat and a grave accent marks an indicated biblical secondary beat. The bar on `ō` identifies cholam. Listen and Download use the same accent decisions even when the marks are hidden. Selected words inherit the register of the passage. The tzerei control changes plain tzerei between `e` and `ay`; tzerei-yod keeps its glide.
+With Stress marks enabled, an acute accent marks the primary beat and a grave accent marks an indicated biblical secondary beat. The bar on `ō` identifies cholam. Listen and Download use the same accent decisions even when the marks are hidden. Selected words inherit the register of the passage. ArtScroll uses its own tzerei, as in `nayr` for נֵר, in both display and audio.
+
+#### Litvish stress and audio
+
+Litvish uses the same source distinction. For example, שָׁלוֹם is `sholéym` in Numbers 6:26 and `shóleym` in the siddur. In the Kaddish closing, עֹשֶׂה שָׁלוֹם בִּמְרוֹמָיו reads `Éyse shóleym bimréymov`. The primary beat in אָמֵן and the divine name stays final. Listen and Download use the same vowels and stress as the display.
+
+The pointed Kaddish text determines the vowels of each opening verb independently. יִתְגַּדַּל gives `Yisgadál` and יִתְגַּדֵּל gives `Yisgadéyl`. This style uses the final-stressed opening and the prayer cadence of the reviewed listening sample. Litvak communities have also used other cadences. [Dovid Katz’s transcriptions and recordings of Mourner’s Kaddish](https://defendinghistory.com/mourners-kaddish-litvak-ashkenazic-pronunciation)
 
 Optional modifiers:
 
@@ -42,7 +49,7 @@ Optional modifiers:
 |---|---|
 | Double dagesh chazak | Doubles the output consonant for dagesh chazak while preserving the selected base style. |
 | Stress marks | Adds an acute accent mark only where stress guidance is useful: non-final stress, true double accents, or known unmarked liturgical stress overrides. Ordinary final stress and one-syllable words are left unmarked. |
-| Tzere `e` / `ei` | Overrides the selected style's plain tzere output. Tzere-yod remains `ei`. |
+| Tzere `e` / `ei` | Shown for Modern Sephardi, Lev Shalem, and Mishkan Tefilah. Each style remembers its own choice for plain tzere in display and audio. Tzere-yod keeps its glide. |
 | ח output | Overrides the selected style's chet output; choices include `h`, `ḥ`, `ch`, and `kh`. |
 | כ / ך output | Overrides the selected style's undageshed khaf/final khaf output; choices include `h`, `ḥ`, `ch`, and `kh`. Dageshed kaf remains `k`. |
 

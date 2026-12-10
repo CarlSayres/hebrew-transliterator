@@ -784,7 +784,7 @@
     resolvePrayerPointing(tokens);
     // Match the written Name, including a specially pointed Name read as Elohim.
     if (displaySourceRef !== null) {
-      markDivineAddress(tokens, displaySourceRef, ruleset?.id === "artscroll" ? artscrollPronoun : establishedPronoun);
+      markDivineAddress(tokens, displaySourceRef, ruleset?.family === "Ashkenazi" ? ashkenaziPronoun : establishedPronoun);
     }
     resolveDivineNames(tokens);
     resolveKamatzReadings(tokens);
@@ -2610,7 +2610,7 @@
   // Match the pronoun inside any attached prefix, preserving the style's
   // accents, separators and optional doubling.
   const establishedPronoun = /(?:a[\u0300\u0301]*tt?a[\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
-  const artscrollPronoun = /(?:a[\u0300\u0301]*tt?[ao][\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
+  const ashkenaziPronoun = /(?:a[\u0300\u0301]*tt?[ao][\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
 
   function markDivineAddress(tokens, sourceRef, divinePronoun) {
     // A two-word excerpt conventionally quotes the prayer response. With
@@ -2922,7 +2922,7 @@
     "אָמֵן", "יַעֲמֹד", "יַעֲמוֹד", "חַבַּד", "חֲזַל", "חֲזָל", "תַּנַךְ", "רַמְבַּן"
   ].map(normalize));
 
-  function ashkenaziAccent(chunks, clusters, register, nonfinal, word, override) {
+  function ashkenaziAccent(chunks, clusters, register, nonfinal, word, override, ruleset) {
     if (nonfinal) return;
     const vowels = chunks.filter(chunk => chunk.nucleus);
     if (!vowels.length) return;
@@ -2943,6 +2943,13 @@
         // Katz records kódshəkho; the intervening reduced vowel cannot carry the accent.
         if (/קָדְשְׁךָ$/u.test(spelling)) primary = vowels.at(-3) || last;
       }
+      if (ruleset.prayerStressFromEnd) {
+        // An opening vav-sh'va and an optional dagesh on gimel or dalet
+        // do not change the beat in yisgadal / v'yiskadash.
+        const key = spelling.replace(/^וְ/u, "").replace(/([גד][ֵַ])ּ/gu, "$1");
+        const fromEnd = ruleset.prayerStressFromEnd[key];
+        if (fromEnd) primary = vowels.at(-fromEnd) || primary;
+      }
     } else {
       primary = vowels.find(v => v.stressKind === "primary" && clusters[v.index].sheva !== "vocal") ||
         vowels.find(v => v.stressKind === "primary") || last;
@@ -2960,6 +2967,7 @@
     const options = outputOptions(ruleset);
     const forIPA = format === "phonemeStress";
     const seifDisplay = Boolean(register) && !forIPA;
+    const spellVowel = value => seifDisplay && value === "ei" ? ruleset.eySpelling : value;
     const marked = usesStressMarks(format);
     let activeIndex = 0;
     const add = (value, stressKind = "", consonant = false, nucleus = false) => {
@@ -3023,7 +3031,7 @@
         clusters[index - 1]?.base === "י" &&
         !clusters[index - 1]?.vowelName
       ) {
-        add(ruleset.vowels.holam, register ? clusterOutputStress : vowelStress, false, true);
+        add(spellVowel(ruleset.vowels.holam), register ? clusterOutputStress : vowelStress, false, true);
         return;
       }
 
@@ -3041,7 +3049,7 @@
       if (hasShuruk(cluster)) {
         if (isConsonantalDottedVav(clusters, index)) {
           add(consonant, clusterOutputStress, true);
-          if (isHolamMalei(clusters, index + 1)) add(ruleset.vowels.holam, clusterOutputStress, false, true);
+          if (isHolamMalei(clusters, index + 1)) add(spellVowel(ruleset.vowels.holam), clusterOutputStress, false, true);
           return;
         }
 
@@ -3062,8 +3070,8 @@
 
       let vowelOut = adjustedVowelOut(clusters, index);
       if (register) {
-        if (vowelOut === "o" && !cluster.vowelName) vowelOut = "ō"; // mater or shared shin dot
-        if (vowelOut === "ei" && !forIPA) vowelOut = "ay";
+        if (vowelOut === "o" && !cluster.vowelName) vowelOut = ruleset.vowels.holam; // mater or shared shin dot
+        vowelOut = spellVowel(vowelOut);
       }
       const styledVowelOut = (
         cluster.base === "י" &&
@@ -3078,7 +3086,7 @@
         (
           startsNewVowelAfterSilentGuttural(output, consonant, styledVowelOut) ||
           (seifDisplay && !consonant && "אע".includes(cluster.base) &&
-            output.endsWith("ay") && INPUT_VOWEL_RE.test(styledVowelOut)) ||
+            output.endsWith(ruleset.eySpelling) && INPUT_VOWEL_RE.test(styledVowelOut)) ||
           startsVowelSyllableAfterClosedConsonant(clusters, index, output, consonant, styledVowelOut)
         )
       ) {
@@ -3151,7 +3159,7 @@
     });
 
     if (register && marked) {
-      ashkenaziAccent(chunks, clusters, register, nonfinal, word, override);
+      ashkenaziAccent(chunks, clusters, register, nonfinal, word, override, ruleset);
       return chunks.map(chunk => {
         if (forIPA && chunk.consonant) return "|" + chunk.value;
         const secondary = register === "biblical" && chunk.nucleus && chunk.stressKind === "secondary";
@@ -3171,7 +3179,7 @@
     }
 
     forPassage(text, sourceRef = "", categories = []) {
-      if (this.ruleset.id !== "artscroll" || this.register) return this;
+      if (this.ruleset.family !== "Ashkenazi" || this.register) return this;
       const catalog = window.HebrewTransliteratorSefariaCatalog;
       const book = sourceRef.replace(/\s+\d.*$/u, "").trim();
       // Siddur editions also use the segol cantillation character as an editorial
@@ -3534,7 +3542,7 @@
 
     transliterateMaqafParts(words, format = "text", verseEnd = false, members = []) {
       const options = outputOptions(this.ruleset);
-      if (this.ruleset.id === "artscroll") words = words.map((word, i) =>
+      if (this.ruleset.family === "Ashkenazi") words = words.map((word, i) =>
         this.ashkenaziReading(members[i]?.spokenReading || word));
       const clusterGroups = words.map((word) => parseClusters(word));
       const readings = words.map((word, index) => repairMissingHolamMalei(clusterGroups[index], word));
@@ -3586,7 +3594,7 @@
     }
 
     transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, prefixBoundary, nonfinal = false) {
-      const ashkenazi = this.ruleset.id === "artscroll";
+      const ashkenazi = this.ruleset.family === "Ashkenazi";
       const original = word;
       if (ashkenazi && !clusters) word = this.ashkenaziReading(word);
       const wordClusters = clusters || parseClusters(word);

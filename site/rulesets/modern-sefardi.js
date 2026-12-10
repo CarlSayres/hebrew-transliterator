@@ -9,7 +9,7 @@
     const baseKhaf = style.consonants["כ"].plain;
     const chet = options.chet || baseChet;
     const khaf = options.khaf || baseKhaf;
-    ruleset.vowels.tzere = options.tzere || style.vowels.tzere;
+    if (!style.fixedTzere && options.tzere) ruleset.vowels.tzere = options.tzere;
     ruleset.consonants["ח"] = chet;
     ruleset.consonants["כ"].plain = khaf;
     ruleset.consonants["ך"].plain = khaf;
@@ -781,6 +781,7 @@
   const modernSefardi = {
     id: "modernSefardi",
     name: "Modern Sephardi",
+    family: "Sephardi",
     consonants: {
       "א": "",
       "ב": { dagesh: "b", plain: "v" },
@@ -987,6 +988,9 @@
   const artscroll = clone(modernSefardi);
   artscroll.id = "artscroll";
   artscroll.name = "ArtScroll/NCSY";
+  artscroll.family = "Ashkenazi";
+  artscroll.eySpelling = "ay";
+  artscroll.fixedTzere = true;
   artscroll.acronymReadings = {
     "חבד": "חַבַּד", "חזל": "חֲזַל", "תנך": "תַּנַךְ",
     "רשי": "רַשִׁי", "רמבם": "רַמְבַּם", "רמבן": "רַמְבַּן"
@@ -1011,6 +1015,19 @@
     if (word.endsWith("יִשרָאֵל")) artscroll.readings[word] = word.replace("יִשרָאֵל", "יִשְׂרָאֵל");
     if (word.endsWith("אלהֵינוּ")) artscroll.readings[word] = word.replace("אלהֵינוּ", "אלֹהֵינוּ");
   }
+  const litvish = {
+    ...artscroll,
+    id: "litvish",
+    name: "Litvish",
+    eySpelling: "ey",
+    vowels: { ...artscroll.vowels, holam: "ei" },
+    // Beats in the reviewed Kaddish reading, counted from the last sounded vowel.
+    prayerStressFromEnd: normalizeLookup({
+      "יִתְגַדַל": 1, "יִתְגַדֵל": 1, "יִתְקַדַשׁ": 1, "יִתְקַדֵשׁ": 1,
+      "וּבִזְמַן": 1, "יַעֲשֶׂה": 3
+    })
+  };
+  window.HebrewRulesets.litvish = litvish;
   window.HebrewRulesets.artscroll = artscroll;
   window.HebrewRulesets.modernSefardi = modernSefardi;
   window.HebrewRulesets.levShalem = levShalem;
@@ -1021,6 +1038,7 @@
     modernSefardi,
     levShalem,
     mishkanTefilah,
-    artscroll
+    artscroll,
+    litvish
   ];
 })();
