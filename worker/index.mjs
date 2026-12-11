@@ -553,7 +553,7 @@ export async function handleAudio(request, env) {
     return response(413);
   }
   if (
-    (!isLegacyPayload && !isCurrentPayload) || !["e", "ei"].includes(payload.tzere) ||
+    (!isLegacyPayload && !isCurrentPayload) || !["e", "ei", "ai"].includes(payload.tzere) ||
     !AUDIO_SOURCE_TYPES.has(payload.sourceType) || !text ||
     !/[\u05d0-\u05ea]/u.test(text) || !validLexicon(payload.lexicon, text) ||
     (isCurrentPayload && ((payload.sourceType === "sefaria" && !sourceRef) || (payload.sourceType === "arbitrary" && sourceRef)))

@@ -48,7 +48,8 @@ function audioRequest(
   sourceType = "sefaria",
   text = "בָּרוּךְ",
   sourceRef = "Siddur Ashkenaz, Weekday, Shacharit",
-  lexicon = [{ grapheme: "בָּרוּךְ", phoneme: "ba.ˈʁux" }]
+  lexicon = [{ grapheme: "בָּרוּךְ", phoneme: "ba.ˈʁux" }],
+  tzere = "ei"
 ) {
   const request = new Request("https://hebrewtransliterator.com/api/audio", {
     method: "POST",
@@ -58,7 +59,7 @@ function audioRequest(
       sourceType,
       sourceRef: sourceType === "sefaria" ? sourceRef : "",
       text,
-      tzere: "ei",
+      tzere,
       lexicon
     })
   });
@@ -134,6 +135,24 @@ test("uses fixed Hila settings, stores Sefaria audio, and reuses the cache", asy
   assert.equal(second.headers.get("X-Audio-Cache"), "HIT");
   assert.equal(state.azureCalls, 1);
   assert.equal(state.points.length, 1);
+});
+
+test("the Polish tzerei reaches synthesis and each distinct regional pronunciation has its own recording", async () => {
+  const state = makeEnv();
+  const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
+  for (const id of ["standardAshkenazi", "polish", "ukrainian", "oldWestern"]) {
+    const style = HebrewRulesets[id];
+    const ref = "Esther 3:6";
+    const passage = "מַלְכוּת אֲחַשְׁוֵרוֹשׁ";
+    const reader = new Transliterator(speech.speechRuleset(style, "e")).forPassage(passage, ref);
+    const { text, lexicon } = speech.prepareAzureHebrew(passage, reader);
+    const request = () => audioRequest("sefaria", text, ref, lexicon, style.vowels.tzere);
+    const first = await handleAudio(request(), state.env);
+    assert.equal(first.status, 200, id);
+    assert.equal(first.headers.get("X-Audio-Cache"), "MISS", id);
+    assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "HIT", id);
+  }
+  assert.equal(state.azureCalls, 4);
 });
 
 test("Deuteronomy 6:5 speaks levavekha in one piece in the full verse, maqaf group and selected word", async () => {

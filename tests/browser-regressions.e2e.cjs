@@ -95,7 +95,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     assert.deepEqual(await page.locator("#styleSelect optgroup").evaluateAll(groups =>
       groups.map(group => [group.label, Array.from(group.children, option => option.textContent)])), [
       ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah"]],
-      ["Ashkenazi", ["ArtScroll/NCSY", "Litvish"]]
+      ["Ashkenazi", ["ArtScroll/NCSY", "Litvish", "Standard Ashkenazic", "Southern (Polish)", "Southeastern (Ukrainian)", "Old Western"]]
     ]);
     assert.equal(await page.inputValue("#styleSelect"), "mishkanTefilah");
     assert.equal(await stressMarks.isChecked(), true);
@@ -527,6 +527,25 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       await downloaded;
       assert.equal(audioRequests.at(-1).tzere, "ei");
       assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), [sound], ref);
+    }
+
+    for (const [style, expected, tzere, sounds] of [
+      ["standardAshkenazi", "Léyv tóyv hú", "ei", ["ˈlejv", "ˈtojv", "ˈhu"]],
+      ["polish", "Láyv tóyv hí", "ai", ["ˈlajv", "ˈtojv", "ˈhi"]],
+      ["ukrainian", "Léyv tóyv hí", "ei", ["ˈlejv", "ˈtojv", "ˈhi"]],
+      ["oldWestern", "Léyv tóuv hú", "ei", ["ˈlejv", "ˈtouv", "ˈhu"]]
+    ]) {
+      await page.selectOption("#styleSelect", style);
+      await page.reload();
+      assert.equal(await page.inputValue("#styleSelect"), style);
+      assert.equal(await page.locator("#tzereOptions").isVisible(), false);
+      await editor.fill("לֵב טוֹב הוּא");
+      assert.equal((await output.textContent()).normalize("NFC"), expected);
+      const downloaded = page.waitForEvent("download");
+      await page.click("#speechDownloadButton");
+      await downloaded;
+      assert.equal(audioRequests.at(-1).tzere, tzere);
+      assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), sounds);
     }
 
     // Preserve a legacy Sephardic preference across a visit to ArtScroll and a reload.

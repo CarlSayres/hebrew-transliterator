@@ -989,7 +989,7 @@
   artscroll.id = "artscroll";
   artscroll.name = "ArtScroll/NCSY";
   artscroll.family = "Ashkenazi";
-  artscroll.eySpelling = "ay";
+  artscroll.vowelSpellings = { ei: "ay" };
   artscroll.fixedTzere = true;
   artscroll.acronymReadings = {
     "חבד": "חַבַּד", "חזל": "חֲזַל", "תנך": "תַּנַךְ",
@@ -1015,33 +1015,67 @@
     if (word.endsWith("יִשרָאֵל")) artscroll.readings[word] = word.replace("יִשרָאֵל", "יִשְׂרָאֵל");
     if (word.endsWith("אלהֵינוּ")) artscroll.readings[word] = word.replace("אלהֵינוּ", "אלֹהֵינוּ");
   }
+  // The Haftarah blessing leaves some vowels and sin dots unwritten.
+  const haftarahReadings = {
+    ...artscroll.readings,
+    ...normalizeLookup({ "מְשמֵּחַ": "מְשַׂמֵּחַ", "שמְּחֵנוּ": "שַׂמְּחֵנוּ", "שֶׁלּא": "שֶׁלֹּא" })
+  };
+  const haftarahStress = normalizeLookup({ "יִנְחֲלוּ": "ח", "וָעֶד": "ו" });
   const litvish = {
     ...artscroll,
     id: "litvish",
     name: "Litvish",
-    eySpelling: "ey",
+    vowelSpellings: { ei: "ey" },
+    omitInitialAyinStop: true,
+    pointHaftarahOd: true,
     vowels: { ...artscroll.vowels, holam: "ei" },
-    // The Haftarah blessings in Siddur Ashkenaz leave some vowels and sin dots unwritten.
-    readings: {
-      ...artscroll.readings,
-      ...normalizeLookup({ "מְשמֵּחַ": "מְשַׂמֵּחַ", "שמְּחֵנוּ": "שַׂמְּחֵנוּ", "שֶׁלּא": "שֶׁלֹּא" })
-    },
+    readings: haftarahReadings,
     // Each value is the Hebrew letter carrying the stressed vowel. A sounded
     // editorial sh'va elsewhere in the word can change its syllable count.
     prayerStressLetter: normalizeLookup({
       // Katz's miléyl reading of the second Haftarah blessing.
-      "יִנְחֲלוּ": "ח", "וָעֶד": "ו",
+      ...haftarahStress,
       // The reviewed Mourner's Kaddish recording.
       "יִתְגַדַל": "ד", "יִתְגַדֵל": "ד", "יִתְקַדַשׁ": "ד", "יִתְקַדֵשׁ": "ד",
       "וּבִזְמַן": "מ", "יַעֲשֶׂה": "י", "בְעָלְמָא": "ע", "וּלְעָלְמֵי": "ע",
       "דְקֻדְשָׁא": "ק", "דְקוּדְשָׁא": "ו"
     })
   };
-  window.HebrewRulesets.litvish = litvish;
-  window.HebrewRulesets.artscroll = artscroll;
-  window.HebrewRulesets.modernSefardi = modernSefardi;
-  window.HebrewRulesets.levShalem = levShalem;
-  window.HebrewRulesets.mishkanTefilah = mishkanTefilah;
+  // Katz's formal biblical and prayer registers retain the full vowel
+  // distinctions. The regional profiles share the ordinary prayer cadence.
+  const standardAshkenazi = {
+    ...artscroll,
+    id: "standardAshkenazi",
+    name: "Standard Ashkenazic",
+    vowels: { ...artscroll.vowels, holam: "oi" },
+    vowelSpellings: { ei: "ey", oi: "oy" },
+    readings: haftarahReadings,
+    pointHaftarahOd: true,
+    omitInitialAyinStop: true,
+    prayerStressLetter: haftarahStress
+  };
+  const polish = {
+    ...standardAshkenazi,
+    id: "polish",
+    name: "Southern (Polish)",
+    southernVowels: true,
+    vowels: { ...standardAshkenazi.vowels, tzere: "ai", kamatzGadol: "u", shuruk: "i", kubutz: "i" },
+    vowelSpellings: { ...standardAshkenazi.vowelSpellings, ai: "ay" },
+    output: { ...standardAshkenazi.output, conjunctiveShuruk: "i" }
+  };
+  const ukrainian = {
+    ...polish,
+    id: "ukrainian",
+    name: "Southeastern (Ukrainian)",
+    vowels: { ...polish.vowels, tzere: "ei" }
+  };
+  const oldWestern = {
+    ...standardAshkenazi,
+    id: "oldWestern",
+    name: "Old Western",
+    vowels: { ...standardAshkenazi.vowels, holam: "ō" },
+    vowelSpellings: { ei: "ey", "ō": "ou" }
+  };
   window.HebrewRulesets.speechEnglish = speechEnglish;
   window.HebrewRulesets.withSpellingOptions = withSpellingOptions;
   window.HebrewRulesets.all = [
@@ -1049,6 +1083,11 @@
     levShalem,
     mishkanTefilah,
     artscroll,
-    litvish
+    litvish,
+    standardAshkenazi,
+    polish,
+    ukrainian,
+    oldWestern
   ];
+  for (const style of window.HebrewRulesets.all) window.HebrewRulesets[style.id] = style;
 })();

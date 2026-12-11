@@ -523,7 +523,7 @@
           preserveFinalH: /ה[^א-ת]*\u05bc[^א-ת]*$/u.test(grapheme)
         });
         if (transliterator.ruleset.family === "Ashkenazi" && index === 0 &&
-            (grapheme.startsWith("א") || (transliterator.ruleset.id === "litvish" && grapheme.startsWith("ע")))) {
+            (grapheme.startsWith("א") || (transliterator.ruleset.omitInitialAyinStop && grapheme.startsWith("ע")))) {
           phoneme = phoneme.replace(/^([ˈˌ]?)ʔ(?=[aeiou])/u, "$1");
         }
         // For final-stressed levavekha, Hila needs full stress on VA as well as KHA.

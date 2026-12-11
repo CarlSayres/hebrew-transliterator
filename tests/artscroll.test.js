@@ -21,12 +21,13 @@ test("Ashkenazi styles capitalize the Ato reading of the divine pronoun", () => 
   for (const ruleset of HebrewRulesets.all) {
     const display = new Transliterator(ruleset);
     const ashkenazi = ruleset.family === "Ashkenazi";
-    const withHolam = { artscroll: "atō", litvish: "atey" };
+    const atah = ruleset.southernVowels ? "Atu" : ashkenazi ? "Ato" : "Atah";
+    const withHolam = { artscroll: "atō", litvish: "atey", standardAshkenazi: "atoy", polish: "atoy", ukrainian: "atoy", oldWestern: "atou" };
     for (const format of ["text", "stressMarks"]) {
       for (const [words, expected] of [
-        ["בָּרוּךְ אַתָּה יְהֹוָה", ashkenazi ? "Ato" : "Atah"],
+        ["בָּרוּךְ אַתָּה יְהֹוָה", atah],
         ["בָּרוּךְ אַתֹּה יְהֹוָה", withHolam[ruleset.id] || "atoh"],
-        ["בָּרוּךְ אַתָּה בָּעִיר", ashkenazi ? "ato" : "atah"]
+        ["בָּרוּךְ אַתָּה בָּעִיר", atah.toLowerCase()]
       ]) {
         const { text } = display.transliterateWithAlignment(words, format, siddur);
         assert.equal(text.split(" ")[1].replace(/[\u0300\u0301]/gu, ""), expected, ruleset.name + " " + words);
@@ -78,7 +79,11 @@ test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva
     levShalem: "Kid'shanu ha-sh'vi·i halva·atam",
     mishkanTefilah: "Kid'shanu hash'vi-i halva-atam",
     artscroll: "Kid'shonu hash'vi-i halvo-osom",
-    litvish: "Kid'shonu hash'vi-i halvo-osom"
+    litvish: "Kid'shonu hash'vi-i halvo-osom",
+    standardAshkenazi: "Kid'shonu hash'vi-i halvo-osom",
+    polish: "Kid'shuni hash'vi-i halvu-usom",
+    ukrainian: "Kid'shuni hash'vi-i halvu-usom",
+    oldWestern: "Kid'shonu hash'vi-i halvo-osom"
   };
   for (const ruleset of HebrewRulesets.all) {
     const display = new Transliterator(ruleset);

@@ -15,7 +15,7 @@ Default pronunciation style:
 - Sacred names and recognized liturgical phrase forms may be capitalized.
 - Dagesh chazak affects analysis; an optional checkbox can also double the consonant in output.
 
-The Style menu groups Modern Sephardi, Lev Shalem and Mishkan Tefilah under **Sephardi**, and ArtScroll/NCSY and Litvish under **Ashkenazi**.
+The Style menu groups the first three styles under **Sephardi** and the remaining six under **Ashkenazi**.
 
 | Style | Main Differences |
 |---|---|
@@ -24,12 +24,16 @@ The Style menu groups Modern Sephardi, Lev Shalem and Mishkan Tefilah under **Se
 | Mishkan Tefilah | Based on Modern Sephardi. Khaf and chet are `ch`; tzeire is `ei`; vocal sh'va is an apostrophe after the consonant; vowel-vowel boundaries and selected consonant boundaries use `-`. |
 | ArtScroll/NCSY | American Ashkenazi spelling with `o` for kamatz, `ō` for cholam, `ay` for tzerei, and `s` for an undageshed tav. A sounded sh’va is usually written as an apostrophe. |
 | Litvish | Northeastern Ashkenazi pronunciation. Both cholam and tzerei are `ey` (/ej/). Kamatz gadol is `o`, patach is `a`, and undageshed tav is `s`. |
+| Standard Ashkenazic | Tzerei is `ey` as in English *they*. Cholam is `oy` as in *boy*. |
+| Southern (Polish) | Tzerei is `ay` as in *eye*. Cholam is `oy`. Open-syllable kamatz is `u`, closed-syllable kamatz is `o`, and shuruk and kubutz are `i`. |
+| Southeastern (Ukrainian) | Shares the Southern kamatz, shuruk, kubutz and cholam readings. Tzerei is `ey` as in *they*. |
+| Old Western | Tzerei is `ey`. Cholam is `ou`, the vowel of English *go*. |
 
 #### Stress and audio in ArtScroll/NCSY
 
 Seif spells a closing patach–yod sound with `ai` in words such as `Vai-hi`. A yod that begins the next syllable is visible in `cha-yim`. A hyphen can also separate two consonant sounds in `g’molas-hu` or mark a vowel transition in `moshi-ach` and `may-ato`. These hyphens guide the reader without adding a pause to the audio.
 
-The sh’vas in `kid’shonu` and `hash’vi-i` are vocal in all five styles. The lamed in הַלְוָאָתָם closes the first syllable of the noun, giving ArtScroll `halvo-osom`.
+The sh’vas in `kid’shonu` and `hash’vi-i` are vocal across the styles. The lamed in הַלְוָאָתָם closes the first syllable of the noun, giving ArtScroll `halvo-osom`.
 
 Tanach imports use the biblical accents, with the reviewed biblical stress defaults supplying readings when the source omits a mark. Siddur imports use a prayer cadence even when the prayer quotes a biblical verse. For pasted text, cantillation or a sof pasuq selects the biblical reading. An isolated editorial segol sign in the siddur does not trigger this rule. Other pasted text uses the prayer reading.
 
@@ -44,6 +48,12 @@ Litvish uses the same source distinction. For example, שָׁלוֹם is `sholé
 The pointed Kaddish text determines the vowels of each opening verb independently. יִתְגַּדַּל gives `Yisgadál` and יִתְגַּדֵּל gives `Yisgadéyl`. This style uses the final-stressed opening and the prayer cadence of the reviewed listening sample. Litvak communities have also used other cadences. [Dovid Katz’s transcriptions and recordings of Mourner’s Kaddish](https://defendinghistory.com/mourners-kaddish-litvak-ashkenazic-pronunciation)
 
 In the two blessings after the Haftarah, the Litvish prayer reading follows Katz’s *miléyl* transcription. יִנְחֲלוּ is `yinchálu` and וָעֶד is `vó-ed`. The biblical readings in Numbers 18:23 and Exodus 15:18 have final stress. In the approved Kaddish reading, רַבָּא is `rábo` throughout. For בְּעָלְ֒מָֽא and וּלְעָלְ֒מֵי, the stress stays on the ayin even when the edition sounds the following sh’va. [Katz’s parallel Haftarah readings](https://defendinghistory.com/intro-ashkenazic-hebrew)
+
+#### Regional Ashkenazi readings
+
+The regional styles use Katz’s formal biblical reading for Tanach and his general prayer cadence for siddur text. In Polish, מַלְכוּת is `malchís` in Esther and `málchis` in prayer. The pointed text supplies the Kaddish vowels. The divine name and אָמֵן keep final stress. [Katz’s comparison of reading traditions](https://defendinghistory.com/intro-ashkenazic-hebrew)
+
+Two Southern contrasts are especially audible. אָדָם has both kamatz sounds in `údom`. The possessive ending in אִישָׁהּ closes the syllable, giving `ishó` alongside `íshu` for אִשָּׁה. An originally stressed open segol becomes `ey` in חֶסֶד (`chéysed`). The prayer stress shift in אֱמֶת gives `émes` with a plain `e`. The display and speech lexicon share these vowel decisions. The synthesized voice approximates the regional vowel qualities and omits historical vowel-length distinctions. [Katz’s vowel guide](https://defendinghistory.com/intro-ashkenazic-hebrew)
 
 Optional modifiers:
 

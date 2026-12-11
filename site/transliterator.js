@@ -383,7 +383,7 @@
       }
       const spelling = stripTropeAndMeteg(token.value);
       // The Haftarah blessing leaves עוד unpointed between these two words.
-      if (ruleset?.id === "litvish" && token.value === "עוד" &&
+      if (ruleset?.pointHaftarahOd && token.value === "עוד" &&
           prayerNeighbor(tokens, i, -1) === "ינחלו" && prayerNeighbor(tokens, i, 1) === "אחרים") {
         token.value = token.spokenReading = normalize("עוֹד");
       }
@@ -789,7 +789,9 @@
     resolvePrayerPointing(tokens, ruleset);
     // Match the written Name, including a specially pointed Name read as Elohim.
     if (displaySourceRef !== null) {
-      markDivineAddress(tokens, displaySourceRef, ruleset?.family === "Ashkenazi" ? ashkenaziPronoun : establishedPronoun);
+      const pronoun = ruleset?.southernVowels ? southernPronoun :
+        ruleset?.family === "Ashkenazi" ? ashkenaziPronoun : establishedPronoun;
+      markDivineAddress(tokens, displaySourceRef, pronoun);
     }
     resolveDivineNames(tokens);
     resolveKamatzReadings(tokens);
@@ -2224,9 +2226,33 @@
     return false;
   }
 
-  function adjustedVowelOut(clusters, index) {
+  // Test the actual coda, including a consonant after a silent mater (חַטָּאת).
+  // A consonant carrying the next shuruk or holam starts a new syllable.
+  function isOpenSouthernSyllable(clusters, index) {
+    for (let i = index + 1; i < clusters.length; i++) {
+      const next = clusters[i];
+      if (isDageshChazak(clusters, i)) return false;
+      if (next.sheva) return next.sheva === "vocal";
+      if (getVowelMark(next) || hasShuruk(next)) return true;
+      if (hasShuruk(clusters[i + 1]) || isHolamMalei(clusters, i + 1)) return true;
+      if (next.base === "א" || shouldSkipMater(clusters, i)) continue;
+      return next.base === "ה" && next.wordFinal && !hasMark(next, MARKS.DAGESH);
+    }
+    return true;
+  }
+
+  function adjustedVowelOut(clusters, index, ruleset) {
     const cluster = clusters[index];
     const next = clusters[index + 1];
+
+    if (ruleset?.southernVowels) {
+      if (cluster.vowelName === "kamatzGadol" || cluster.vowelName === "chatafKamatz") {
+        return isOpenSouthernSyllable(clusters, index) ? "u" : "o";
+      }
+      // Use the original stress before the prayer cadence retracts it.
+      if (cluster.vowelName === "segol" && (cluster.primaryStress || cluster.lexicallyStressedSegol) &&
+          isOpenSouthernSyllable(clusters, index)) return "ei";
+    }
 
     if (
       cluster.base !== "א" &&
@@ -2248,7 +2274,7 @@
       clusters[index + 2]?.base !== "ו"
     ) {
       if (cluster.vowelName === "tzere") {
-        return "ei";
+        return ruleset?.fixedTzere ? ruleset.vowels.tzere : "ei";
       }
       if (cluster.vowelName === "segol") {
         return "e";
@@ -2616,6 +2642,7 @@
   // accents, separators and optional doubling.
   const establishedPronoun = /(?:a[\u0300\u0301]*tt?a[\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
   const ashkenaziPronoun = /(?:a[\u0300\u0301]*tt?[ao][\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
+  const southernPronoun = /(?:a[\u0300\u0301]*tt?[au][\u0300\u0301]*h?|hi[\u0300\u0301]*)$/iu;
 
   function markDivineAddress(tokens, sourceRef, divinePronoun) {
     // A two-word excerpt conventionally quotes the prayer response. With
@@ -2971,7 +2998,7 @@
     const options = outputOptions(ruleset);
     const forIPA = format === "phonemeStress";
     const seifDisplay = Boolean(register) && !forIPA;
-    const spellVowel = value => seifDisplay && value === "ei" ? ruleset.eySpelling : value;
+    const spellVowel = value => seifDisplay ? ruleset.vowelSpellings[value] || value : value;
     const marked = usesStressMarks(format);
     let activeIndex = 0;
     const add = (value, stressKind = "", consonant = false, nucleus = false) => {
@@ -3022,8 +3049,8 @@
         !getVowelMark(cluster) && !hasMark(cluster, MARKS.SHEVA) && !hasMark(cluster, MARKS.DAGESH) &&
         previous && isSyllableNucleus(previous) && !hasShuruk(clusters[index + 1]) &&
         !isHolamMalei(clusters, index + 1);
-      const silentHe = register && cluster.base === "ה" && cluster.wordFinal &&
-        !hasMark(cluster, MARKS.DAGESH) && !getVowelMark(cluster);
+      const silentHe = register && cluster.base === "ה" && cluster.wordFinal && !getVowelMark(cluster) &&
+        (!hasMark(cluster, MARKS.DAGESH) || (ruleset.southernVowels && previous?.vowelName === "kamatzGadol"));
       let consonant = quiescentAlef || silentHe ? "" : consonantWithDageshDoubling(clusters, index, ruleset, options);
       if (seifDisplay && cluster.base === "י" && cluster.sheva === "silent" && previous?.vowelName === "patach") {
         consonant = "i";
@@ -3072,7 +3099,7 @@
         return;
       }
 
-      let vowelOut = adjustedVowelOut(clusters, index);
+      let vowelOut = adjustedVowelOut(clusters, index, ruleset);
       if (register) {
         if (vowelOut === "o" && !cluster.vowelName) vowelOut = ruleset.vowels.holam; // mater or shared shin dot
         vowelOut = spellVowel(vowelOut);
@@ -3090,7 +3117,8 @@
         (
           startsNewVowelAfterSilentGuttural(output, consonant, styledVowelOut) ||
           (seifDisplay && !consonant && "אע".includes(cluster.base) &&
-            output.endsWith(ruleset.eySpelling) && INPUT_VOWEL_RE.test(styledVowelOut)) ||
+            Object.values(ruleset.vowelSpellings).some(ending => ending.endsWith("y") && output.endsWith(ending)) &&
+            INPUT_VOWEL_RE.test(styledVowelOut)) ||
           startsVowelSyllableAfterClosedConsonant(clusters, index, output, consonant, styledVowelOut)
         )
       ) {
@@ -3550,6 +3578,21 @@
         this.ashkenaziReading(members[i]?.spokenReading || word));
       const clusterGroups = words.map((word) => parseClusters(word));
       const readings = words.map((word, index) => repairMissingHolamMalei(clusterGroups[index], word));
+      // A maqaf suppresses the independent accent, but a Southern segol
+      // keeps the vowel quality of the word (חֶסֶד־ vs. standalone חֶסֶד).
+      if (this.ruleset.southernVowels) {
+        for (let i = 0; i < readings.length - 1; i++) {
+          if (!readings[i].includes(MARKS.SEGOL)) continue;
+          const isolated = parseClusters(readings[i]);
+          assignStress(isolated, this.ruleset);
+          if (!/[\u0591-\u05ae\u05bd]/u.test(readings[i])) {
+            applyStressOverrideToClusters(isolated, stressOverrideForWord(readings[i], this.ruleset));
+          }
+          isolated.forEach((c, j) => {
+            if (c.primaryStress && getVowelMark(c) === MARKS.SEGOL) clusterGroups[i][j].lexicallyStressedSegol = true;
+          });
+        }
+      }
       const combinedClusters = clusterGroups.flat();
       const normalizedGroup = words.map((word) => stripMarks(word)).join("־");
       const separator = options.fusedMaqafWords.includes(normalizedGroup)
@@ -3677,7 +3720,7 @@
       if (!stressAssigned) {
         assignStress(wordClusters, this.ruleset, verseEnd);
       }
-      if (ashkenazi ? this.register === "biblical" && !/[\u0591-\u05ae\u05bd]/u.test(word) : usesStressMarks(format)) {
+      if (ashkenazi ? (this.register === "biblical" || this.ruleset.southernVowels) && !/[\u0591-\u05ae\u05bd]/u.test(word) : usesStressMarks(format)) {
         applyStressOverrideToClusters(wordClusters, stressOverride);
       }
       applyMissingMetegKamatzSheva(wordClusters, word, this.ruleset);
