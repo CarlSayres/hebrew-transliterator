@@ -1046,7 +1046,7 @@
   const standardAshkenazi = {
     ...artscroll,
     id: "standardAshkenazi",
-    name: "Standard Ashkenazic",
+    name: "Eastern European",
     vowels: { ...artscroll.vowels, holam: "oi" },
     vowelSpellings: { ei: "ey", oi: "oy" },
     readings: haftarahReadings,
@@ -1072,7 +1072,7 @@
   const oldWestern = {
     ...standardAshkenazi,
     id: "oldWestern",
-    name: "Old Western",
+    name: "Western European (Southern German)",
     vowels: { ...standardAshkenazi.vowels, holam: "ō" },
     vowelSpellings: { ei: "ey", "ō": "ou" }
   };

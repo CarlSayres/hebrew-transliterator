@@ -24,10 +24,10 @@ The Style menu groups the first three styles under **Sephardi** and the remainin
 | Mishkan Tefilah | Based on Modern Sephardi. Khaf and chet are `ch`; tzeire is `ei`; vocal sh'va is an apostrophe after the consonant; vowel-vowel boundaries and selected consonant boundaries use `-`. |
 | ArtScroll/NCSY | American Ashkenazi spelling with `o` for kamatz, `ō` for cholam, `ay` for tzerei, and `s` for an undageshed tav. A sounded sh’va is usually written as an apostrophe. |
 | Litvish | Northeastern Ashkenazi pronunciation. Both cholam and tzerei are `ey` (/ej/). Kamatz gadol is `o`, patach is `a`, and undageshed tav is `s`. |
-| Standard Ashkenazic | Tzerei is `ey` as in English *they*. Cholam is `oy` as in *boy*. |
+| Eastern European | Katz calls this reading “Standard Ashkenazic.” Tzerei is `ey` as in English *they*. Cholam is `oy` as in *boy*. |
 | Southern (Polish) | Tzerei is `ay` as in *eye*. Cholam is `oy`. Open-syllable kamatz is `u`, closed-syllable kamatz is `o`, and shuruk and kubutz are `i`. |
 | Southeastern (Ukrainian) | Shares the Southern kamatz, shuruk, kubutz and cholam readings. Tzerei is `ey` as in *they*. |
-| Old Western | Tzerei is `ey`. Cholam is `ou`, the vowel of English *go*. |
+| Western European (Southern German) | Katz calls this reading “Old Western.” Tzerei is `ey`. Cholam is `ou`, the vowel of English *go*. |
 
 #### Stress and audio in ArtScroll/NCSY
 

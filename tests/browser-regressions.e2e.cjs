@@ -95,7 +95,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     assert.deepEqual(await page.locator("#styleSelect optgroup").evaluateAll(groups =>
       groups.map(group => [group.label, Array.from(group.children, option => option.textContent)])), [
       ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah"]],
-      ["Ashkenazi", ["ArtScroll/NCSY", "Litvish", "Standard Ashkenazic", "Southern (Polish)", "Southeastern (Ukrainian)", "Old Western"]]
+      ["Ashkenazi", ["ArtScroll/NCSY", "Litvish", "Eastern European", "Southern (Polish)", "Southeastern (Ukrainian)", "Western European (Southern German)"]]
     ]);
     assert.equal(await page.inputValue("#styleSelect"), "mishkanTefilah");
     assert.equal(await stressMarks.isChecked(), true);
