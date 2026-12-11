@@ -1021,10 +1021,20 @@
     name: "Litvish",
     eySpelling: "ey",
     vowels: { ...artscroll.vowels, holam: "ei" },
-    // Beats in the reviewed Kaddish reading, counted from the last sounded vowel.
-    prayerStressFromEnd: normalizeLookup({
-      "יִתְגַדַל": 1, "יִתְגַדֵל": 1, "יִתְקַדַשׁ": 1, "יִתְקַדֵשׁ": 1,
-      "וּבִזְמַן": 1, "יַעֲשֶׂה": 3
+    // The Haftarah blessings in Siddur Ashkenaz leave some vowels and sin dots unwritten.
+    readings: {
+      ...artscroll.readings,
+      ...normalizeLookup({ "מְשמֵּחַ": "מְשַׂמֵּחַ", "שמְּחֵנוּ": "שַׂמְּחֵנוּ", "שֶׁלּא": "שֶׁלֹּא" })
+    },
+    // Each value is the Hebrew letter carrying the stressed vowel. A sounded
+    // editorial sh'va elsewhere in the word can change its syllable count.
+    prayerStressLetter: normalizeLookup({
+      // Katz's miléyl reading of the second Haftarah blessing.
+      "יִנְחֲלוּ": "ח", "וָעֶד": "ו",
+      // The reviewed Mourner's Kaddish recording.
+      "יִתְגַדַל": "ד", "יִתְגַדֵל": "ד", "יִתְקַדַשׁ": "ד", "יִתְקַדֵשׁ": "ד",
+      "וּבִזְמַן": "מ", "יַעֲשֶׂה": "י", "בְעָלְמָא": "ע", "וּלְעָלְמֵי": "ע",
+      "דְקֻדְשָׁא": "ק", "דְקוּדְשָׁא": "ו"
     })
   };
   window.HebrewRulesets.litvish = litvish;

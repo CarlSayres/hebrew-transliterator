@@ -43,6 +43,8 @@ Litvish uses the same source distinction. For example, שָׁלוֹם is `sholé
 
 The pointed Kaddish text determines the vowels of each opening verb independently. יִתְגַּדַּל gives `Yisgadál` and יִתְגַּדֵּל gives `Yisgadéyl`. This style uses the final-stressed opening and the prayer cadence of the reviewed listening sample. Litvak communities have also used other cadences. [Dovid Katz’s transcriptions and recordings of Mourner’s Kaddish](https://defendinghistory.com/mourners-kaddish-litvak-ashkenazic-pronunciation)
 
+In the two blessings after the Haftarah, the Litvish prayer reading follows Katz’s *miléyl* transcription. יִנְחֲלוּ is `yinchálu` and וָעֶד is `vó-ed`. The biblical readings in Numbers 18:23 and Exodus 15:18 have final stress. In the approved Kaddish reading, רַבָּא is `rábo` throughout. For בְּעָלְ֒מָֽא and וּלְעָלְ֒מֵי, the stress stays on the ayin even when the edition sounds the following sh’va. [Katz’s parallel Haftarah readings](https://defendinghistory.com/intro-ashkenazic-hebrew)
+
 Optional modifiers:
 
 | Modifier | Effect |

@@ -346,7 +346,7 @@
     phraseStress.get(word).push({ reading: normalize(reading), left: left?.split(" "), right: right?.split(" ") });
   }
 
-  function resolvePrayerPointing(tokens) {
+  function resolvePrayerPointing(tokens, ruleset) {
     for (const [i, token] of tokens.entries()) {
       if (token.type !== "hebrew") continue;
       if (annotatedPrayerShevas.has(token.value)) {
@@ -382,6 +382,11 @@
         continue;
       }
       const spelling = stripTropeAndMeteg(token.value);
+      // The Haftarah blessing leaves עוד unpointed between these two words.
+      if (ruleset?.id === "litvish" && token.value === "עוד" &&
+          prayerNeighbor(tokens, i, -1) === "ינחלו" && prayerNeighbor(tokens, i, 1) === "אחרים") {
+        token.value = token.spokenReading = normalize("עוֹד");
+      }
       // After עַד, בֹּאִי means “my coming” (Genesis 48:5, I Kings 22:27).
       // The imperative “come” has its own lexical stress in both spellings.
       if (token.value === "בֹּאִי" || token.value === "בּוֹאִי") {
@@ -781,7 +786,7 @@
         token.sourceEnd = offsets[token.sourceEnd];
       }
     }
-    resolvePrayerPointing(tokens);
+    resolvePrayerPointing(tokens, ruleset);
     // Match the written Name, including a specially pointed Name read as Elohim.
     if (displaySourceRef !== null) {
       markDivineAddress(tokens, displaySourceRef, ruleset?.family === "Ashkenazi" ? ashkenaziPronoun : establishedPronoun);
@@ -2943,12 +2948,11 @@
         // Katz records kódshəkho; the intervening reduced vowel cannot carry the accent.
         if (/קָדְשְׁךָ$/u.test(spelling)) primary = vowels.at(-3) || last;
       }
-      if (ruleset.prayerStressFromEnd) {
-        // An opening vav-sh'va and an optional dagesh on gimel or dalet
-        // do not change the beat in yisgadal / v'yiskadash.
-        const key = spelling.replace(/^וְ/u, "").replace(/([גד][ֵַ])ּ/gu, "$1");
-        const fromEnd = ruleset.prayerStressFromEnd[key];
-        if (fromEnd) primary = vowels.at(-fromEnd) || primary;
+      if (ruleset.prayerStressLetter) {
+        // Match optional consonant doubling while retaining the dot of shuruk.
+        const key = spelling.replace(/^וְ/u, "").replace(/([\u05b0-\u05bb])ּ/gu, "$1");
+        const letter = ruleset.prayerStressLetter[key];
+        if (letter) primary = vowels.findLast(v => clusters[v.index].base === letter) || primary;
       }
     } else {
       primary = vowels.find(v => v.stressKind === "primary" && clusters[v.index].sheva !== "vocal") ||
@@ -3476,7 +3480,7 @@
     }
 
     unvocalizedWords(text) {
-      const tokens = splitInput(String(text || "").replace(/\{\s*[פס]\s*\}/gu, ""));
+      const tokens = splitInput(String(text || "").replace(/\{\s*[פס]\s*\}/gu, ""), null, this.ruleset);
       const words = [];
 
       for (let index = 0; index < tokens.length; index += 1) {

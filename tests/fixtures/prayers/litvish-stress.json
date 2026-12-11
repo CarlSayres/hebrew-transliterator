@@ -1,0 +1,52 @@
+{
+  "haftarah": {
+    "ref": "Siddur Ashkenaz, Shabbat, Shacharit, Torah Reading, Reading from Sefer, Haftarah",
+    "passages": [
+      {
+        "hebrew": "רַחֵם עַל צִיּון כִּי הִיא בֵּית חַיֵּינוּ. וְלַעֲלוּבַת נֶפֶשׁ תּושִׁיעַ בִּמְהֵרָה בְיָמֵינוּ:\nבָּרוּךְ אַתָּה ה'. מְשמֵּחַ צִיּון בְּבָנֶיהָ:",
+        "display": "Rácheym ál tzíyeyn kí hí béys cha-yéynu. V'la-alúvas néfesh teyshí-a bimhéyro v'yoméynu:\nBóruch Áto Adeynóy. M'saméy-ach tzíyeyn b'voného:",
+        "beats": [2, null, 2, null, null, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2]
+      },
+      {
+        "hebrew": "שמְּחֵנוּ ה' אֱלהֵינוּ בְּאֵלִיָּהוּ הַנָּבִיא עַבְדֶּךָ וּבְמַלְכוּת בֵּית דָּוִד מְשִׁיחֶךָ. בִּמְהֵרָה יָבוא וְיָגֵל לִבֵּנוּ. עַל כִּסְאו לא יֵשֵׁב זָר וְלא יִנְחֲלוּ עוד אֲחֵרִים אֶת כְּבודו. כִּי בְשֵׁם קָדְשְׁךָ נִשְׁבַּעְתָּ לו שֶׁלּא יִכְבֶּה נֵרו לְעולָם וָעֶד: בָּרוּךְ אַתָּה ה'. מָגֵן דָּוִד:",
+        "display": "Sam'chéynu Adeynóy Eleyhéynu b'eyliyóhu hanóvi avdécho uvmálchus béys dóvid m'shichécho. Bimhéyro yóvey v'yógeyl libéynu. Ál kís-ey léy yéysheyv zór v'léy yinchálu éyd achéyrim és k'véydey. Kí v'shéym kódsh'cho nishbáto léy sheléy yíchbe néyrey l'éylom vó-ed: Bóruch Áto Adeynóy. Mógeyn dóvid:",
+        "beats": [2, 1, 2, 2, 2, 2, 2, null, 2, 2, 2, 2, 2, 2, null, 2, null, 2, null, null, 2, null, 2, null, 2, null, null, 3, 2, null, 1, 2, 2, 2, 2, 2, 2, 1, 2, 2]
+      }
+    ]
+  },
+  "kaddish": {
+    "ref": "Siddur Ashkenaz, Weekday, Shacharit, Concluding Prayers, Mourner's Kaddish",
+    "passages": [
+      {
+        "hebrew": "יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא, בְּעָלְמָא דִּי בְרָא כִרְעוּתֵהּ וְיַמְלִיךְ מַלְכוּתֵהּ, בְּחַיֵּיכוֹן וּבְיוֹמֵיכוֹן וּבְחַיֵּי דְכָל בֵּית יִשְׂרָאֵל, בַּעֲגָלָא וּבִזְמַן קָרִיב וְאִמְרוּ אָמֵן.",
+        "display": "Yisgadál v'yiskadásh sh'méyh rábo, b'ólmo dí v'ró chir-úseyh v'yámlich malchúseyh, b'cha-yéycheyn uvyeyméycheyn uvchá-yey d'chól béys yisró-eyl, ba-agólo uvizmán kóriv v'ímru oméyn.",
+        "beats": [1, 1, 1, 2, 2, null, null, 2, 2, 2, 2, 2, 2, null, null, 2, 2, 1, 2, 2, 1]
+      },
+      {
+        "hebrew": "יְהֵא שְׁמֵהּ רַבָּא מְבָרַךְ, לְעָלַם וּלְעָלְמֵי עָלְמַיָּא.",
+        "display": "Y'héy sh'méyh rábo m'vórach, l'ólam ul-ólmey olmá-yo.",
+        "beats": [1, 1, 2, 2, 2, 2, 2]
+      },
+      {
+        "hebrew": "יִתְבָּרַךְ וְיִשְׁתַּבַּח וְיִתְפָּאַר וְיִתְרוֹמַם וְיִתְנַשֵּׂא, וְיִתְהַדָּר וְיִתְעַלֶּה וְיִתְהַלָּל שְׁמֵהּ דְּקֻדְשָׁא בְּרִיךְ הוּא.",
+        "display": "Yisbórach v'yishtábach v'yispó-ar v'yisréymam v'yisnásey, v'yis-hádor v'yis-ále v'yis-hálol sh'méyh d'kúdsho b'rích Hú.",
+        "beats": [2, 2, 2, 2, 2, 2, 2, 2, 1, 2, null, null]
+      },
+      {
+        "hebrew": "לְעֵלָּא מִן כָּל בִּרְכָתָא וְשִׁירָתָא תֻּשְׁבְּחָתָא וְנֶחָמָתָא, דַּאֲמִירָן בְּעָלְמָא וְאִמְרוּ אָמֵן.",
+        "display": "L'éylo mín kól birchóso v'shiróso tushb'chóso v'nechomóso, da-amíron b'ólmo v'ímru oméyn.",
+        "beats": [2, null, null, 2, 2, 2, 2, 2, 2, 2, 1]
+      },
+      {
+        "hebrew": "יְהֵא שְׁלָמָא רַבָּא מִן שְׁמַיָּא וְחַיִּים, עָלֵינוּ וְעַל כָּל יִשְׂרָאֵל וְאִמְרוּ אָמֵן.",
+        "display": "Y'héy sh'lómo rábo mín sh'má-yo v'chá-yim, oléynu v'ál kól yisró-eyl v'ímru oméyn.",
+        "beats": [1, 2, 2, null, 2, 2, 2, null, null, 2, 2, 1]
+      },
+      {
+        "hebrew": "עֹשֶׂה שָׁלוֹם בִּמְרוֹמָיו, הוּא יַעֲשֶׂה שָׁלוֹם עָלֵינוּ וְעַל כָּל יִשְׂרָאֵל וְאִמְרוּ אָמֵן.",
+        "display": "Éyse shóleym bimréymov, Hú yá-ase shóleym oléynu v'ál kól yisró-eyl v'ímru oméyn.",
+        "beats": [2, 2, 2, null, 3, 2, 2, null, null, 2, 2, 1]
+      }
+    ]
+  }
+}
