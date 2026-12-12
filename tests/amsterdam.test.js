@@ -31,6 +31,20 @@ test("Amsterdam distinguishes bet from vav, soft from hard gimel, and ayin from 
   assert.equal(ipa("בְּכׇל־עַם")[0], "be.xol.ˈŋam");
 });
 
+test("Amsterdam distinguishes initial alef and ayin in Kiddush and Aleinu", () => {
+  const kiddush = "אֲשֶׁר עָשָׂה";
+  assert.equal(display.transliterateWithStressMarks(kiddush).normalize("NFC"), "Ashér ngasáh");
+  const [asher, asah] = ipa(kiddush);
+  assert.match(asher, /^ʔ?a\.ˈʃeʁ$/u);
+  assert.equal(asah, "ŋa.ˈsa");
+
+  const pair = "עָלֵינוּ אֵלֵינוּ";
+  assert.equal(display.transliterateWithStressMarks(pair).normalize("NFC"), "Ngalénu elénu");
+  const [aleinu, eileinu] = ipa(pair);
+  assert.equal(aleinu, "ŋa.ˈle.nu");
+  assert.match(eileinu, /^ʔ?e\.ˈle\.nu$/u);
+});
+
 test("Amsterdam initial sh’va follows the next yod’s pointing, and only vocal sh’va takes a vowel", () => {
   const text = "בְּיוֹם בְּיִשְׂרָאֵל וְֽנָשׁוּבָה מַלְכָּה";
   assert.deepEqual(ipa(text), ["bi.ˈjom", "be.jis.ʁa.ˈʔel", "va.na.ʃu.ˈba", "mal.ˈka"]);
