@@ -972,6 +972,22 @@
   mishkanTefilah.exceptions.exactWords["וְכָל".normalize("NFD")] = "v'chol";
   mishkanTefilah.exceptions.exactWords["כְּכָל".normalize("NFD")] = "k'chol";
 
+  const rhodesli = clone(modernSefardi);
+  rhodesli.id = "rhodesli";
+  rhodesli.name = "Rhodesli";
+  rhodesli.fixedTzere = true;
+  for (const [word, reading] of Object.entries(rhodesli.exceptions.niqqudless)) {
+    if (word.startsWith("ה")) rhodesli.exceptions.niqqudless[word] = reading.replace(/^h/u, "");
+  }
+  Object.assign(rhodesli.exceptions.exactWords, normalizeLookup({
+    "לְעוֹלָם": "le-olam", "לְעֹלָם": "le-olam", "בְּשֵׁם": "be-shem"
+  }));
+  rhodesli.exceptions.stressOverrides["בְּשֵׁם".normalize("NFD")] = { vowelFromEnd: 1 };
+  // The qere has three syllables even when its written abbreviation has no vowels.
+  for (const name of ["יהוה", "ליהוה", "יי", "אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי"]) {
+    rhodesli.exceptions.stressOverrides[name.normalize("NFD")] = { vowelFromEnd: 1 };
+  }
+
   // Private source style for English text-to-speech. It is deliberately
   // excluded from `all`, so it never appears in the visible style menu.
   const speechEnglish = clone(modernSefardi);
@@ -1082,6 +1098,7 @@
     modernSefardi,
     levShalem,
     mishkanTefilah,
+    rhodesli,
     artscroll,
     litvish,
     standardAshkenazi,

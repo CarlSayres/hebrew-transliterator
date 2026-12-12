@@ -76,6 +76,7 @@ test("ArtScroll keeps its own tzerei in display and speech for either saved Seph
 test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva’atam", () => {
   const spellings = {
     modernSefardi: "Kideshanu hashevi·i halva·atam",
+    rhodesli: "Kideshanu ashevi·i alva·atam",
     levShalem: "Kid'shanu ha-sh'vi·i halva·atam",
     mishkanTefilah: "Kid'shanu hash'vi-i halva-atam",
     artscroll: "Kid'shonu hash'vi-i halvo-osom",
@@ -87,14 +88,15 @@ test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva
   };
   for (const ruleset of HebrewRulesets.all) {
     const display = new Transliterator(ruleset);
-    const voiceStyle = ruleset.family === "Ashkenazi" ? ruleset : HebrewRulesets.speechEnglish;
+    const rhodesli = ruleset.id === "rhodesli";
+    const voiceStyle = ruleset.family === "Ashkenazi" || rhodesli ? ruleset : HebrewRulesets.speechEnglish;
     const reader = new Transliterator(speech.speechRuleset(voiceStyle, "ei"));
     for (const hebrew of ["קִדְּשָׁנוּ הַשְּׁבִיעִי הַלְוָאָתָם", "קִדְּ֒שָֽׁנוּ הַשְּׁ֒בִיעִי הַלְוָאָתָם"]) {
       assert.equal(display.transliterateWithAlignment(hebrew, "text", siddur).text, spellings[ruleset.id]);
       const phonemes = speech.prepareAzureHebrew(hebrew, reader.forPassage(hebrew, siddur)).lexicon;
       assert.match(phonemes[0].phoneme, /^ki\.de\./u);
-      assert.match(phonemes[1].phoneme, /^ha\.ʃe\./u);
-      assert.match(phonemes[2].phoneme, /^hal\.v/u);
+      assert.match(phonemes[1].phoneme, rhodesli ? /^a\.ʃe\./u : /^ha\.ʃe\./u);
+      assert.match(phonemes[2].phoneme, rhodesli ? /^al\.v/u : /^hal\.v/u);
     }
   }
 });

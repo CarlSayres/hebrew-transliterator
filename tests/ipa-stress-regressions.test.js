@@ -268,6 +268,11 @@ test("initial meteg survives the different spellings of vayehi and hayetah", () 
         continue;
       }
       assert.equal(display.replaceAll("\u0301", ""), t.transliterate(plain));
+      if (style.id === "rhodesli") {
+        assert.equal(display.normalize("NFC"), marked.startsWith("ו") ? "Váyehí" : "Áyetáh");
+        assert.equal(t.transliterateWithStressMarks(plain).normalize("NFC"), marked.startsWith("ו") ? "Vayehí" : "Ayetáh");
+        continue;
+      }
       assert.match(display, /^[VH]a\u0301.*[ia]\u0301h?$/u);
       assert.doesNotMatch(t.transliterateWithStressMarks(plain), /\u0301/u);
     }

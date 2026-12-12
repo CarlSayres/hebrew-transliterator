@@ -503,7 +503,7 @@
     return ruleset;
   }
 
-  function lexiconEntries(text, transliterator) {
+  function lexiconEntries(text, transliterator, carriers) {
     transliterator = transliterator.forPassage(text);
     const prepared = canonicalHebrew(text);
     const units = prepared.matchAll(
@@ -522,6 +522,8 @@
           omitPrimary: joined && index < parts.length - 1,
           preserveFinalH: /ה[^א-ת]*\u05bc[^א-ת]*$/u.test(grapheme)
         });
+        if (!joined && transliterator.ruleset.id === "rhodesli" && phoneme === "ˈki" &&
+            /^כִּי$/u.test(grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, ""))) phoneme = "ki";
         if (transliterator.ruleset.family === "Ashkenazi" && index === 0 &&
             (grapheme.startsWith("א") || (transliterator.ruleset.omitInitialAyinStop && grapheme.startsWith("ע")))) {
           phoneme = phoneme.replace(/^([ˈˌ]?)ʔ(?=[aeiou])/u, "$1");
@@ -532,6 +534,19 @@
         }
         return { grapheme, phoneme };
       });
+      if (carriers) {
+        // Change only the synthesis spelling. Stress and sh'va were analyzed
+        // on the original letters, including each member of a maqaf unit.
+        const spokenParts = parts.map(word => {
+          if (transliterator.silentRhodesliOnset(word)) return "א" + word.slice(1);
+          return word.replace(/^לַדֹנָי$/u, "לַאדֹנָי");
+        });
+        if (joined) {
+          if (spokenParts.some((p, i) => p !== parts[i])) carriers.set(parts.join(""), spokenParts.join(""));
+        } else {
+          parts.forEach((p, i) => { if (p !== spokenParts[i]) carriers.set(p, spokenParts[i]); });
+        }
+      }
       if (joined) {
         const grapheme = parts.join("").normalize("NFC");
         const phoneme = partEntries.map(entry => entry.phoneme).join(".");
@@ -574,8 +589,25 @@
     // Azure receives the reading itself, including when it does not match a lexicon entry.
     const reading = spokenQereText(withoutHebrewListNumbers(text));
     const spoken = distinguishVerseEndings(azurePronunciationText(transliterator.nameReadingsForSpeech(reading)));
-    const lexicon = lexiconEntries(spoken, transliterator);
-    return { text: speakableHebrewOnly(spoken, lexicon), lexicon };
+    const carriers = transliterator.ruleset.id === "rhodesli" ? new Map() : null;
+    const lexicon = lexiconEntries(spoken, transliterator, carriers);
+    let speechText = speakableHebrewOnly(spoken, lexicon);
+    if (carriers?.size) {
+      // Real alef words can coexist with a vowel-onset carrier (e.g. אבא).
+      // Give each lexeme a distinct key so the PLS lookup remains unambiguous.
+      const reserved = new Set(lexicon.map(entry => entry.grapheme));
+      for (const entry of lexicon) {
+        const original = entry.grapheme;
+        let carrier = carriers.get(original);
+        if (!carrier) continue;
+        while (reserved.has(carrier)) carrier = (carrier + "\u05bf").normalize("NFC");
+        reserved.add(carrier);
+        carriers.set(original, carrier);
+        entry.grapheme = carrier;
+      }
+      speechText = speechText.replace(/[א-ת][א-ת\p{M}]*/gu, word => carriers.get(word) || word);
+    }
+    return { text: speechText, lexicon };
   }
 
   return {

@@ -481,7 +481,7 @@
     const tzere = transliterator.ruleset.vowels.tzere;
     const style = transliterator.ruleset;
     const speechRuleset = speechTools.speechRuleset(
-      style.family === "Ashkenazi" ? window.HebrewRulesets[style.id] : window.HebrewRulesets.speechEnglish,
+      style.family === "Ashkenazi" || style.id === "rhodesli" ? window.HebrewRulesets[style.id] : window.HebrewRulesets.speechEnglish,
       tzere
     );
     // A selection inherits the register of the entire passage, even without trope in the selection.
@@ -494,13 +494,15 @@
       lastImportedSefariaContext?.text || ""
     );
     const sourceRef = sourceType === "sefaria" ? (lastImportedSefariaContext?.ref || "") : "";
+    const pronunciationProfile = style.id === "rhodesli" ? style.id : undefined;
     return {
       text,
       sourceType,
       sourceRef,
       tzere,
       lexicon,
-      identity: JSON.stringify({ text, sourceType, sourceRef, tzere, lexicon })
+      pronunciationProfile,
+      identity: JSON.stringify({ text, sourceType, sourceRef, tzere, lexicon, pronunciationProfile })
     };
   }
 
@@ -590,7 +592,8 @@
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
-          schemaVersion: 2,
+          schemaVersion: prepared.pronunciationProfile ? 3 : 2,
+          pronunciationProfile: prepared.pronunciationProfile,
           text: prepared.text,
           sourceType: prepared.sourceType,
           sourceRef: prepared.sourceRef,

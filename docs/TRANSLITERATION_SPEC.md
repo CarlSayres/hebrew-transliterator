@@ -15,19 +15,26 @@ Default pronunciation style:
 - Sacred names and recognized liturgical phrase forms may be capitalized.
 - Dagesh chazak affects analysis; an optional checkbox can also double the consonant in output.
 
-The Style menu groups the first three styles under **Sephardi** and the remaining six under **Ashkenazi**.
+The Style menu groups four styles under **Sephardi** and six under **Ashkenazi**.
 
 | Style | Main Differences |
 |---|---|
 | Modern Sephardi | Baseline style. Vocal sh'va is `e`; khaf is `kh`; vowel-vowel and selected consonant boundaries use `·`; mappiq heh is `ḣ`. |
 | Lev Shalem | Based on the evidence-based [Lev Shalem Style Guide](LEV_SHALEM_STYLE_GUIDE.md). Tzere is `ei`; vocal sh'va uses an apostrophe; a hyphen follows genuine attached morphemes with a full vowel; hiatus and selected consonant boundaries use `·`; mappiq heh is plain `h`. |
 | Mishkan Tefilah | Based on Modern Sephardi. Khaf and chet are `ch`; tzeire is `ei`; vocal sh'va is an apostrophe after the consonant; vowel-vowel boundaries and selected consonant boundaries use `-`. |
+| Rhodesli | Builds on Modern Sephardi with plain tzere *e*. Initial ה has a vowel onset in *odú* and *abá*. The Hallel refrain gives *le-olám asdó*, while *Barúkh* retains its final khaf. |
 | ArtScroll/NCSY | American Ashkenazi spelling with `o` for kamatz, `ō` for cholam, `ay` for tzerei, and `s` for an undageshed tav. A sounded sh’va is usually written as an apostrophe. |
 | Litvish | Northeastern Ashkenazi pronunciation. Both cholam and tzerei are `ey` (/ej/). Kamatz gadol is `o`, patach is `a`, and undageshed tav is `s`. |
 | Eastern European | Katz calls this reading “Standard Ashkenazic.” Tzerei is `ey` as in English *they*. Cholam is `oy` as in *boy*. |
 | Southern (Polish) | Tzerei is `ay` as in *eye*. Cholam is `oy`. Open-syllable kamatz is `u`, closed-syllable kamatz is `o`, and shuruk and kubutz are `i`. |
 | Southeastern (Ukrainian) | Shares the Southern kamatz, shuruk, kubutz and cholam readings. Tzerei is `ey` as in *they*. |
 | Western European (Southern German) | Katz calls this reading “Old Western.” Tzerei is `ey`. Cholam is `ou`, the vowel of English *go*. |
+
+#### Stress and audio in Rhodesli
+
+The reviewed Hallel lines read *Odú Ladonái ki tov, ki le-olám asdó* and *Barúkh abá be-shém Adonái*. Initial ה drops its consonant sound in vocalized words. The omission of ח is specific to חַסְדּוֹ. Other words follow Modern Sephardi pronunciation unless a Rhodesli reading is specified. With stress marks enabled, ordinary final stress is visible in these examples.
+
+For standalone *odú* and *abá* within a passage, Listen and Download share two short Hila recordings with trimmed vowel onsets. Each has an IPA fallback. A maqaf compound stays together as one pronunciation unit.
 
 #### Stress and audio in ArtScroll/NCSY
 

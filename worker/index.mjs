@@ -408,10 +408,24 @@ function levavekhaSsml(grapheme, phoneme) {
   return `<prosody rate="0.65"><phoneme alphabet="ipa" ph="${xmlEscape(phoneme)}">${xmlEscape(word)}</phoneme></prosody>`;
 }
 
-function buildSsml(text, lexiconUrl, entries) {
+function wordSsml(grapheme, phoneme, profile) {
+  if (profile === "rhodesli") {
+    const spelling = grapheme.normalize("NFC").replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "");
+    let clip;
+    if ((spelling === "אוֹדוּ" || spelling === "אֹדוּ") && phoneme === "o.ˈdu") clip = "odu";
+    if (spelling === "אַבָּא" && phoneme === "a.ˈba") clip = "aba";
+    if (clip) {
+      const fallback = '<phoneme alphabet="ipa" ph="' + phoneme + '">' + xmlEscape(grapheme) + '</phoneme>';
+      return '<audio src="' + AUDIO_LEXICON_ORIGIN + '/audio/rhodesli/' + clip + '-v1.wav">' + fallback + '</audio>';
+    }
+  }
+  return levavekhaSsml(grapheme, phoneme);
+}
+
+function buildSsml(text, lexiconUrl, entries, profile) {
   const timedWords = new Map();
   for (const { grapheme, phoneme } of entries) {
-    const markup = levavekhaSsml(grapheme, phoneme);
+    const markup = wordSsml(grapheme, phoneme, profile);
     if (markup) timedWords.set(grapheme.normalize("NFC"), markup);
   }
   const sentences = speechSentences(text)
@@ -430,11 +444,11 @@ async function sha256Hex(value) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function audioCacheKey(text, tzere, entries) {
+async function audioCacheKey(text, tzere, entries, profile) {
   const identity = JSON.stringify({
     text,
     pronunciation: entries.map(({ grapheme, phoneme }) => [
-      grapheme.normalize("NFC"), levavekhaSsml(grapheme, phoneme) || phoneme
+      grapheme.normalize("NFC"), wordSsml(grapheme, phoneme, profile) || phoneme
     ]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
     voice: AUDIO_VOICE,
     rate: AUDIO_RATE,
@@ -547,19 +561,21 @@ export async function handleAudio(request, env) {
   const isCurrentPayload = payload?.schemaVersion === 2 &&
     keys.length === 6 && keys[0] === "lexicon" && keys[1] === "schemaVersion" &&
     keys[2] === "sourceRef" && keys[3] === "sourceType" && keys[4] === "text" && keys[5] === "tzere";
+  const isRhodesliPayload = payload?.schemaVersion === 3 && payload.pronunciationProfile === "rhodesli" &&
+    keys.join(",") === "lexicon,pronunciationProfile,schemaVersion,sourceRef,sourceType,text,tzere";
   const text = speech.speakableHebrewOnly(payload?.text, Array.isArray(payload?.lexicon) ? payload.lexicon : [], { joinUnlistedMaqaf: false });
   const sourceRef = cleanSefariaReference(payload?.sourceRef);
   if (text.length > MAX_AUDIO_TEXT_LENGTH || (Array.isArray(payload?.lexicon) && payload.lexicon.length > 1000)) {
     return response(413);
   }
   if (
-    (!isLegacyPayload && !isCurrentPayload) || !["e", "ei", "ai"].includes(payload.tzere) ||
+    (!isLegacyPayload && !isCurrentPayload && !isRhodesliPayload) || !["e", "ei", "ai"].includes(payload.tzere) ||
     !AUDIO_SOURCE_TYPES.has(payload.sourceType) || !text ||
     !/[\u05d0-\u05ea]/u.test(text) || !validLexicon(payload.lexicon, text) ||
-    (isCurrentPayload && ((payload.sourceType === "sefaria" && !sourceRef) || (payload.sourceType === "arbitrary" && sourceRef)))
+    (!isLegacyPayload && ((payload.sourceType === "sefaria" && !sourceRef) || (payload.sourceType === "arbitrary" && sourceRef)))
   ) return response(400);
 
-  const cacheKey = await audioCacheKey(text, payload.tzere, payload.lexicon);
+  const cacheKey = await audioCacheKey(text, payload.tzere, payload.lexicon, payload.pronunciationProfile);
   const job = { cacheKey, text, payload, sourceRef };
   const rateKey = request.headers.get("CF-Connecting-IP") || "unknown";
   let result;
@@ -627,7 +643,7 @@ async function generateAudio({ cacheKey, text, payload, sourceRef }, env, rateKe
   // Azure needs a server-to-server URL that does not require a browser challenge.
   const lexiconUrl = `${AUDIO_LEXICON_ORIGIN}/api/audio/lexicon/${lexiconId}.xml`;
   const lexicon = buildLexicon(payload.lexicon);
-  const ssml = buildSsml(text, lexiconUrl, payload.lexicon);
+  const ssml = buildSsml(text, lexiconUrl, payload.lexicon, payload.pronunciationProfile);
   await env.AUDIO_BUCKET.put(lexiconKey, lexicon, {
     httpMetadata: { contentType: "application/pls+xml; charset=utf-8" }
   });

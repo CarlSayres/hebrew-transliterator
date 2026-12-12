@@ -94,7 +94,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     const stressMarks = page.locator("#stressMarkToggle");
     assert.deepEqual(await page.locator("#styleSelect optgroup").evaluateAll(groups =>
       groups.map(group => [group.label, Array.from(group.children, option => option.textContent)])), [
-      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah"]],
+      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah", "Rhodesli"]],
       ["Ashkenazi", ["ArtScroll/NCSY", "Litvish", "Eastern European", "Southern (Polish)", "Southeastern (Ukrainian)", "Western European (Southern German)"]]
     ]);
     assert.equal(await page.inputValue("#styleSelect"), "mishkanTefilah");
@@ -547,6 +547,20 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       assert.equal(audioRequests.at(-1).tzere, tzere);
       assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), sounds);
     }
+
+    await page.selectOption("#styleSelect", "rhodesli");
+    await page.reload();
+    assert.equal(await page.inputValue("#styleSelect"), "rhodesli");
+    assert.equal(await page.locator("#tzereOptions").isVisible(), false);
+    await editor.fill("הוֹדוּ לְעוֹלָם חַסְדּוֹ הַבָּא");
+    assert.equal((await output.textContent()).normalize("NFC"), "Odú le-olám asdó abá");
+    const rhodesliDownload = page.waitForEvent("download");
+    await page.click("#speechDownloadButton");
+    await rhodesliDownload;
+    assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), ["o.ˈdu", "le.o.ˈlam", "as.ˈdo", "a.ˈba"]);
+    assert.equal(audioRequests.at(-1).text, "אוֹדוּ לְעוֹלָם אַסְדּוֹ אַבָּא".normalize("NFC"));
+    assert.equal(audioRequests.at(-1).pronunciationProfile, "rhodesli");
+    assert.equal(audioRequests.at(-1).schemaVersion, 3);
 
     // Preserve a legacy Sephardic preference across a visit to ArtScroll and a reload.
     await page.context().addCookies([{ name: "ht_preferences", url: site,

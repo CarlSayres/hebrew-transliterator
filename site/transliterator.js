@@ -789,7 +789,7 @@
     resolvePrayerPointing(tokens, ruleset);
     // Match the written Name, including a specially pointed Name read as Elohim.
     if (displaySourceRef !== null) {
-      const pronoun = ruleset?.southernVowels ? southernPronoun :
+      const pronoun = ruleset?.id === "rhodesli" ? rhodesliPronoun : ruleset?.southernVowels ? southernPronoun :
         ruleset?.family === "Ashkenazi" ? ashkenaziPronoun : establishedPronoun;
       markDivineAddress(tokens, displaySourceRef, pronoun);
     }
@@ -2130,6 +2130,7 @@
   }
 
   function consonantOutput(cluster, ruleset) {
+    if (cluster.silentOnset) return "";
     const mapping = ruleset.consonants[cluster.base];
 
     if (cluster.base === "ש") {
@@ -2641,6 +2642,7 @@
   // Match the pronoun inside any attached prefix, preserving the style's
   // accents, separators and optional doubling.
   const establishedPronoun = /(?:a[\u0300\u0301]*tt?a[\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
+  const rhodesliPronoun = /(?:a[\u0300\u0301]*tt?a[\u0300\u0301]*h?|h?u[\u0300\u0301]*)$/iu;
   const ashkenaziPronoun = /(?:a[\u0300\u0301]*tt?[ao][\u0300\u0301]*h?|hu[\u0300\u0301]*)$/iu;
   const southernPronoun = /(?:a[\u0300\u0301]*tt?[au][\u0300\u0301]*h?|hi[\u0300\u0301]*)$/iu;
 
@@ -3242,6 +3244,16 @@
       return splitInput(text, null, this.ruleset).map(token => token.spokenReading || token.value).join("");
     }
 
+    // The Hallel reading drops initial heh. The reviewed loss of chet is
+    // specific to chasdo. A medial heh or final mappiq keeps its reading.
+    silentRhodesliOnset(word) {
+      if (this.ruleset.id !== "rhodesli") return false;
+      const spelling = stripTropeAndMeteg(word);
+      if (!spelling.startsWith("ה")) return /^חַסְדּ?וֹ$/u.test(spelling);
+      return /[א-ת]/u.test(spelling.slice(1)) &&
+        (/[\u05b0-\u05bb\u05c7]|וּ/u.test(spelling) || Boolean(this.ruleset.exceptions.niqqudless[spelling]));
+    }
+
     pronunciationHebrew(text, options = {}) {
       const tzere = options.tzere === "ei" ? "ei" : "e";
       const speechInput = String(text || "")
@@ -3653,6 +3665,12 @@
       const cleaned = stripTropeAndMeteg(word);
       const noMarks = stripMarks(word);
       let exact = this.ruleset.exceptions.exactWords[normalized] || this.ruleset.exceptions.exactWords[cleaned];
+      const rhodesli = this.ruleset.id === "rhodesli";
+      const showFinal = rhodesli && format === "stressMarks" && !nonfinal;
+      if (rhodesli && this.silentRhodesliOnset(word)) {
+        wordClusters[0].silentOnset = true;
+        if (exact && word.startsWith("ה")) exact = exact.replace(/^h/iu, "");
+      }
       if (exact && this.ruleset.vowels.tzere === "ei") {
         // Change the plain tzere only. A following tzere-yod in Eloheinu or
         // the sh'va in be-Yisrael already has its own spelling.
@@ -3698,7 +3716,7 @@
           }
           const primary = nuclei.findIndex(({ cluster }) => cluster.primaryStress);
           if (!stressOverride && primary >= 0 && (furtive || primary < nuclei.length - 1 ||
-              (format !== "stressMarks" && /[\u0591-\u05ae\u05bd]/u.test(normalized)))) {
+              (showFinal && nuclei.length > 1) || (format !== "stressMarks" && /[\u0591-\u05ae\u05bd]/u.test(normalized)))) {
             return stressMarkedVowelGroup(exact, { vowelFromEnd: nuclei.length - primary + Number(furtive) });
           }
         }
@@ -3752,7 +3770,8 @@
           : transliterateClusters(wordClusters, this.ruleset);
         return stressMarkedVowelGroup(spelling, stressOverride);
       }
-      if (format === "stressMarks" && !shouldShowStressMarksForClusters(wordClusters, stressOverride)) {
+      if (format === "stressMarks" && !(showFinal && getSyllableNuclei(wordClusters).length > 1) &&
+          !shouldShowStressMarksForClusters(wordClusters, stressOverride)) {
         return exact || transliterateClusters(wordClusters, this.ruleset);
       }
       const rendered = transliterateClusters(wordClusters, this.ruleset, format);

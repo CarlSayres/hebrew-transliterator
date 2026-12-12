@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import { AudioQueue, handleAudio, handleAudioLexicon } from "../worker/index.mjs";
 import speech from "../site/speech.js";
@@ -49,13 +50,15 @@ function audioRequest(
   text = "בָּרוּךְ",
   sourceRef = "Siddur Ashkenaz, Weekday, Shacharit",
   lexicon = [{ grapheme: "בָּרוּךְ", phoneme: "ba.ˈʁux" }],
-  tzere = "ei"
+  tzere = "ei",
+  pronunciationProfile
 ) {
   const request = new Request("https://hebrewtransliterator.com/api/audio", {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: "https://hebrewtransliterator.com" },
     body: JSON.stringify({
-      schemaVersion: 2,
+      schemaVersion: pronunciationProfile ? 3 : 2,
+      pronunciationProfile,
       sourceType,
       sourceRef: sourceType === "sefaria" ? sourceRef : "",
       text,
@@ -153,6 +156,31 @@ test("the Polish tzerei reaches synthesis and each distinct regional pronunciati
     assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "HIT", id);
   }
   assert.equal(state.azureCalls, 4);
+});
+
+test("only Rhodesli inserts the edited vowel-onset clips into a generated passage", async () => {
+  const state = makeEnv();
+  const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
+  const voice = new Transliterator(speech.speechRuleset(HebrewRulesets.rhodesli, "e"));
+  const source = "הֹד֣וּ לַיהֹוָה חַסְדּוֹ. בָּרוּךְ הַ֭בָּא בְּשֵׁם יְהוָה׃";
+  const {text, lexicon} = speech.prepareAzureHebrew(source, voice);
+  const request = profile => audioRequest("sefaria", text, "Hallel", lexicon, "e", profile);
+  assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "MISS");
+  assert.doesNotMatch(state.azureBodies[0], /<audio /u);
+  assert.equal((await handleAudio(request("rhodesli"), state.env)).headers.get("X-Audio-Cache"), "MISS");
+  const ssml = state.azureBodies[1];
+  const clips = [...ssml.matchAll(/<audio src="https:\/\/hebrew-transliterator\.carl-6b2\.workers\.dev(\/audio\/rhodesli\/[a-z]+-v1\.wav)"><phoneme alphabet="ipa" ph="([^"]+)">[^<]+<\/phoneme><\/audio>/gu)];
+  assert.deepEqual(clips.map(m => [m[1], m[2]]), [
+    ["/audio/rhodesli/odu-v1.wav", "o.ˈdu"], ["/audio/rhodesli/aba-v1.wav", "a.ˈba"]
+  ]);
+  for (const [, path] of clips) {
+    const wav = readFileSync(new URL("../site" + path, import.meta.url));
+    assert.equal(wav.toString("ascii", 8, 12), "WAVE");
+    assert.equal(wav.readUInt32LE(24), 24000);
+    assert.ok(wav.length > 12000);
+  }
+  assert.equal((await handleAudio(request("rhodesli"), state.env)).headers.get("X-Audio-Cache"), "HIT");
+  assert.equal((await handleAudio(request("unknown"), state.env)).status, 400);
 });
 
 test("Deuteronomy 6:5 speaks levavekha in one piece in the full verse, maqaf group and selected word", async () => {
