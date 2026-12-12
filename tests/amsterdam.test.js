@@ -1,0 +1,52 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { loadTransliterator } = require("../scripts/genesis-audit");
+const speech = require("../site/speech");
+
+const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = loadTransliterator();
+const style = HebrewRulesets.amsterdam;
+const display = new Transliterator(style);
+const reader = new Transliterator(speech.speechRuleset(style, "ei"));
+const ipa = text => speech.prepareAzureHebrew(text, reader).lexicon.map(entry => entry.phoneme);
+
+test("the Amsterdam Kaddish preserves the stressed vowel and adds exactly one unstressed echo", () => {
+  const passage = "וְיַמְלִיךְ מַלְכוּתֵהּ, וְיַצְמַח פֻּרְקָנֵהּ, וִיקָרֵב מְשִׁיחֵהּ.";
+  const aligned = display.transliterateWithAlignment(passage, "stressMarks");
+  assert.equal(aligned.text.normalize("NFC"), "Viyamlíkh malkhuté-he, viyatzmáḥ purkané-he, vikaréb meshiḥé-he.");
+  assert.equal(display.transliterate(passage), "Viyamlikh malkhute-he, viyatzmaḥ purkane-he, vikareb meshiḥe-he.");
+  assert.deepEqual(ipa(passage), ["vi.jam.ˈlix", "mal.xu.ˈte.he", "vi.jat͡s.ˈmax", "puʁ.ka.ˈne.he", "vi.ka.ˈʁeb", "me.ʃi.ˈxe.he"]);
+  const start = aligned.text.indexOf("purkan");
+  const selected = speech.sourceForTargetSelection(passage, aligned.segments, { start, end: start + 10 });
+  assert.deepEqual(ipa(selected), ["puʁ.ka.ˈne.he"]);
+  assert.deepEqual(ipa("שְׁמֵהּ שְׁמֵֽהּ־רַבָּא מַלְכָּהּ תּוֹרָה פִּיהּ אֱלוֹהַּ"),
+    ["ʃe.ˈme.he", "ʃe.me.he.ʁa.ˈba", "mal.ˈka.ha", "to.ˈʁa", "ˈpi.hi", "e.ˈlo.a.ha"]);
+});
+
+test("Amsterdam distinguishes bet from vav, soft from hard gimel, and ayin from nun plus gimel", () => {
+  const source = "גַּם גַם לֵב וָו שְׁמַע עוֹלָם יַעֲקֹב וְאָהַבְתָּ";
+  assert.deepEqual(ipa(source), ["ˈgam", "ˈxam", "ˈleb", "ˈvav", "ʃe.ˈmaŋ", "ŋo.ˈlam", "ja.ŋa.ˈkob", "ve.ʔa.hab.ˈta"]);
+  assert.equal(display.transliterateWithStressMarks(source).normalize("NFC"), "Gam cham leb vav shemáng ngolám yangakób ve·ahabtá");
+  assert.deepEqual(ipa("בְּעָלְמָא עָלְמַיָּא"), ["be.ŋal.ˈma", "ŋal.ma.ˈja"]);
+  assert.doesNotMatch(ipa("אִנְגּוֹ")[0], /ŋ/u);
+  assert.equal(ipa("בְּכׇל־עַם")[0], "be.xol.ˈŋam");
+});
+
+test("Amsterdam initial sh’va follows the next yod’s pointing, and only vocal sh’va takes a vowel", () => {
+  const text = "בְּיוֹם בְּיִשְׂרָאֵל וְֽנָשׁוּבָה מַלְכָּה";
+  assert.deepEqual(ipa(text), ["bi.ˈjom", "be.jis.ʁa.ˈʔel", "va.na.ʃu.ˈba", "mal.ˈka"]);
+  assert.deepEqual(ipa("בְּעָלְמָא בְּֽעָלְמָא"), ["be.ŋal.ˈma", "ba.ŋal.ˈma"]);
+  const alternate = new Transliterator(HebrewRulesets.withSpellingOptions(style, { tzere: "ei", chet: "kh", khaf: "ch" }));
+  assert.equal(alternate.transliterate("גַל חַי לֵב"), "Chal khai leb");
+  assert.deepEqual(ipa("יי אֵל"), ["a.do.ˈnaj", "ˈel"]);
+});
+
+test("Amsterdam distinguishes independent kal, joined kol, and explicitly pointed qatan", () => {
+  const text = "כָּל כָּל־עַם כׇּל וְכָל־הָעָם צָהֳרַיִם אֱלֹהֵינוּ";
+  assert.equal(display.transliterateWithStressMarks(text).normalize("NFC"),
+    "Kal kol-ngam kol vekhol-hangám tzahoráyim Elohénu");
+  assert.deepEqual(ipa(text), ["ˈkal", "kol.ˈŋam", "ˈkol", "ve.xol.ha.ˈŋam", "t͡sa.ho.ˈʁa.jim", "e.lo.ˈhe.nu"]);
+  const start = text.indexOf("כָּל־");
+  const { segments } = display.transliterateWithAlignment(text);
+  const selected = speech.selectedOrAll(text, { start, end: start + "כָּל".length }, segments);
+  assert.deepEqual(ipa(selected), ["ˈkol"]);
+});

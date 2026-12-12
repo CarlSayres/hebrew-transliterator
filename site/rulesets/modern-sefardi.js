@@ -976,6 +976,7 @@
   rhodesli.id = "rhodesli";
   rhodesli.name = "Rhodesli";
   rhodesli.fixedTzere = true;
+  rhodesli.audioProfile = "rhodesli";
   for (const [word, reading] of Object.entries(rhodesli.exceptions.niqqudless)) {
     if (word.startsWith("ה")) rhodesli.exceptions.niqqudless[word] = reading.replace(/^h/u, "");
   }
@@ -986,6 +987,36 @@
   // The qere has three syllables even when its written abbreviation has no vowels.
   for (const name of ["יהוה", "ליהוה", "יי", "אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי"]) {
     rhodesli.exceptions.stressOverrides[name.normalize("NFD")] = { vowelFromEnd: 1 };
+  }
+
+  const amsterdam = clone(modernSefardi);
+  amsterdam.id = "amsterdam";
+  amsterdam.name = "Spanish and Portuguese (Amsterdam)";
+  amsterdam.fixedTzere = true;
+  amsterdam.audioProfile = "amsterdam";
+  amsterdam.consonants["ב"].plain = "b";
+  amsterdam.consonants["ג"] = { dagesh: "g", plain: "ch" };
+  amsterdam.consonants["ע"] = "ng";
+  amsterdam.output.mappiqHeh = "h";
+  // These inherited whole-word readings supply missing points or a lexical
+  // sh'va decision. Keep that information in the Amsterdam spelling.
+  Object.assign(amsterdam.exceptions.exactWords, normalizeLookup({
+    "גדֶל": "chodel", "גּדֶל": "godel", "מִשְׂגָּב": "misgab",
+    "בְּעָלְמָא": "bengalma", "וּלְעָלְמֵי": "ulngalmei",
+    "עָלְמַיָּא": "ngalmaya", "עָלְ֒מַיָּא": "ngalemaya",
+    "עָרְבָה": "ngarbah", "וְעָרְבָה": "vengarbah",
+    "בַדֹנָי": "Badonai"
+  }));
+  Object.assign(amsterdam.exceptions.niqqudless, {
+    "טוב": "tob", "עושה": "ngoseh", "יעקב": "yangakob", "וביהוה": "ubadonai"
+  });
+  // Align inherited spellings such as Eloheinu with the Amsterdam tzere-yod
+  // used by the letter rules in ngalénu.
+  for (const table of [amsterdam.exceptions.exactWords, amsterdam.exceptions.niqqudless]) {
+    for (const [word, reading] of Object.entries(table)) table[word] = reading.replaceAll("ei", "e");
+  }
+  for (const name of ["יהוה", "ליהוה", "יי", "אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי"]) {
+    amsterdam.exceptions.stressOverrides[name.normalize("NFD")] = { vowelFromEnd: 1 };
   }
 
   // Private source style for English text-to-speech. It is deliberately
@@ -1099,6 +1130,7 @@
     levShalem,
     mishkanTefilah,
     rhodesli,
+    amsterdam,
     artscroll,
     litvish,
     standardAshkenazi,

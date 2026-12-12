@@ -77,6 +77,7 @@ test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva
   const spellings = {
     modernSefardi: "Kideshanu hashevi·i halva·atam",
     rhodesli: "Kideshanu ashevi·i alva·atam",
+    amsterdam: "Kideshanu hashebingi halva·atam",
     levShalem: "Kid'shanu ha-sh'vi·i halva·atam",
     mishkanTefilah: "Kid'shanu hash'vi-i halva-atam",
     artscroll: "Kid'shonu hash'vi-i halvo-osom",
@@ -89,7 +90,7 @@ test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva
   for (const ruleset of HebrewRulesets.all) {
     const display = new Transliterator(ruleset);
     const rhodesli = ruleset.id === "rhodesli";
-    const voiceStyle = ruleset.family === "Ashkenazi" || rhodesli ? ruleset : HebrewRulesets.speechEnglish;
+    const voiceStyle = ruleset.family === "Ashkenazi" || ruleset.audioProfile ? ruleset : HebrewRulesets.speechEnglish;
     const reader = new Transliterator(speech.speechRuleset(voiceStyle, "ei"));
     for (const hebrew of ["קִדְּשָׁנוּ הַשְּׁבִיעִי הַלְוָאָתָם", "קִדְּ֒שָֽׁנוּ הַשְּׁ֒בִיעִי הַלְוָאָתָם"]) {
       assert.equal(display.transliterateWithAlignment(hebrew, "text", siddur).text, spellings[ruleset.id]);

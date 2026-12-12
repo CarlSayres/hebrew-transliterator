@@ -3186,7 +3186,12 @@
       }
 
       if (cluster.sheva === "vocal" && !renderedPrefixSheva) {
-        const vowel = ruleset.vowels.vocalSheva;
+        let vowel = ruleset.vowels.vocalSheva;
+        if (ruleset.id === "amsterdam") {
+          const next = clusters[index + 1];
+          if (hasMeteg(cluster)) vowel = "a";
+          else if (index === 0 && next?.base === "י" && !hasMark(next, MARKS.HIRIQ)) vowel = "i";
+        }
         const pronounceE = (register && forIPA) || (!register && cluster.hayetahYod && vowel === "'");
         add(pronounceE ? "e" : vowel, clusterOutputStress, false, true);
       }
@@ -3653,6 +3658,16 @@
     }
 
     transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, prefixBoundary, nonfinal = false) {
+      const value = this.renderWord(word, clusters, stressAssigned, format, verseEnd, prefixBoundary, nonfinal);
+      // The echo copies the final vowel after Hebrew stress has been assigned.
+      // It contributes no accent or syllable to the source-word analysis.
+      if (this.ruleset.id === "amsterdam" && /ה\p{M}*ּ\p{M}*$/u.test(word.normalize("NFD"))) {
+        return value.replace(/([aeiou])([\u0300\u0301]*)(?:\|)?h$/iu, "$1$2-h$1");
+      }
+      return value;
+    }
+
+    renderWord(word, clusters, stressAssigned, format, verseEnd, prefixBoundary, nonfinal) {
       const ashkenazi = this.ruleset.family === "Ashkenazi";
       const original = word;
       if (ashkenazi && !clusters) word = this.ashkenaziReading(word);
@@ -3666,10 +3681,23 @@
       const noMarks = stripMarks(word);
       let exact = this.ruleset.exceptions.exactWords[normalized] || this.ruleset.exceptions.exactWords[cleaned];
       const rhodesli = this.ruleset.id === "rhodesli";
-      const showFinal = rhodesli && format === "stressMarks" && !nonfinal;
+      const amsterdam = this.ruleset.id === "amsterdam";
+      // Kal Nidre has independent stress; kol before a maqaf is unstressed.
+      // Keep explicit qamatz qatan and unpointed lexical readings intact.
+      const kaf = wordClusters.length - 2;
+      const amsterdamKol = amsterdam && kaf >= 0 && isKolFamilyKamatz(wordClusters, kaf) &&
+        hasMark(wordClusters[kaf], MARKS.QAMATS);
+      if (amsterdamKol) exact = null;
+      const showFinal = (rhodesli || this.ruleset.id === "amsterdam") && format === "stressMarks" && !nonfinal;
       if (rhodesli && this.silentRhodesliOnset(word)) {
         wordClusters[0].silentOnset = true;
         if (exact && word.startsWith("ה")) exact = exact.replace(/^h/iu, "");
+      }
+      // A whole-word spelling may preserve an Aramaic or partially pointed
+      // reading. A ga'ya on its initial sounded sh'va still changes e to a.
+      if (exact && this.ruleset.id === "amsterdam" && hasMark(wordClusters[0], MARKS.SHEVA) && hasMeteg(wordClusters[0])) {
+        const onset = consonantOutput(wordClusters[0], this.ruleset);
+        if (exact.startsWith(onset + "e")) exact = onset + "a" + exact.slice(onset.length + 1);
       }
       if (exact && this.ruleset.vowels.tzere === "ei") {
         // Change the plain tzere only. A following tzere-yod in Eloheinu or
@@ -3744,6 +3772,14 @@
       applyMissingMetegKamatzSheva(wordClusters, word, this.ruleset);
       applyForcedKamatzGadol(wordClusters, word, this.ruleset);
       applyForcedKamatzKatan(wordClusters, word, this.ruleset);
+      if (amsterdamKol) {
+        wordClusters[kaf].forceKamatzKatan = nonfinal;
+        wordClusters[kaf].forceKamatzGadol = !nonfinal;
+      } else if (amsterdam && /צָּ?הֳר[ַָ]יִם$/u.test(cleaned)) {
+        const tsadi = wordClusters[wordClusters.length - 5];
+        tsadi.forceKamatzKatan = false;
+        tsadi.forceKamatzGadol = true;
+      }
       classifyShevas(wordClusters, this.ruleset);
       applyForcedSilentShevas(wordClusters, word, this.ruleset);
       classifyVowels(wordClusters, this.ruleset);
@@ -3770,7 +3806,10 @@
           : transliterateClusters(wordClusters, this.ruleset);
         return stressMarkedVowelGroup(spelling, stressOverride);
       }
-      if (format === "stressMarks" && !(showFinal && getSyllableNuclei(wordClusters).length > 1) &&
+      const amsterdamExtraSyllable = this.ruleset.id === "amsterdam" &&
+        (wordClusters.some(c => c.sheva === "vocal") ||
+         (wordClusters.at(-1)?.base === "ה" && hasMark(wordClusters.at(-1), MARKS.DAGESH)));
+      if (format === "stressMarks" && !(showFinal && (getSyllableNuclei(wordClusters).length > 1 || amsterdamExtraSyllable)) &&
           !shouldShowStressMarksForClusters(wordClusters, stressOverride)) {
         return exact || transliterateClusters(wordClusters, this.ruleset);
       }

@@ -94,7 +94,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     const stressMarks = page.locator("#stressMarkToggle");
     assert.deepEqual(await page.locator("#styleSelect optgroup").evaluateAll(groups =>
       groups.map(group => [group.label, Array.from(group.children, option => option.textContent)])), [
-      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah", "Rhodesli"]],
+      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah", "Rhodesli", "Spanish and Portuguese (Amsterdam)"]],
       ["Ashkenazi", ["ArtScroll/NCSY", "Litvish", "Eastern European", "Southern (Polish)", "Southeastern (Ukrainian)", "Western European (Southern German)"]]
     ]);
     assert.equal(await page.inputValue("#styleSelect"), "mishkanTefilah");
@@ -561,6 +561,18 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     assert.equal(audioRequests.at(-1).text, "אוֹדוּ לְעוֹלָם אַסְדּוֹ אַבָּא".normalize("NFC"));
     assert.equal(audioRequests.at(-1).pronunciationProfile, "rhodesli");
     assert.equal(audioRequests.at(-1).schemaVersion, 3);
+
+    await page.selectOption("#styleSelect", "amsterdam");
+    await page.reload();
+    assert.equal(await page.inputValue("#styleSelect"), "amsterdam");
+    assert.equal(await page.locator("#tzereOptions").isVisible(), false);
+    await editor.fill("פֻּרְקָנֵהּ שְׁמַע");
+    assert.equal((await output.textContent()).normalize("NFC"), "Purkané-he shemáng");
+    const amsterdamDownload = page.waitForEvent("download");
+    await page.click("#speechDownloadButton");
+    await amsterdamDownload;
+    assert.equal(audioRequests.at(-1).pronunciationProfile, "amsterdam");
+    assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), ["puʁ.ka.ˈne.he", "ʃe.ˈmaŋ"]);
 
     // Preserve a legacy Sephardic preference across a visit to ArtScroll and a reload.
     await page.context().addCookies([{ name: "ht_preferences", url: site,

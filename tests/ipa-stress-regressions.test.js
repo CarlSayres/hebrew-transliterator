@@ -7,6 +7,14 @@ const { HebrewTransliterator, HebrewRulesets } = loadTransliterator();
 const audio = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, "e"));
 const ipa = text => speech.prepareAzureHebrew(text, audio).lexicon.map(entry => entry.phoneme);
 
+// The unmarked BDB form omits ga'ya. In Amsterdam it changes the vowel of a
+// sounded sh'va itself. Compare stress with the same sh'va pointing on both
+// sides; amsterdam.test.js checks the contrasting marked pronunciation.
+function stressWitness(word, style) {
+  if (style.ruleset.id !== "amsterdam") return word;
+  return word.replace(/[א-ת]\p{M}*/gu, cluster => cluster.includes("ְ") ? cluster.replace("ֽ", "") : cluster);
+}
+
 test("reviewed BDB readings follow the forms and accents in the cited verses", () => {
   for (const choice of ["e", "ei"]) {
     const voice = new HebrewTransliterator.Transliterator(speech.speechRuleset(HebrewRulesets.speechEnglish, choice));
@@ -69,7 +77,7 @@ test("reviewed stress defaults reproduce the vowel and primary accent of each bi
       }
       for (const style of styles) {
         const primary = w => style.forPassage(w, ref).transliterateWithAllStressMarks(w, { primaryOnly: true });
-        assert.equal(primary(plain), primary(witness), ref + " " + plain);
+        assert.equal(primary(plain), primary(stressWitness(witness, style)), ref + " " + plain);
       }
     }
   }
@@ -98,7 +106,7 @@ test("BDB variant stress preserves each spelling's consonants in display and aud
         }
         for (const style of styles) {
           const primary = word => style.forPassage(word, ref).transliterateWithAllStressMarks(word, {primaryOnly: true}).replace(/:$/u, "");
-          assert.equal(primary(plain), primary(marked), ref + " " + plain);
+          assert.equal(primary(plain), primary(stressWitness(marked, style)), ref + " " + plain);
         }
       }
     }
@@ -268,9 +276,10 @@ test("initial meteg survives the different spellings of vayehi and hayetah", () 
         continue;
       }
       assert.equal(display.replaceAll("\u0301", ""), t.transliterate(plain));
-      if (style.id === "rhodesli") {
-        assert.equal(display.normalize("NFC"), marked.startsWith("ו") ? "Váyehí" : "Áyetáh");
-        assert.equal(t.transliterateWithStressMarks(plain).normalize("NFC"), marked.startsWith("ו") ? "Vayehí" : "Ayetáh");
+      if (style.id === "rhodesli" || style.id === "amsterdam") {
+        const keepHey = style.id === "amsterdam";
+        assert.equal(display.normalize("NFC"), marked.startsWith("ו") ? "Váyehí" : keepHey ? "Háyetáh" : "Áyetáh");
+        assert.equal(t.transliterateWithStressMarks(plain).normalize("NFC"), marked.startsWith("ו") ? "Vayehí" : keepHey ? "Hayetáh" : "Ayetáh");
         continue;
       }
       assert.match(display, /^[VH]a\u0301.*[ia]\u0301h?$/u);

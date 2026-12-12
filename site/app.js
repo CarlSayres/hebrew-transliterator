@@ -481,7 +481,7 @@
     const tzere = transliterator.ruleset.vowels.tzere;
     const style = transliterator.ruleset;
     const speechRuleset = speechTools.speechRuleset(
-      style.family === "Ashkenazi" || style.id === "rhodesli" ? window.HebrewRulesets[style.id] : window.HebrewRulesets.speechEnglish,
+      style.family === "Ashkenazi" || style.audioProfile ? window.HebrewRulesets[style.id] : window.HebrewRulesets.speechEnglish,
       tzere
     );
     // A selection inherits the register of the entire passage, even without trope in the selection.
@@ -494,7 +494,7 @@
       lastImportedSefariaContext?.text || ""
     );
     const sourceRef = sourceType === "sefaria" ? (lastImportedSefariaContext?.ref || "") : "";
-    const pronunciationProfile = style.id === "rhodesli" ? style.id : undefined;
+    const pronunciationProfile = style.audioProfile;
     return {
       text,
       sourceType,

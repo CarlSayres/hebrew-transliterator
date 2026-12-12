@@ -37,6 +37,7 @@ const FEEDBACK_SENDER = "Hebrew Transliterator <feedback@mail.hebrewtransliterat
 const RESEND_EMAIL_ENDPOINT = "https://api.resend.com/emails";
 const AUDIO_SOURCE_TYPES = new Set(["sefaria", "arbitrary"]);
 const AUDIO_VOICE = "he-IL-HilaNeural";
+const DUTCH_VOICE = "nl-NL-FennaNeural";
 const AUDIO_RATE = "-50%"; // Azure's documented minimum. Playback and export speed are local.
 const AUDIO_RULES_VERSION = "ipa-v7";
 const AZURE_OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3";
@@ -352,7 +353,7 @@ function xmlEscape(value) {
     .replace(/'/g, "&apos;");
 }
 
-function validLexicon(entries, text) {
+function validLexicon(entries, text, profile) {
   if (!Array.isArray(entries) || entries.length < 1 || entries.length > 1000) {
     return false;
   }
@@ -366,15 +367,45 @@ function validLexicon(entries, text) {
       typeof entry.grapheme === "string" && entry.grapheme.length <= 100 &&
       typeof entry.phoneme === "string" && entry.phoneme.length <= 240 &&
       textWords.has(entry.grapheme.normalize("NFC")) &&
-      /^[a-z.ˈˌʔʃxʁ͡\u0361\-]+$/iu.test(entry.phoneme);
+      /^[a-z.ˈˌʔʃxʁŋ͡\u0361\-]+$/iu.test(entry.phoneme) &&
+      (profile === "amsterdam" || !entry.phoneme.includes("ŋ"));
   });
 }
 
-function buildLexicon(entries) {
+function buildLexicon(entries, locale = "he-IL") {
   const lexemes = entries.map((entry) =>
     `  <lexeme><grapheme>${xmlEscape(entry.grapheme)}</grapheme><phoneme>${xmlEscape(entry.phoneme)}</phoneme></lexeme>`
   ).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<lexicon version="1.0" xmlns="http://www.w3.org/2005/01/pronunciation-lexicon" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.w3.org/2005/01/pronunciation-lexicon http://www.w3.org/TR/2007/CR-pronunciation-lexicon-20071212/pls.xsd" alphabet="ipa" xml:lang="he-IL">\n${lexemes}\n</lexicon>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<lexicon version="1.0" xmlns="http://www.w3.org/2005/01/pronunciation-lexicon" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.w3.org/2005/01/pronunciation-lexicon http://www.w3.org/TR/2007/CR-pronunciation-lexicon-20071212/pls.xsd" alphabet="ipa" xml:lang="${locale}">\n${lexemes}\n</lexicon>`;
+}
+
+function isAmsterdamShema(grapheme, phoneme) {
+  return phoneme === "ʃe.ˈmaŋ" && grapheme.replace(/\p{M}/gu, "") === "שמע";
+}
+
+function synthesisVoice(entries, profile) {
+  // Hila has no /ŋ/. The approved Shema clip supplies it for the opening
+  // verse. Elsewhere keep the whole passage in one voice with a native /ŋ/.
+  return profile === "amsterdam" && entries.some(({ grapheme, phoneme }) =>
+    phoneme.includes("ŋ") && !isAmsterdamShema(grapheme, phoneme)) ? DUTCH_VOICE : AUDIO_VOICE;
+}
+
+const dutchPhones = { a: "aː", e: "eː", o: "oː", x: "χ", h: "ɦ", "ʁ": "ʀ", "t͡s": "ts" };
+const dutchSpelling = { a: "aa", e: "ee", i: "ie", o: "oo", u: "oe", x: "ch", "ʁ": "r", "ʃ": "sj", "ŋ": "ng", "t͡s": "ts" };
+
+function dutchSynthesis(text, entries) {
+  // Spell the PLS keys in the voice's alphabet. A readable carrier also
+  // approximates the intended word if the synthesizer misses a lexicon lookup.
+  const carriers = new Map();
+  const sounds = new Map();
+  for (const { grapheme, phoneme } of entries) {
+    let carrier = phoneme.replace(/[.ˈˌʔ-]/gu, "").replace(/t͡s|[aeiouxʁʃŋ]/gu, p => dutchSpelling[p]);
+    while (sounds.has(carrier) && sounds.get(carrier) !== phoneme) carrier += "h";
+    carriers.set(grapheme.normalize("NFC"), carrier);
+    sounds.set(carrier, phoneme);
+  }
+  const lexicon = Array.from(sounds, ([grapheme, ipa]) => ({ grapheme, phoneme: ipa.replace(/t͡s|[aeoxhʁ]/gu, p => dutchPhones[p]) }));
+  return { text: text.replace(/[א-ת][א-ת\p{M}]*/gu, w => carriers.get(w.normalize("NFC")) || w), lexicon };
 }
 
 function speechSentences(text, maximumLength = 500) {
@@ -409,6 +440,9 @@ function levavekhaSsml(grapheme, phoneme) {
 }
 
 function wordSsml(grapheme, phoneme, profile) {
+  if (profile === "amsterdam" && isAmsterdamShema(grapheme, phoneme)) {
+    return `<audio src="${AUDIO_LEXICON_ORIGIN}/audio/amsterdam/shema-v1.wav"><phoneme alphabet="ipa" ph="ʃe.ˈman">${xmlEscape(grapheme)}</phoneme></audio>`;
+  }
   if (profile === "rhodesli") {
     const spelling = grapheme.normalize("NFC").replace(/[\u0591-\u05af\u05bd\u05bf]/gu, "");
     let clip;
@@ -422,7 +456,7 @@ function wordSsml(grapheme, phoneme, profile) {
   return levavekhaSsml(grapheme, phoneme);
 }
 
-function buildSsml(text, lexiconUrl, entries, profile) {
+function buildSsml(text, lexiconUrl, entries, profile, voice = AUDIO_VOICE, locale = "he-IL") {
   const timedWords = new Map();
   for (const { grapheme, phoneme } of entries) {
     const markup = wordSsml(grapheme, phoneme, profile);
@@ -435,7 +469,7 @@ function buildSsml(text, lexiconUrl, entries, profile) {
       return `      <s>${spoken}</s>`;
     })
     .join("\n");
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="he-IL">\n  <voice name="${AUDIO_VOICE}">\n    <lexicon uri="${xmlEscape(lexiconUrl)}"/>\n    <mstts:silence type="Sentenceboundary-exact" value="140ms"/>\n    <prosody rate="${AUDIO_RATE}">\n${sentences}\n    </prosody>\n  </voice>\n</speak>`;
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="http://www.w3.org/2001/mstts" xml:lang="${locale}">\n  <voice name="${voice}">\n    <lexicon uri="${xmlEscape(lexiconUrl)}"/>\n    <mstts:silence type="Sentenceboundary-exact" value="140ms"/>\n    <prosody rate="${AUDIO_RATE}">\n${sentences}\n    </prosody>\n  </voice>\n</speak>`;
 }
 
 async function sha256Hex(value) {
@@ -450,7 +484,7 @@ async function audioCacheKey(text, tzere, entries, profile) {
     pronunciation: entries.map(({ grapheme, phoneme }) => [
       grapheme.normalize("NFC"), wordSsml(grapheme, phoneme, profile) || phoneme
     ]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
-    voice: AUDIO_VOICE,
+    voice: synthesisVoice(entries, profile),
     rate: AUDIO_RATE,
     tzere,
     rules: AUDIO_RULES_VERSION,
@@ -467,14 +501,14 @@ function audioDebugKeys(cacheKey) {
   };
 }
 
-async function storeAudioDebugArtifacts(env, cacheKey, lexicon, ssml, payload, sourceRef) {
+async function storeAudioDebugArtifacts(env, cacheKey, lexicon, ssml, payload, sourceRef, voice) {
   const keys = audioDebugKeys(cacheKey);
   const commonMetadata = {
     audioKey: cacheKey,
     sourceType: payload.sourceType,
     sefariaReference: sourceRef,
     rules: AUDIO_RULES_VERSION,
-    voice: AUDIO_VOICE,
+    voice,
     rate: AUDIO_RATE,
     tzere: payload.tzere,
     createdAt: new Date().toISOString()
@@ -561,7 +595,7 @@ export async function handleAudio(request, env) {
   const isCurrentPayload = payload?.schemaVersion === 2 &&
     keys.length === 6 && keys[0] === "lexicon" && keys[1] === "schemaVersion" &&
     keys[2] === "sourceRef" && keys[3] === "sourceType" && keys[4] === "text" && keys[5] === "tzere";
-  const isRhodesliPayload = payload?.schemaVersion === 3 && payload.pronunciationProfile === "rhodesli" &&
+  const isProfilePayload = payload?.schemaVersion === 3 && ["rhodesli", "amsterdam"].includes(payload.pronunciationProfile) &&
     keys.join(",") === "lexicon,pronunciationProfile,schemaVersion,sourceRef,sourceType,text,tzere";
   const text = speech.speakableHebrewOnly(payload?.text, Array.isArray(payload?.lexicon) ? payload.lexicon : [], { joinUnlistedMaqaf: false });
   const sourceRef = cleanSefariaReference(payload?.sourceRef);
@@ -569,9 +603,9 @@ export async function handleAudio(request, env) {
     return response(413);
   }
   if (
-    (!isLegacyPayload && !isCurrentPayload && !isRhodesliPayload) || !["e", "ei", "ai"].includes(payload.tzere) ||
+    (!isLegacyPayload && !isCurrentPayload && !isProfilePayload) || !["e", "ei", "ai"].includes(payload.tzere) ||
     !AUDIO_SOURCE_TYPES.has(payload.sourceType) || !text ||
-    !/[\u05d0-\u05ea]/u.test(text) || !validLexicon(payload.lexicon, text) ||
+    !/[\u05d0-\u05ea]/u.test(text) || !validLexicon(payload.lexicon, text, payload.pronunciationProfile) ||
     (!isLegacyPayload && ((payload.sourceType === "sefaria" && !sourceRef) || (payload.sourceType === "arbitrary" && sourceRef)))
   ) return response(400);
 
@@ -642,13 +676,21 @@ async function generateAudio({ cacheKey, text, payload, sourceRef }, env, rateKe
   const lexiconKey = `lexicons/${lexiconId}.xml`;
   // Azure needs a server-to-server URL that does not require a browser challenge.
   const lexiconUrl = `${AUDIO_LEXICON_ORIGIN}/api/audio/lexicon/${lexiconId}.xml`;
-  const lexicon = buildLexicon(payload.lexicon);
-  const ssml = buildSsml(text, lexiconUrl, payload.lexicon, payload.pronunciationProfile);
+  const profile = payload.pronunciationProfile;
+  const voice = synthesisVoice(payload.lexicon, profile);
+  const dutch = voice === DUTCH_VOICE;
+  const locale = dutch ? "nl-NL" : "he-IL";
+  const synthesis = dutch ? dutchSynthesis(text, payload.lexicon) : { text, lexicon: payload.lexicon };
+  // An embedded audio word still needs a valid fallback in the Hebrew PLS.
+  const entries = !dutch && profile === "amsterdam" ? synthesis.lexicon.map(entry =>
+    isAmsterdamShema(entry.grapheme, entry.phoneme) ? { ...entry, phoneme: "ʃe.ˈman" } : entry) : synthesis.lexicon;
+  const lexicon = buildLexicon(entries, locale);
+  const ssml = buildSsml(synthesis.text, lexiconUrl, dutch ? [] : payload.lexicon, profile, voice, locale);
   await env.AUDIO_BUCKET.put(lexiconKey, lexicon, {
     httpMetadata: { contentType: "application/pls+xml; charset=utf-8" }
   });
   try {
-    await storeAudioDebugArtifacts(env, cacheKey, lexicon, ssml, payload, sourceRef);
+    await storeAudioDebugArtifacts(env, cacheKey, lexicon, ssml, payload, sourceRef, voice);
   } catch {
     console.error(JSON.stringify({ category: "audio_debug_artifact_failed", reason: "write" }));
   }
@@ -681,7 +723,7 @@ async function generateAudio({ cacheKey, text, payload, sourceRef }, env, rateKe
           httpMetadata: { contentType: "audio/mpeg" },
           customMetadata: {
             rules: AUDIO_RULES_VERSION,
-            voice: AUDIO_VOICE,
+            voice,
             rate: AUDIO_RATE,
             tzere: payload.tzere,
             sefariaReferences: sourceRef

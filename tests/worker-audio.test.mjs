@@ -183,6 +183,39 @@ test("only Rhodesli inserts the edited vowel-onset clips into a generated passag
   assert.equal((await handleAudio(request("unknown"), state.env)).status, 400);
 });
 
+test("Amsterdam uses the reviewed Shema clip and selects a nasal-capable voice for other ayins", async () => {
+  const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
+  const reader = new Transliterator(speech.speechRuleset(HebrewRulesets.amsterdam, "e"));
+  for (const [source, dutch, clip] of [
+    ["מַלְכוּתֵהּ פֻּרְקָנֵהּ מְשִׁיחֵהּ", false, false],
+    ["שְׁמַע יִשְׂרָאֵל", false, true],
+    ["עַל־כֵּן שְׁמַע עַל־כֵּן.", true, false]
+  ]) {
+    const state = makeEnv();
+    const { text, lexicon } = speech.prepareAzureHebrew(source, reader);
+    const request = profile => audioRequest("sefaria", text, "Amsterdam", lexicon, "e", profile);
+    if (dutch || clip) assert.equal((await handleAudio(request(), state.env)).status, 400);
+    assert.equal((await handleAudio(request("amsterdam"), state.env)).headers.get("X-Audio-Cache"), "MISS");
+    const xml = state.azureBodies[0];
+    const pls = [...state.bucket.objects].find(([key]) => key.startsWith("debug/lexicons/"))[1].body;
+    assert.equal(xml.includes('name="nl-NL-FennaNeural"'), dutch);
+    assert.equal(xml.includes("/audio/amsterdam/shema-v1.wav"), clip);
+    if (dutch) {
+      assert.match(pls, /xml:lang="nl-NL"/);
+      assert.match(pls, /<phoneme>ŋaːl\.ˈkeːn<\/phoneme>/u);
+      assert.match(xml, /<s>ngaalkeen sjeemaang ngaalkeen\.<\/s>/u);
+    } else {
+      assert.match(xml, /he-IL-HilaNeural/);
+      assert.doesNotMatch(pls, /ŋ/u);
+      if (!clip) assert.match(pls, /puʁ\.ka\.ˈne\.he/u);
+    }
+    assert.equal((await handleAudio(request("amsterdam"), state.env)).headers.get("X-Audio-Cache"), "HIT");
+  }
+  const wav = readFileSync(new URL("../site/audio/amsterdam/shema-v1.wav", import.meta.url));
+  assert.equal(wav.toString("ascii", 8, 12), "WAVE");
+  assert.equal(wav.readUInt32LE(24), 24000);
+});
+
 test("Deuteronomy 6:5 speaks levavekha in one piece in the full verse, maqaf group and selected word", async () => {
   const state = makeEnv();
   const { HebrewTransliterator, HebrewRulesets } = genesisAudit.loadTransliterator();

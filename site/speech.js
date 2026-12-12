@@ -364,7 +364,7 @@
     ["tz", "t͡s"], ["ts", "t͡s"], ["y", "j"], ["r", "ʁ"], ["'", "ʔ"]
   ]);
 
-  function ipaUnits(value) {
+  function ipaUnits(value, amsterdam = false) {
     const normalized = String(value || "")
       .normalize("NFD")
       .toLowerCase()
@@ -393,6 +393,11 @@
       if (vowel) {
         units.push({ type: "vowel", value: ipaVowels.get(vowel) });
         index += vowel.length;
+        continue;
+      }
+      if (amsterdam && tail.startsWith("ng")) {
+        units.push({ type: "consonant", value: "ŋ" });
+        index += 2;
         continue;
       }
       const consonant = [...ipaConsonants.keys()].find((candidate) => tail.startsWith(candidate));
@@ -490,7 +495,7 @@
     ruleset.consonants = {
       ...(ruleset.consonants || {}),
       "א": "'",
-      "ע": "'"
+      "ע": ruleset.id === "amsterdam" ? "ng" : "'"
     };
     ruleset.output = {
       ...(ruleset.output || {}),
@@ -515,7 +520,7 @@
       const rendered = parts.length > 1
         ? transliterator.transliterateMaqafParts(parts, "phonemeStress", Boolean(verseEnding)).parts
         : [transliterator.transliterateWithAllStressMarks(unit + verseEnding, { forIPA: true })];
-      const syllables = rendered.map(value => syllabifyIpaUnits(ipaUnits(value)));
+      const syllables = rendered.map(value => syllabifyIpaUnits(ipaUnits(value, transliterator.ruleset.id === "amsterdam")));
       const joined = parts.length > 1 && syllables.every(part => part.length > 0);
       const partEntries = parts.map((grapheme, index) => {
         let phoneme = renderIpa(syllables[index], {

@@ -15,7 +15,7 @@ Default pronunciation style:
 - Sacred names and recognized liturgical phrase forms may be capitalized.
 - Dagesh chazak affects analysis; an optional checkbox can also double the consonant in output.
 
-The Style menu groups four styles under **Sephardi** and six under **Ashkenazi**.
+The Style menu groups five styles under **Sephardi** and six under **Ashkenazi**.
 
 | Style | Main Differences |
 |---|---|
@@ -23,12 +23,21 @@ The Style menu groups four styles under **Sephardi** and six under **Ashkenazi**
 | Lev Shalem | Based on the evidence-based [Lev Shalem Style Guide](LEV_SHALEM_STYLE_GUIDE.md). Tzere is `ei`; vocal sh'va uses an apostrophe; a hyphen follows genuine attached morphemes with a full vowel; hiatus and selected consonant boundaries use `·`; mappiq heh is plain `h`. |
 | Mishkan Tefilah | Based on Modern Sephardi. Khaf and chet are `ch`; tzeire is `ei`; vocal sh'va is an apostrophe after the consonant; vowel-vowel boundaries and selected consonant boundaries use `-`. |
 | Rhodesli | Builds on Modern Sephardi with plain tzere *e*. Initial ה has a vowel onset in *odú* and *abá*. The Hallel refrain gives *le-olám asdó*, while *Barúkh* retains its final khaf. |
+| Spanish and Portuguese (Amsterdam) | Ayin is *ng* as in *sing*. Bet with or without dagesh is *b*. Undageshed gimel is *ch* as in Scottish *loch*. Final mappiq heh echoes the preceding vowel, as in *purkané-he*. |
 | ArtScroll/NCSY | American Ashkenazi spelling with `o` for kamatz, `ō` for cholam, `ay` for tzerei, and `s` for an undageshed tav. A sounded sh’va is usually written as an apostrophe. |
 | Litvish | Northeastern Ashkenazi pronunciation. Both cholam and tzerei are `ey` (/ej/). Kamatz gadol is `o`, patach is `a`, and undageshed tav is `s`. |
 | Eastern European | Katz calls this reading “Standard Ashkenazic.” Tzerei is `ey` as in English *they*. Cholam is `oy` as in *boy*. |
 | Southern (Polish) | Tzerei is `ay` as in *eye*. Cholam is `oy`. Open-syllable kamatz is `u`, closed-syllable kamatz is `o`, and shuruk and kubutz are `i`. |
 | Southeastern (Ukrainian) | Shares the Southern kamatz, shuruk, kubutz and cholam readings. Tzerei is `ey` as in *they*. |
 | Western European (Southern German) | Katz calls this reading “Old Western.” Tzerei is `ey`. Cholam is `ou`, the vowel of English *go*. |
+
+#### Amsterdam pronunciation and audio
+
+The Amsterdam Kaddish excerpt reads *viyamlíkh malkhuté-he, viyatzmáḥ purkané-he, vikaréb meshiḥé-he*. The echo follows the Hebrew accent. An initial vocal sh’va before consonantal yod gives *i*, as in *biyóm*. The *e* remains before a yod already pointed with hiriq, as in *beyisra·él*. A meteg on a sounded sh’va gives *a*. Tzere has a fixed *e* in words such as *Elohénu* and *ngalénu*. [Amsterdam Kaddish recording and pronunciation notes](https://www.youtube.com/watch?v=LwmuaYW6U8Q)
+
+Ordinary qamatz in independent כָּל gives *kal*, as in *Kal Nidre*. Before maqaf, כָּל־ gives *kol*. An explicitly printed qamatz qatan still gives *o*. The noon prayer reads *tzahoráyim*. [Description of Western Sephardi Hebrew](https://en.wikipedia.org/wiki/Spanish_and_Portuguese_Jews#Hebrew)
+
+Listen and Download use the Hebrew voice for the reviewed Kaddish excerpt and the recorded *Shemáng* for the opening Shema verse. A passage with another /ŋ/ uses one Dutch voice throughout, including for a maqaf group. Its pronunciation lexicon carries the Hebrew vowels and stress into the Dutch phoneme inventory. [Microsoft’s Hebrew and Dutch phoneme tables](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-ssml-phonetic-sets)
 
 #### Stress and audio in Rhodesli
 
