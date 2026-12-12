@@ -64,3 +64,20 @@ test("Amsterdam distinguishes independent kal, joined kol, and explicitly pointe
   const selected = speech.selectedOrAll(text, { start, end: start + "כָּל".length }, segments);
   assert.deepEqual(ipa(selected), ["ˈkol"]);
 });
+
+test("Amsterdam keeps kal in the liturgical readings and uses mikol in the Torah blessing", () => {
+  const blessing = "אֲשֶׁר בָּחַר בָּנוּ מִכָּל הָעַמִּים";
+  assert.equal(display.transliterateWithStressMarks(blessing).normalize("NFC"), "Ashér baḥár banú mikól hangamím");
+  assert.equal(ipa(blessing)[3], "mi.ˈkol");
+  assert.equal(display.transliterate("מִכָּל"), "Mikol");
+  assert.deepEqual(ipa("מִכָּל־הָעַמִּים"), ["mi.kol.ha.ŋa.ˈmim"]);
+
+  const prefixes = "וְכָל כְּכָל בְּכָל לְכָל וּמִכָּל";
+  assert.equal(display.transliterateWithStressMarks(prefixes).normalize("NFC"), "Vekhól kekhól bekhól lekhól umikól");
+  assert.deepEqual(ipa(prefixes), ["ve.ˈxol", "ke.ˈxol", "be.ˈxol", "le.ˈxol", "u.mi.ˈkol"]);
+
+  for (const text of ["כָּֽל נִדְרֵי", "כָּל עַצְמוֹתַי"]) {
+    assert.match(display.transliterateWithStressMarks(text), /^Kal /u);
+    assert.equal(ipa(text)[0], "ˈkal");
+  }
+});

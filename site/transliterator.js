@@ -3682,8 +3682,8 @@
       let exact = this.ruleset.exceptions.exactWords[normalized] || this.ruleset.exceptions.exactWords[cleaned];
       const rhodesli = this.ruleset.id === "rhodesli";
       const amsterdam = this.ruleset.id === "amsterdam";
-      // Kal Nidre has independent stress; kol before a maqaf is unstressed.
-      // Keep explicit qamatz qatan and unpointed lexical readings intact.
+      // Render pointed forms from their letters so inherited spellings like
+      // vekhol keep Amsterdam's final stress mark and the selected khaf spelling.
       const kaf = wordClusters.length - 2;
       const amsterdamKol = amsterdam && kaf >= 0 && isKolFamilyKamatz(wordClusters, kaf) &&
         hasMark(wordClusters[kaf], MARKS.QAMATS);
@@ -3772,9 +3772,11 @@
       applyMissingMetegKamatzSheva(wordClusters, word, this.ruleset);
       applyForcedKamatzGadol(wordClusters, word, this.ruleset);
       applyForcedKamatzKatan(wordClusters, word, this.ruleset);
+      // Only independent, unprefixed כָּל takes the Amsterdam reading kal.
       if (amsterdamKol) {
-        wordClusters[kaf].forceKamatzKatan = nonfinal;
-        wordClusters[kaf].forceKamatzGadol = !nonfinal;
+        const independentKal = kaf === 0 && !nonfinal;
+        wordClusters[kaf].forceKamatzKatan = !independentKal;
+        wordClusters[kaf].forceKamatzGadol = independentKal;
       } else if (amsterdam && /צָּ?הֳר[ַָ]יִם$/u.test(cleaned)) {
         const tsadi = wordClusters[wordClusters.length - 5];
         tsadi.forceKamatzKatan = false;

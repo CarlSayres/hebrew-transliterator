@@ -288,7 +288,7 @@ test("the vowel encoding of kol cannot change its kaf or its prefix", () => {
         const ordinary = pref + kaf + "ָל";
         const qatan = pref + kaf + "ׇל";
         const result = t.transliterate(qatan);
-        const independent = style.id === "amsterdam" ? result.replace(/ol$/u, "al") : result;
+        const independent = style.id === "amsterdam" && !pref ? result.replace(/ol$/u, "al") : result;
         assert.equal(t.transliterate(ordinary), independent, ordinary);
         assert.ok(result.toLowerCase().endsWith(sound + "ol"), result);
         const expectedIPA = kaf === "כ" ? "xol" : "kol";
