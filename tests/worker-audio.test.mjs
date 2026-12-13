@@ -183,6 +183,27 @@ test("only Rhodesli inserts the edited vowel-onset clips into a generated passag
   assert.equal((await handleAudio(request("unknown"), state.env)).status, 400);
 });
 
+test("Turkish & Rhodesli sends silent heh to Hila and skips older cached Sefaria recordings", async () => {
+  const state = makeEnv();
+  const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
+  const voice = new Transliterator(speech.speechRuleset(HebrewRulesets.rhodesli, "e"));
+  const source = "וְהוּא עָשָׂהוּ אֱלֹהֵינוּ פֻּרְקָנֵהּ אֱלוֹהַּ";
+  const { text, lexicon } = speech.prepareAzureHebrew(source, voice);
+  const request = () => audioRequest("sefaria", text, "Siddur", lexicon, "e", "rhodesli");
+  const old = source.normalize("NFC").split(" ").map((grapheme, i) => ({
+    grapheme, phoneme: ["ve.ˈhu", "ʔa.ˈsa.hu", "e.lo.ˈhej.nu", "puʁ.ka.ˈneh", "e.ˈlo.ah"][i]
+  }));
+  const previous = audioRequest("sefaria", source.normalize("NFC"), "Siddur", old, "e", "rhodesli");
+  assert.equal((await handleAudio(previous, state.env)).headers.get("X-Audio-Cache"), "MISS");
+  assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "MISS");
+  assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "HIT");
+  const xml = [...state.bucket.objects].filter(([key]) => key.startsWith("debug/lexicons/")).at(-1)[1].body;
+  assert.deepEqual([...xml.matchAll(/<phoneme>([^<]+)<\/phoneme>/gu)].map(m => m[1]),
+    ["ve.ˈu", "ʔa.ˈsa.u", "e.lo.ˈe.nu", "puʁ.ka.ˈne", "e.ˈlo.a"]);
+  assert.match(state.azureBodies[1], /he-IL-HilaNeural/u);
+  assert.ok(state.azureBodies[1].includes(text));
+});
+
 test("Amsterdam uses the reviewed Shema clip and selects a nasal-capable voice for other ayins", async () => {
   const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
   const reader = new Transliterator(speech.speechRuleset(HebrewRulesets.amsterdam, "e"));

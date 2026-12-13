@@ -277,9 +277,11 @@ test("initial meteg survives the different spellings of vayehi and hayetah", () 
       }
       assert.equal(display.replaceAll("\u0301", ""), t.transliterate(plain));
       if (style.id === "rhodesli" || style.id === "amsterdam") {
-        const keepHey = style.id === "amsterdam";
-        assert.equal(display.normalize("NFC"), marked.startsWith("ו") ? "Váyehí" : keepHey ? "Háyetáh" : "Áyetáh");
-        assert.equal(t.transliterateWithStressMarks(plain).normalize("NFC"), marked.startsWith("ו") ? "Vayehí" : keepHey ? "Hayetáh" : "Ayetáh");
+        const [accented, unaccented] = style.id === "amsterdam"
+          ? (marked.startsWith("ו") ? ["Váyehí", "Vayehí"] : ["Háyetáh", "Hayetáh"])
+          : (marked.startsWith("ו") ? ["Váye·í", "Vaye·í"] : ["Áyetá", "Ayetá"]);
+        assert.equal(display.normalize("NFC"), accented);
+        assert.equal(t.transliterateWithStressMarks(plain).normalize("NFC"), unaccented);
         continue;
       }
       assert.match(display, /^[VH]a\u0301.*[ia]\u0301h?$/u);

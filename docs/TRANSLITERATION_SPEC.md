@@ -22,7 +22,7 @@ The Style menu groups five styles under **Sephardi** and six under **Ashkenazi**
 | Modern Sephardi | Baseline style. Vocal sh'va is `e`; khaf is `kh`; vowel-vowel and selected consonant boundaries use `·`; mappiq heh is `ḣ`. |
 | Lev Shalem | Based on the evidence-based [Lev Shalem Style Guide](LEV_SHALEM_STYLE_GUIDE.md). Tzere is `ei`; vocal sh'va uses an apostrophe; a hyphen follows genuine attached morphemes with a full vowel; hiatus and selected consonant boundaries use `·`; mappiq heh is plain `h`. |
 | Mishkan Tefilah | Based on Modern Sephardi. Khaf and chet are `ch`; tzeire is `ei`; vocal sh'va is an apostrophe after the consonant; vowel-vowel boundaries and selected consonant boundaries use `-`. |
-| Rhodesli | Builds on Modern Sephardi with plain tzere *e*. Initial ה has a vowel onset in *odú* and *abá*. The Hallel refrain gives *le-olám asdó*, while *Barúkh* retains its final khaf. |
+| Turkish & Rhodesli | Silent ה in every position, including mappiq. Tzere and tzere-yod both give *e*. Psalm 95 gives *ve-Ú asá·u* and *Ki U Eloénu*. |
 | Spanish and Portuguese (Amsterdam) | Ayin is *ng* as in *sing*. Bet with or without dagesh is *b*. Undageshed gimel is *ch* as in Scottish *loch*. Final mappiq heh echoes the preceding vowel, as in *purkané-he*. |
 | ArtScroll/NCSY | American Ashkenazi spelling with `o` for kamatz, `ō` for cholam, `ay` for tzerei, and `s` for an undageshed tav. A sounded sh’va is usually written as an apostrophe. |
 | Litvish | Northeastern Ashkenazi pronunciation. Both cholam and tzerei are `ey` (/ej/). Kamatz gadol is `o`, patach is `a`, and undageshed tav is `s`. |
@@ -39,9 +39,13 @@ Ordinary qamatz in independent, unprefixed כָּל gives *kal*, as in *Kal Nidr
 
 Listen and Download use the Hebrew voice for the reviewed Kaddish excerpt and the recorded *Shemáng* for the opening Shema verse. A passage with another /ŋ/ uses one Dutch voice throughout, including for a maqaf group. Its pronunciation lexicon carries the Hebrew vowels and stress into the Dutch phoneme inventory. [Microsoft’s Hebrew and Dutch phoneme tables](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-ssml-phonetic-sets)
 
-#### Stress and audio in Rhodesli
+#### Stress and audio in Turkish & Rhodesli
 
-The reviewed Hallel lines read *Odú Ladonái ki tov, ki le-olám asdó* and *Barúkh abá be-shém Adonái*. Initial ה drops its consonant sound in vocalized words. The omission of ח is specific to חַסְדּוֹ. Other words follow Modern Sephardi pronunciation unless a Rhodesli reading is specified. With stress marks enabled, ordinary final stress is visible in these examples.
+The reviewed Hallel lines read *Odú Ladonái ki tov, ki le-olám asdó* and *Barúkh abá be-shém Adonái*. The omission of ח is specific to חַסְדּוֹ. Other words follow Modern Sephardi pronunciation unless a Turkish or Rhodesli reading is specified.
+
+The [Turkish Tehillim](https://sevivon.com/images/stories/dokumanlar/teilim-iPad.pdf#page=55) gives the vowel sequences in Psalm 95. Preserve the vowel of a silent ה after a prefix and between vowels. Read *Eloím* with separate *o* and *i* syllables. Tzere-yod gives a single *e* in *Eloénu*. Keep the original Hebrew for stress and vowel analysis, including the dot of final הּ. The furtive patach remains audible in *Elóa* and *gavóa*. In the [Turkish Kaddish](https://sevivon.com/images/stories/dokumanlar/dualar-iPad.pdf#page=46), the endings of *shemé*, *malkhuté*, *purkané* and *meshiḥé* stop on the vowel.
+
+The style keeps the saved identifier `rhodesli`. The pronunciation lexicon and the private Hebrew spelling sent for synthesis use the same silent-heh reading. The editor and clipboard retain the source text.
 
 For standalone *odú* and *abá* within a passage, Listen and Download share two short Hila recordings with trimmed vowel onsets. Each has an IPA fallback. A maqaf compound stays together as one pronunciation unit.
 

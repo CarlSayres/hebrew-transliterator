@@ -508,6 +508,18 @@
     return ruleset;
   }
 
+  function rhodesliCarrier(word, transliterator) {
+    if (transliterator.isRhodesliHasdo(word)) return "א" + word.slice(1);
+    if (word === "לַדֹנָי") return "לַאדֹנָי";
+    // Give the voice a vowel carrier in place of sounded heh. A final
+    // mappiq becomes ordinary silent heh, except that הַּ retains its a.
+    return word.replace(/ה(\p{M}*)/gu, (letter, marks, offset) => {
+      const final = offset + letter.length === word.length;
+      const carrier = final && !/[\u05b0-\u05bb\u05c7]/u.test(marks) ? "ה" : "א";
+      return carrier + marks.replace(/\u05bc/gu, "");
+    });
+  }
+
   function lexiconEntries(text, transliterator, carriers) {
     transliterator = transliterator.forPassage(text);
     const prepared = canonicalHebrew(text);
@@ -525,7 +537,7 @@
       const partEntries = parts.map((grapheme, index) => {
         let phoneme = renderIpa(syllables[index], {
           omitPrimary: joined && index < parts.length - 1,
-          preserveFinalH: /ה[^א-ת]*\u05bc[^א-ת]*$/u.test(grapheme)
+          preserveFinalH: transliterator.ruleset.id !== "rhodesli" && /ה[^א-ת]*\u05bc[^א-ת]*$/u.test(grapheme)
         });
         if (!joined && transliterator.ruleset.id === "rhodesli" && phoneme === "ˈki" &&
             /^כִּי$/u.test(grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, ""))) phoneme = "ki";
@@ -542,10 +554,7 @@
       if (carriers) {
         // Change only the synthesis spelling. Stress and sh'va were analyzed
         // on the original letters, including each member of a maqaf unit.
-        const spokenParts = parts.map(word => {
-          if (transliterator.silentRhodesliOnset(word)) return "א" + word.slice(1);
-          return word.replace(/^לַדֹנָי$/u, "לַאדֹנָי");
-        });
+        const spokenParts = parts.map(word => rhodesliCarrier(word, transliterator));
         if (joined) {
           if (spokenParts.some((p, i) => p !== parts[i])) carriers.set(parts.join(""), spokenParts.join(""));
         } else {

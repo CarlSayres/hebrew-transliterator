@@ -974,18 +974,32 @@
 
   const rhodesli = clone(modernSefardi);
   rhodesli.id = "rhodesli";
-  rhodesli.name = "Rhodesli";
+  rhodesli.name = "Turkish & Rhodesli";
   rhodesli.fixedTzere = true;
   rhodesli.audioProfile = "rhodesli";
-  for (const [word, reading] of Object.entries(rhodesli.exceptions.niqqudless)) {
-    if (word.startsWith("ה")) rhodesli.exceptions.niqqudless[word] = reading.replace(/^h/u, "");
+  // Keep the Hebrew clusters intact for stress, syllable closure and furtive patach.
+  rhodesli.consonants["ה"] = "";
+  rhodesli.output.mappiqHeh = "";
+  // Whole-word readings bypass the letter rules. Preserve sh, kh and chet,
+  // and keep an i after silent heh distinct from the diphthongs ai, ei and oi.
+  for (const table of [rhodesli.exceptions.exactWords, rhodesli.exceptions.niqqudless]) {
+    for (const [word, reading] of Object.entries(table)) {
+      const value = reading.replaceAll("ei", "e");
+      table[word] = word.includes("ה")
+        ? value.replace(/([aeo])hi/gu, "$1·i").replace(/(?<![skc])h(?!\u0323)/gu, "")
+        : value;
+    }
   }
   Object.assign(rhodesli.exceptions.exactWords, normalizeLookup({
-    "לְעוֹלָם": "le-olam", "לְעֹלָם": "le-olam", "בְּשֵׁם": "be-shem"
+    "לְעוֹלָם": "le-olam", "לְעֹלָם": "le-olam", "בְּשֵׁם": "be-shem",
+    "וְהוּא": "ve-u", "יָהּ": "ya", "יָּהּ": "ya",
+    "אֱלוֹהִים": "Elo·im", "אֱלוֹהֵינוּ": "Eloenu", "אֱלֹהֵנוּ": "Eloenu", "אֱלוֹהֵנוּ": "Eloenu"
   }));
-  rhodesli.exceptions.stressOverrides["בְּשֵׁם".normalize("NFD")] = { vowelFromEnd: 1 };
+  for (const word of ["אלהינו", "אֱלוֹהֵינוּ", "אֱלֹהֵנוּ", "אֱלוֹהֵנוּ"]) {
+    rhodesli.exceptions.stressOverrides[word.normalize("NFD")] = { vowelFromEnd: 2, unaccentedOnly: true };
+  }
   // The qere has three syllables even when its written abbreviation has no vowels.
-  for (const name of ["יהוה", "ליהוה", "יי", "אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי"]) {
+  for (const name of ["יהוה", "ליהוה", "יי", "אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי", "בְּשֵׁם", "וְהוּא"]) {
     rhodesli.exceptions.stressOverrides[name.normalize("NFD")] = { vowelFromEnd: 1 };
   }
 

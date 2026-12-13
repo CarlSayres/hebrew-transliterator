@@ -21,8 +21,8 @@ test("Ashkenazi styles capitalize the Ato reading of the divine pronoun", () => 
   for (const ruleset of HebrewRulesets.all) {
     const display = new Transliterator(ruleset);
     const ashkenazi = ruleset.family === "Ashkenazi";
-    const atah = ruleset.southernVowels ? "Atu" : ashkenazi ? "Ato" : "Atah";
-    const withHolam = { artscroll: "atō", litvish: "atey", standardAshkenazi: "atoy", polish: "atoy", ukrainian: "atoy", oldWestern: "atou" };
+    const atah = ruleset.southernVowels ? "Atu" : ashkenazi ? "Ato" : ruleset.id === "rhodesli" ? "Ata" : "Atah";
+    const withHolam = { rhodesli: "ato", artscroll: "atō", litvish: "atey", standardAshkenazi: "atoy", polish: "atoy", ukrainian: "atoy", oldWestern: "atou" };
     for (const format of ["text", "stressMarks"]) {
       for (const [words, expected] of [
         ["בָּרוּךְ אַתָּה יְהֹוָה", atah],

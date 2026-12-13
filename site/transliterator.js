@@ -2751,7 +2751,8 @@
           (subject.endsWith("קדוש") || /ק[ַָ]/u.test(stripTropeAndMeteg(tokens[i - 2].value)));
         if (hakadosh) {
           // The title starts at Ha even in she-Hakadosh or v'Hakadosh.
-          tokens[i - 2].capitalize = /h(?=a[\u0300\u0301]*[-·]?k)/iu;
+          tokens[i - 2].capitalize = divinePronoun === rhodesliPronoun
+            ? /a(?=[\u0300\u0301]*[-·]?k)/iu : /h(?=a[\u0300\u0301]*[-·]?k)/iu;
           tokens[i - 1].capitalize = /^[a-z]/iu;
         }
         const divineSubject = /(?:^| )(?:ברוך שאמר והיה העולם|(?:ברוך|מ?לפני) המקום|הבורא|שנתן תורה לעמו ישראל|שומר הבטחתו לישראל|לאל עליון(?: גו?אלם)?) ברוך$/u.test(before);
@@ -2760,7 +2761,11 @@
       // Linear editions sometimes import just one line, without the other
       // lines that normally identify Adon Olam. Require its actual source.
       const shortRefrain = adonOlam && word === "והוא" && /^(?:יהיה בתפארה|אחד ואין שני)(?: |$)/u.test(after);
-      if (shortRefrain || formulas.some(([left, right]) => (!left || left.test(before)) && (!right || right.test(after))) ||
+      const psalm95 = divinePronoun === rhodesliPronoun && (
+        (word === "הוא" && words[i - 1] === "כי" && /^אלו?הי?נו$/u.test(words[i + 1])) ||
+        (word === "והוא" && words[i - 1] === "הים" && words[i + 1] === "עשהו")
+      );
+      if (shortRefrain || psalm95 || formulas.some(([left, right]) => (!left || left.test(before)) && (!right || right.test(after))) ||
           matchesVersePronoun(words, i)) {
         tokens[i].capitalize = divinePronoun;
       }
@@ -3249,14 +3254,9 @@
       return splitInput(text, null, this.ruleset).map(token => token.spokenReading || token.value).join("");
     }
 
-    // The Hallel reading drops initial heh. The reviewed loss of chet is
-    // specific to chasdo. A medial heh or final mappiq keeps its reading.
-    silentRhodesliOnset(word) {
-      if (this.ruleset.id !== "rhodesli") return false;
-      const spelling = stripTropeAndMeteg(word);
-      if (!spelling.startsWith("ה")) return /^חַסְדּ?וֹ$/u.test(spelling);
-      return /[א-ת]/u.test(spelling.slice(1)) &&
-        (/[\u05b0-\u05bb\u05c7]|וּ/u.test(spelling) || Boolean(this.ruleset.exceptions.niqqudless[spelling]));
+    // The loss of chet is specific to the reviewed Hallel refrain.
+    isRhodesliHasdo(word) {
+      return this.ruleset.id === "rhodesli" && /^חַסְדּ?וֹ$/u.test(stripTropeAndMeteg(word));
     }
 
     pronunciationHebrew(text, options = {}) {
@@ -3659,6 +3659,11 @@
 
     transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, prefixBoundary, nonfinal = false) {
       const value = this.renderWord(word, clusters, stressAssigned, format, verseEnd, prefixBoundary, nonfinal);
+      // Print Eloím as in Turkish Tehillim. Stress assignment and speech
+      // still need the internal boundary so "oi" cannot become /oj/.
+      if (this.ruleset.id === "rhodesli" && format !== "phonemeStress") {
+        return value.replace(/([Ee][\u0300\u0301]*lo[\u0300\u0301]*)·(?=i[\u0300\u0301]*m$)/u, "$1");
+      }
       // The echo copies the final vowel after Hebrew stress has been assigned.
       // It contributes no accent or syllable to the source-word analysis.
       if (this.ruleset.id === "amsterdam" && /ה\p{M}*ּ\p{M}*$/u.test(word.normalize("NFD"))) {
@@ -3682,6 +3687,9 @@
       let exact = this.ruleset.exceptions.exactWords[normalized] || this.ruleset.exceptions.exactWords[cleaned];
       const rhodesli = this.ruleset.id === "rhodesli";
       const amsterdam = this.ruleset.id === "amsterdam";
+      if (rhodesli && cleaned.includes("לֺ")) {
+        exact ||= this.ruleset.exceptions.exactWords[cleaned.replace("לֺ", "לֹ")];
+      }
       // Render pointed forms from their letters so inherited spellings like
       // vekhol keep Amsterdam's final stress mark and the selected khaf spelling.
       const kaf = wordClusters.length - 2;
@@ -3689,10 +3697,7 @@
         hasMark(wordClusters[kaf], MARKS.QAMATS);
       if (amsterdamKol) exact = null;
       const showFinal = (rhodesli || this.ruleset.id === "amsterdam") && format === "stressMarks" && !nonfinal;
-      if (rhodesli && this.silentRhodesliOnset(word)) {
-        wordClusters[0].silentOnset = true;
-        if (exact && word.startsWith("ה")) exact = exact.replace(/^h/iu, "");
-      }
+      if (rhodesli && this.isRhodesliHasdo(word)) wordClusters[0].silentOnset = true;
       // A whole-word spelling may preserve an Aramaic or partially pointed
       // reading. A ga'ya on its initial sounded sh'va still changes e to a.
       if (exact && this.ruleset.id === "amsterdam" && hasMark(wordClusters[0], MARKS.SHEVA) && hasMeteg(wordClusters[0])) {
@@ -3808,10 +3813,9 @@
           : transliterateClusters(wordClusters, this.ruleset);
         return stressMarkedVowelGroup(spelling, stressOverride);
       }
-      const amsterdamExtraSyllable = this.ruleset.id === "amsterdam" &&
-        (wordClusters.some(c => c.sheva === "vocal") ||
-         (wordClusters.at(-1)?.base === "ה" && hasMark(wordClusters.at(-1), MARKS.DAGESH)));
-      if (format === "stressMarks" && !(showFinal && (getSyllableNuclei(wordClusters).length > 1 || amsterdamExtraSyllable)) &&
+      const amsterdamEcho = amsterdam && wordClusters.at(-1)?.base === "ה" && hasMark(wordClusters.at(-1), MARKS.DAGESH);
+      if (format === "stressMarks" && !(showFinal && (getSyllableNuclei(wordClusters).length > 1 ||
+          wordClusters.some(c => c.sheva === "vocal") || amsterdamEcho)) &&
           !shouldShowStressMarksForClusters(wordClusters, stressOverride)) {
         return exact || transliterateClusters(wordClusters, this.ruleset);
       }

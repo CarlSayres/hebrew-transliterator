@@ -94,7 +94,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     const stressMarks = page.locator("#stressMarkToggle");
     assert.deepEqual(await page.locator("#styleSelect optgroup").evaluateAll(groups =>
       groups.map(group => [group.label, Array.from(group.children, option => option.textContent)])), [
-      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah", "Rhodesli", "Spanish and Portuguese (Amsterdam)"]],
+      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah", "Turkish & Rhodesli", "Spanish and Portuguese (Amsterdam)"]],
       ["Ashkenazi", ["ArtScroll/NCSY", "Litvish", "Eastern European", "Southern (Polish)", "Southeastern (Ukrainian)", "Western European (Southern German)"]]
     ]);
     assert.equal(await page.inputValue("#styleSelect"), "mishkanTefilah");
@@ -561,6 +561,12 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     assert.equal(audioRequests.at(-1).text, "אוֹדוּ לְעוֹלָם אַסְדּוֹ אַבָּא".normalize("NFC"));
     assert.equal(audioRequests.at(-1).pronunciationProfile, "rhodesli");
     assert.equal(audioRequests.at(-1).schemaVersion, 3);
+    await editor.fill("כִּי הוּא אֱלֹהֵינוּ. פֻּרְקָנֵהּ");
+    assert.equal((await output.textContent()).normalize("NFC"), "Ki U Eloénu. Purkané");
+    const turkishDownload = page.waitForEvent("download");
+    await page.click("#speechDownloadButton");
+    await turkishDownload;
+    assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), ["ki", "ˈu", "e.lo.ˈe.nu", "puʁ.ka.ˈne"]);
 
     await page.selectOption("#styleSelect", "amsterdam");
     await page.reload();
