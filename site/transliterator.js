@@ -792,6 +792,7 @@
       const pronoun = ruleset?.id === "rhodesli" ? rhodesliPronoun : ruleset?.southernVowels ? southernPronoun :
         ruleset?.family === "Ashkenazi" ? ashkenaziPronoun : establishedPronoun;
       markDivineAddress(tokens, displaySourceRef, pronoun);
+      if (ruleset?.id === "mishkanTefilah") markMishkanNamesInContext(tokens);
     }
     resolveDivineNames(tokens);
     resolveKamatzReadings(tokens);
@@ -2832,6 +2833,91 @@
     for (const i of ruleset.exceptions.vocalShevaByWord[word] || []) clusters[i].sheva = "vocal";
   }
 
+  // These names also occur as verbs or common nouns. Require a name-bearing
+  // phrase, so e.g. the ewe in Isaiah 53:7 does not become Rachel.
+  function markMishkanNamesInContext(tokens) {
+    for (const [i, token] of tokens.entries()) {
+      if (token.type !== "hebrew" || token.capitalize) continue;
+      const name = stripMarks(token.value);
+      if (!["שרה", "רחל", "יצחק", "יוסף"].includes(name)) continue;
+      const before = prayerNeighbor(tokens, i, -1);
+      const after = prayerNeighbor(tokens, i, 1);
+      if ((name === "שרה" && before === "חיי") ||
+          (/^(?:ו?אלו?הי|ו?בני|ו?בן)$/u.test(before)) ||
+          (["שרה", "רחל"].includes(name) ? after === "אמנו" : after === "אבינו")) {
+        token.capitalize = /^[a-z]/u;
+      }
+    }
+  }
+
+  // Check both the consonants and the rendered stem. The same letters can
+  // also give m'tzarim, tziyun or dod. Capitalize inside an attached prefix.
+  const mishkanNameLetters = /^[ובלכמשד]*(?:ישראל|מצרים|ציון|ירושלי?ם|יהודה|יעקב|דוי?ד|אברהם|אהרו?ן|פינחס|פנחס|בנימי?ן|רבקה|יהושו?ע)$/u;
+  const mishkanNameEnding = /(?:yisra-?ei?l|mitzrayim|tziyy?on|y'rushalayim|y'hudah|yaakov|david|avraham|aharon|[pf]in(?:ch|kh|ḥ?)as|[bv]inyamin|rivkah|y'hoshua)$/u;
+
+  function capitalizeMishkanName(value) {
+    const stem = mishkanNameEnding.exec(value.replace(/[\u0300\u0301]/gu, ""));
+    if (!stem) return value;
+    let start = value.length;
+    for (let n = stem[0].length; n > 0; start--) {
+      if (!/[\u0300\u0301]/u.test(value[start - 1])) n--;
+    }
+    return value.slice(0, start) + value[start].toUpperCase() + value.slice(start + 1);
+  }
+
+  // CCAR Press Style Guide, "Transliteration" and the accompanying word list.
+  // Edit only the printed word, after stress assignment. Check both the Hebrew
+  // spelling and the rendered vowels (e.g. Shabbat vs. shavat, Shavuot vs. sh'vuot).
+  function mishkanDisplay(value, word) {
+    const letters = stripMarks(word);
+    // Join adjacent printed vowels inside a word, after stress is known.
+    // The i of ei/ai/oi is a glide, so samei-ach and shomei-a keep a break.
+    // Maqaf is assembled later, outside this function.
+    value = value.replace(/(a[\u0300\u0301]?)-(?=[ao])/gu, "$1")
+      .replace(/((?<![aeo][\u0300\u0301]?)i|u)([\u0300\u0301]?)-(?=a)/gu, "$1$2");
+
+    // CCAR parashah names. These boundaries are editorial, not changes
+    // to the sh'va reading. Preserve vowel choices, accents and doubling.
+    if (letters === "מסעי") return value.replace(/s-(?=e)/u, "s'");
+    if (letters === "ואתחנן") return value.replace(/-(e[\u0300\u0301]?t)(?!')/u, "-$1'");
+    if (letters === "ויקהל") return value.replace(/k(?=he)/u, "k'");
+    if (letters === "ויחי") return value.replace(/^(va[\u0300\u0301]?)y'/u, "$1-y'");
+    if (/^[ובלכמשד]*פינחס$/u.test(letters)) value = value.replace(/n'/u, "n");
+    if (mishkanNameLetters.test(letters)) return capitalizeMishkanName(value);
+
+    if (/^[ובלכמש]*מו?שה$/u.test(letters)) {
+      return value.replace(/mo([\u0300\u0301]?)she([\u0300\u0301]?)h$/u, "Mo$1she$2");
+    }
+    if (/^[ובלכמשה]*שבת(?:ות|ון)?$/u.test(letters) && !/מְש/u.test(stripTropeAndMeteg(word))) {
+      return value.replace(/sha([\u0300\u0301]?)bb?(?=a)/u, "Sha$1bb");
+    }
+    if (/^[ובלכמשה]*שבו?עו?ת$/u.test(letters)) return value.replace(/(sha[\u0300\u0301]?vu[\u0300\u0301]?)-o/u, "$1o");
+
+    // Conventional double letters remain even when general doubling is off.
+    // Require the single consonant to be followed by the expected vowel so
+    // enabling the dagesh option never doubles the same letter twice.
+    if (/^[ובלכמשה]*סו?כ(?:ה|ו?ת)$/u.test(letters)) return value.replace(/(su[\u0300\u0301]?)k(?=[ao])/u, "$1kk");
+    if (/^[ובלכמשה]*תי?קו?ן$/u.test(letters)) return value.replace(/(ti[\u0300\u0301]?)k(?=u)/u, "$1kk");
+    if (/^[ובלכמשה]*קד[וי]ש$/u.test(letters)) return value.replace(/(k[ai][\u0300\u0301]?)d(?=[iu])/u, "$1dd");
+    if (/^[ובלכמשה]*כי?פו?ר$/u.test(letters)) return value.replace(/(ki[\u0300\u0301]?)p(?=u)/u, "$1pp");
+    if (/^[ובלכמשה]*טלית(?:ות)?$/u.test(letters)) return value.replace(/(ta[\u0300\u0301]?)l(?=i)/u, "$1ll");
+    if (/^[ובלכמשה]*סי?דו?ר(?:ים)?$/u.test(letters)) return value.replace(/(si[\u0300\u0301]?)d(?=u)/u, "$1dd");
+    if (/^[ובלכמשה]*הגד(?:ה|ות)$/u.test(letters)) return value.replace(/(ha[\u0300\u0301]?)g(?=a)/u, "$1gg");
+    if (/^[ובלכמשה]*תפי?לין$/u.test(letters)) return value.replace(/(fi[\u0300\u0301]?)l(?=i)/u, "$1ll");
+    // Exclude מִגִּלֹה, "from Giloh" (II Samuel 15:12).
+    if (/^[ובלכמשה]*מגי?ל(?:ה|ו?ת)$/u.test(letters)) return value.replace(/(gi[\u0300\u0301]?)l(?=a|o[\u0300\u0301]?t$)/u, "$1ll");
+    if (/^[ובלכמשה]*צדי?ק(?:י?ם)?$/u.test(letters)) return value.replace(/(tza[\u0300\u0301]?)d(?=i)/u, "$1dd");
+    if (/^[ובלכמשה]*קבל[הת]$/u.test(letters)) return value.replace(/(ka[\u0300\u0301]?)b(?=a)/u, "$1bb");
+    if (/^[ובלכמשה]*כי?פ(?:ה|ות)$/u.test(letters)) return value.replace(/(ki[\u0300\u0301]?)p(?=[ao])/u, "$1pp");
+    if (/^[ובלכמשה]*חו?פ(?:ה|ות)$/u.test(letters)) return value.replace(/(u[\u0300\u0301]?)p(?=[ao])/u, "$1pp");
+    // Exclude חָלָה (fell ill) and the infinitive לְחַלּוֹת (to entreat).
+    if (/^[ובלכמשה]*חל(?:ה|ות)$/u.test(letters) && /ל\p{M}*ּ/u.test(word) &&
+        !(letters.endsWith("חלות") && /לְח/u.test(stripTropeAndMeteg(word)))) {
+      return value.replace(/(a[\u0300\u0301]?)l(?=[ao])/u, "$1ll");
+    }
+    return value;
+  }
+
   const turkishNames = /^([bklmv]e?|[bkl]a)?(david|asaf|yisrael|yaakov|yeruşalayim|tsiyon|moşe|mitsrayim|korah|avraam|yitshak|yosef|tsevaot|yeuda)$/u;
 
   // Keep phonetic boundaries through stress assignment. In print, ai
@@ -3137,7 +3223,10 @@
       }
 
       if (isFurtivePatach(clusters, index)) {
-        if (seifDisplay) add(options.vowelSeparator);
+        // CCAR samei-ach and shomei-a, but ruach, Noach and mashiach.
+        const afterTzere = previous.vowelName === "tzere" ||
+          (previous.base === "י" && shouldSkipMater(clusters, index - 1) && clusters[index - 2]?.vowelName === "tzere");
+        if (seifDisplay || (!forIPA && ruleset.id === "mishkanTefilah" && afterTzere)) add(options.vowelSeparator);
         add(ruleset.vowels.patach);
         if (cluster.base === "ה" && hasMark(cluster, MARKS.DAGESH)) {
           add(options.mappiqHeh, clusterOutputStress, true);
@@ -3724,6 +3813,9 @@
 
     transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, prefixBoundary, nonfinal = false) {
       const value = this.renderWord(word, clusters, stressAssigned, format, verseEnd, prefixBoundary, nonfinal);
+      if (this.ruleset.id === "mishkanTefilah" && format !== "phonemeStress") {
+        return mishkanDisplay(value, word);
+      }
       if (this.ruleset.turkishSpelling && format !== "phonemeStress" && !hasHebrew(value)) {
         return turkishDisplay(value, word, this.ruleset.turkishSpelling);
       }

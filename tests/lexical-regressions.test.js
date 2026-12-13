@@ -30,7 +30,7 @@ test("Lev Shalem joins infinitives and inflected mimenu forms and separates atte
   assert.equal(doubled.transliterate("מִמִּצְרַיִם"), "Mi-mitzrayim");
   for (const style of establishedStyles(HebrewRulesets)) {
     const t = new Transliterator(style);
-    assert.equal(t.transliterate("לָדַעַת"), style === HebrewRulesets.mishkanTefilah ? "Lada-at" : "Lada·at");
+    assert.equal(t.transliterate("לָדַעַת"), style === HebrewRulesets.mishkanTefilah ? "Ladaat" : "Lada·at");
   }
 });
 

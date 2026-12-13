@@ -79,7 +79,7 @@ test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva
     rhodesli: "Kideşanu aşevii alvaatam",
     amsterdam: "Kideshanu hashebingi halva·atam",
     levShalem: "Kid'shanu ha-sh'vi·i halva·atam",
-    mishkanTefilah: "Kid'shanu hash'vi-i halva-atam",
+    mishkanTefilah: "Kid'shanu hash'vi-i halvaatam",
     artscroll: "Kid'shonu hash'vi-i halvo-osom",
     litvish: "Kid'shonu hash'vi-i halvo-osom",
     standardAshkenazi: "Kid'shonu hash'vi-i halvo-osom",

@@ -31,6 +31,17 @@ The Style menu groups five styles under **Sephardi** and six under **Ashkenazi**
 | Southeastern (Ukrainian) | Shares the Southern kamatz, shuruk, kubutz and cholam readings. Tzerei is `ey` as in *they*. |
 | Western European (Southern German) | Katz calls this reading “Old Western.” Tzerei is `ey`. Cholam is `ou`, the vowel of English *go*. |
 
+#### Mishkan Tefilah spelling
+
+The [CCAR Press Style Guide](https://dhjhkxawhe8q4.cloudfront.net/ccar-press-wp/wp-content/uploads/2026/03/11194135/CCAR-Press-Style-Guide.pdf#page=4) gives general spelling rules on page 4 and conventional exceptions in the word list. Use the conventions in the printed output only. Hebrew analysis, the selected tzere and the phonemes sent for synthesis stay independent of these changes.
+
+- A furtive patach after tzere takes a printed boundary, as in *saméi-ach*, *shoméi-a* and *réi-ach*. With plain tzere set to e, the first form reads *samé-ach*. Keep *rúach*, *nóach* and *mashíach* together.
+- Within one word, print adjacent *aa*, *ao*, *ia* and *ua* together, as in *dáat*, *haolam*, *b'riah* and *r'fuah*. Preserve both spoken vowels, the stress marks and any maqaf separating words. Keep the hyphen in *ne-eman*, *mo-eid* and *sh'vi-i*. Distinguish שָׁבוּעוֹת from שְׁבוּעוֹת.
+- The conventional doubled consonants in *Shabbat*, *sukkah*, *sukkot*, *tikkun*, *kaddish*, *kiddush*, *kippur*, *tallit*, *siddur*, *haggadah*, *t'fillin*, *m'gillah*, *challah*, *chuppah*, *kabbalat*, *tzaddik* and *kippah* remain with general doubling turned off. The spelling control still distinguishes *sulam* from *sullam*. The verb שָׁבַת reads *shavat*.
+- Capitalize familiar names, including *Moshe*, *Yisra-eil*, *Mitzrayim* and *Tziyon*, even after a prefix. Check the vowels and use surrounding words for ambiguous readings such as *Sarah* in *Chayei Sarah*. Use the existing divine-address rules for *Atah* and *Hu*.
+- Follow the [CCAR list of Torah portions, page 17](https://dhjhkxawhe8q4.cloudfront.net/ccar-press-wp/wp-content/uploads/2026/03/11194135/CCAR-Press-Style-Guide.pdf#page=17) for *Mas'ei*, *Pinchas*, *Va-et'chanan*, *Vayak'heil* and *Va-y'chi*. Their apostrophes and hyphens are print conventions. All 54 portion titles are tested with and without stress marks, allowing for ordinary sentence case in a running passage.
+- Published prayers sometimes use an e in a word with plain tzere, for example *ner* in the [candle blessing](https://reformjudaism.org/beliefs-practices/prayers-blessings/shabbat-blessings-upon-lighting-candles). Respect the user's e/ei setting for the entire passage.
+
 #### Amsterdam pronunciation and audio
 
 The Amsterdam Kaddish excerpt reads *viyamlíkh malkhuté-he, viyatzmáḥ purkané-he, vikaréb meshiḥé-he*. The echo follows the Hebrew accent. An initial vocal sh’va before consonantal yod gives *i*, as in *biyóm*. The *e* remains before a yod already pointed with hiriq, as in *beyisra·él*. A meteg on a sounded sh’va gives *a*. Tzere has a fixed *e* in words such as *Elohénu* and *ngalénu*. [Amsterdam Kaddish recording and pronunciation notes](https://www.youtube.com/watch?v=LwmuaYW6U8Q)

@@ -123,14 +123,15 @@ test("initial dagesh, a supplied accent and the end of a maqaf group remain inde
 });
 
 test("areshet and imperative bo'i retain penultimate prayer stress in display and audio", () => {
-  for (const [word, display, phoneme] of [
+  for (const [word, display, phoneme, mishkanDisplay = display] of [
     ["אֲרֶשֶׁת", /^Aréshet$/u, "ʔa.ˈʁe.ʃet"],
-    ["וַאֲרֶשֶׁת", /^Va[·-]aréshet$/u, "va.ʔa.ˈʁe.ʃet"], // Psalm 21:3
+    ["וַאֲרֶשֶׁת", /^Va[·-]aréshet$/u, "va.ʔa.ˈʁe.ʃet", /^Vaaréshet$/u], // Psalm 21:3
     ["בֹּאִי", /^Bó[·-]i$/u, "ˈbo.ʔi"], ["בּוֹאִי", /^Bó[·-]i$/u, "ˈbo.ʔi"]
   ]) {
     for (const style of establishedStyles(HebrewRulesets)) {
       const tool = new HebrewTransliterator.Transliterator(style);
-      assert.match(tool.transliterateWithStressMarks(word).normalize("NFC"), display);
+      assert.match(tool.transliterateWithStressMarks(word).normalize("NFC"),
+        style === HebrewRulesets.mishkanTefilah ? mishkanDisplay : display);
     }
     assert.deepEqual(ipa(word), [phoneme], word);
   }
@@ -1141,7 +1142,8 @@ test("plain tzere in Yisrael and prefixed Eloheinu follows the preference; stres
     for (const style of establishedStyles(HebrewRulesets)) {
       const engine = new HebrewTransliterator.Transliterator(speech.rulesetForTzere(style, choice));
       assert.equal(engine.transliterate("יִשרָאֵל"), "Yisra" + choice + "l");
-      assert.equal(engine.transliterate("בְּיִשרָאֵל"), "Beyisra" + choice + "l");
+      const prefixed = style === HebrewRulesets.mishkanTefilah ? "BeYisra" : "Beyisra";
+      assert.equal(engine.transliterate("בְּיִשרָאֵל"), prefixed + choice + "l");
       assert.equal(engine.transliterate("כֵּאלֹהֵינוּ"), "K" + choice + "loheinu");
       assert.equal(engine.transliterate("לֵאלהֵינוּ"), "L" + choice + "loheinu");
     }

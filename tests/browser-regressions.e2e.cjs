@@ -94,10 +94,17 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await page.getByRole("link", { name: "Ashkenazi", exact: true }).click();
     assert.equal(new URL(page.url()).hash, "#ashkenazi");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-    const sources = await page.locator(".sources-page article h3").evaluateAll(headings =>
+    assert.deepEqual(await page.locator('a[href^="#"]').evaluateAll(links =>
+      links.filter(a => !document.getElementById(a.hash.slice(1))).map(a => a.hash)), []);
+    assert.equal(await page.locator("#listen .recording-link").getAttribute("href"),
+      "https://www.templeharshalom.org/wp-content/uploads/2021/09/Cantor-Anna-Berman-Shalom-Aleichem.mp3");
+    assert.equal(await page.locator('#mishkan-tefilah a[href$=".mp3"]').count(), 2);
+    const sources = await page.locator("#sephardi article h3, #ashkenazi article h3").evaluateAll(headings =>
       headings.map(h => [h.firstChild.textContent.trim(), h.querySelector("span").textContent]));
     const example = await page.locator(".source-example").textContent();
     assert.equal(example, "שָׁלוֹם עֲלֵיכֶם, מַלְאֲכֵי הַשָּׁרֵת");
+    assert.equal(await page.locator(".listening-words").textContent(),
+      await page.locator("#mishkan-tefilah h3 span").textContent());
     assert.equal(new Set(sources.map(([, reading]) => reading)).size, sources.length);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.getByRole("link", { name: "About" }).click();
@@ -165,7 +172,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await page.selectOption("#khafOverride", "kh");
     assert.equal(await output.textContent(), "Lakh melekh");
 
-    const spellingSample = "חֵפֶץ מְלָכִים מֶלֶךְ לָךְ שַׁבָּת כָּל";
+    const spellingSample = "חֵפֶץ מְלָכִים מֶלֶךְ לָךְ שַׁבָּת סֻלָּם כָּל";
     await editor.fill(spellingSample);
     for (const [id, mem] of [["modernSefardi", "me"], ["levShalem", "m'"], ["mishkanTefilah", "m'"]]) {
       await page.selectOption("#styleSelect", id);
@@ -175,11 +182,13 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       await page.locator('input[name="tzereOverride"][value="ei"]').check();
       await page.locator("#doubleDageshToggle").check();
       await stressMarks.check();
-      assert.equal((await output.textContent()).normalize("NFC"), `Khéifetz ${mem}lahim méleh lah shabbat kol`);
+      const mishkan = id === "mishkanTefilah";
+      assert.equal((await output.textContent()).normalize("NFC"),
+        `Khéifetz ${mem}lahim méleh lah ${mishkan ? "Shabbat" : "shabbat"} sullam kol`);
       await page.locator('input[name="tzereOverride"][value="e"]').check();
       await page.locator("#doubleDageshToggle").uncheck();
       await stressMarks.uncheck();
-      assert.equal(await output.textContent(), `Khefetz ${mem}lahim meleh lah shabat kol`);
+      assert.equal(await output.textContent(), `Khefetz ${mem}lahim meleh lah ${mishkan ? "Shabbat" : "shabat"} sulam kol`);
     }
     await page.selectOption("#styleSelect", "mishkanTefilah");
     await page.selectOption("#chetOverride", "h");
