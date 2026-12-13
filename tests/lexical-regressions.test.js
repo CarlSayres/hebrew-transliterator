@@ -284,7 +284,7 @@ test("the vowel encoding of kol cannot change its kaf or its prefix", () => {
   for (const style of HebrewRulesets.all) {
     const t = new Transliterator(style);
     for (const pref of ["", "בְּ", "וְ", "מִ", "וּבְ", "שֶׁבְּ"]) {
-      for (const [kaf, sound] of [["כ", style.consonants["כ"].plain], ["כּ", "k"]]) {
+      for (const [kaf, sound] of [["כ", style.turkishSpelling?.khaf ?? style.consonants["כ"].plain], ["כּ", "k"]]) {
         const ordinary = pref + kaf + "ָל";
         const qatan = pref + kaf + "ׇל";
         const result = t.transliterate(qatan);

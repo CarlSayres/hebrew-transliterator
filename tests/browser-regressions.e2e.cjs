@@ -87,8 +87,27 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       const file = path.join(__dirname, "../site", url.pathname === "/" ? "index.html" : url.pathname);
       return route.fulfill({ path: file });
     });
-    await page.goto(site + "/about.html");
+    await page.goto(site + "/privacy.html");
+    await page.getByRole("link", { name: "Sources" }).click();
+    await page.setViewportSize({ width: 360, height: 780 });
+    assert.equal(await page.locator('[aria-current="page"]').textContent(), "Sources");
+    await page.getByRole("link", { name: "Ashkenazi", exact: true }).click();
+    assert.equal(new URL(page.url()).hash, "#ashkenazi");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    const sources = await page.locator(".sources-page article h3").evaluateAll(headings =>
+      headings.map(h => [h.firstChild.textContent.trim(), h.querySelector("span").textContent]));
+    const example = await page.locator(".source-example").textContent();
+    assert.equal(example, "שָׁלוֹם עֲלֵיכֶם, מַלְאֲכֵי הַשָּׁרֵת");
+    assert.equal(new Set(sources.map(([, reading]) => reading)).size, sources.length);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole("link", { name: "About" }).click();
+    assert.equal(await page.getByRole("link", { name: "Sources" }).getAttribute("href"), "sources.html");
     await page.goto(site);
+    assert.equal(await page.getByRole("link", { name: "Sources" }).getAttribute("href"), "sources.html");
+    const readings = await page.evaluate(phrase => window.HebrewRulesets.all.map(style => [
+      style.name, new window.HebrewTransliterator.Transliterator(style).transliterateWithStressMarks(phrase).normalize("NFC")
+    ]), example);
+    assert.deepEqual(sources, readings);
     const editor = page.locator("#hebrewInput");
     const output = page.locator("#transliterationOutput");
     const stressMarks = page.locator("#stressMarkToggle");
@@ -549,16 +568,20 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     }
 
     await page.selectOption("#styleSelect", "rhodesli");
+    await page.context().addCookies([{ name: "ht_preferences", url: site,
+      value: encodeURIComponent(JSON.stringify({ version: 2, style: "rhodesli", chet: "ḥ", khaf: "kh", stressMarks: true })) }]);
     await page.reload();
     assert.equal(await page.inputValue("#styleSelect"), "rhodesli");
+    assert.equal(await page.inputValue("#chetOverride"), "h");
+    assert.equal(await page.inputValue("#khafOverride"), "h");
     assert.equal(await page.locator("#tzereOptions").isVisible(), false);
     await editor.fill("הוֹדוּ לְעוֹלָם חַסְדּוֹ הַבָּא");
-    assert.equal((await output.textContent()).normalize("NFC"), "Odú le-olám asdó abá");
+    assert.equal((await output.textContent()).normalize("NFC"), "Odú leolám hasdó abá");
     const rhodesliDownload = page.waitForEvent("download");
     await page.click("#speechDownloadButton");
     await rhodesliDownload;
-    assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), ["o.ˈdu", "le.o.ˈlam", "as.ˈdo", "a.ˈba"]);
-    assert.equal(audioRequests.at(-1).text, "אוֹדוּ לְעוֹלָם אַסְדּוֹ אַבָּא".normalize("NFC"));
+    assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), ["o.ˈdu", "le.o.ˈlam", "has.ˈdo", "a.ˈba"]);
+    assert.equal(audioRequests.at(-1).text, "אוֹדוּ לְעוֹלָם חַסְדּוֹ אַבָּא".normalize("NFC"));
     assert.equal(audioRequests.at(-1).pronunciationProfile, "rhodesli");
     assert.equal(audioRequests.at(-1).schemaVersion, 3);
     await editor.fill("כִּי הוּא אֱלֹהֵינוּ. פֻּרְקָנֵהּ");

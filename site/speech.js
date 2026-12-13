@@ -508,8 +508,7 @@
     return ruleset;
   }
 
-  function rhodesliCarrier(word, transliterator) {
-    if (transliterator.isRhodesliHasdo(word)) return "א" + word.slice(1);
+  function rhodesliCarrier(word) {
     if (word === "לַדֹנָי") return "לַאדֹנָי";
     // Give the voice a vowel carrier in place of sounded heh. A final
     // mappiq becomes ordinary silent heh, except that הַּ retains its a.
@@ -554,7 +553,7 @@
       if (carriers) {
         // Change only the synthesis spelling. Stress and sh'va were analyzed
         // on the original letters, including each member of a maqaf unit.
-        const spokenParts = parts.map(word => rhodesliCarrier(word, transliterator));
+        const spokenParts = parts.map(rhodesliCarrier);
         if (joined) {
           if (spokenParts.some((p, i) => p !== parts[i])) carriers.set(parts.join(""), spokenParts.join(""));
         } else {

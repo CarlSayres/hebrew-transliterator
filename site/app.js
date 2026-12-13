@@ -131,7 +131,7 @@
 
   function savePreferences() {
     const preferences = {
-      version: 2,
+      version: 3,
       style: styleSelect.value,
       doubleDagesh: Boolean(doubleDageshToggle?.checked),
       stressMarks: Boolean(stressMarkToggle?.checked),
@@ -168,6 +168,10 @@
     if (Number.isFinite(preferences.audioSpeed) && preferences.audioSpeed >= -50 && preferences.audioSpeed <= 50) {
       audioSpeed.value = preferences.audioSpeed;
     }
+    // Earlier Turkish preferences stored the inherited ḥ / kh defaults.
+    // Migrate that pair without replacing a deliberate spelling choice.
+    if (preferences.style === "rhodesli" && preferences.version !== 3 &&
+        preferences.chet === "ḥ" && preferences.khaf === "kh") return;
     if (hasSelectValue(chetOverride, preferences.chet)) {
       chetOverride.value = preferences.chet;
     }
@@ -781,10 +785,10 @@
   function syncConsonantOverridesToStyle() {
     const selectedRuleset = rulesets.find((candidate) => candidate.id === styleSelect.value) || rulesets[0];
     if (chetOverride) {
-      chetOverride.value = selectedRuleset.consonants?.["ח"] || "ḥ";
+      chetOverride.value = selectedRuleset.turkishSpelling?.chet || selectedRuleset.consonants?.["ח"] || "ḥ";
     }
     if (khafOverride) {
-      khafOverride.value = selectedRuleset.consonants?.["כ"]?.plain || "kh";
+      khafOverride.value = selectedRuleset.turkishSpelling?.khaf || selectedRuleset.consonants?.["כ"]?.plain || "kh";
     }
   }
 

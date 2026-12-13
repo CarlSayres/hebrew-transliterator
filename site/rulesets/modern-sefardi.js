@@ -5,6 +5,14 @@
 
   function withSpellingOptions(style, options = {}) {
     const ruleset = clone(style);
+    if (style.turkishSpelling) {
+      // Keep the internal chet and khaf distinct until the final spelling
+      // pass, even when both controls read h.
+      ruleset.turkishSpelling.chet = options.chet || style.turkishSpelling.chet;
+      ruleset.turkishSpelling.khaf = options.khaf || style.turkishSpelling.khaf;
+      ruleset.output.doubleDageshChazak = Boolean(options.doubleDageshChazak);
+      return ruleset;
+    }
     const baseChet = style.consonants["ח"];
     const baseKhaf = style.consonants["כ"].plain;
     const chet = options.chet || baseChet;
@@ -977,6 +985,9 @@
   rhodesli.name = "Turkish & Rhodesli";
   rhodesli.fixedTzere = true;
   rhodesli.audioProfile = "rhodesli";
+  rhodesli.turkishSpelling = { chet: "h", khaf: "h" };
+  rhodesli.output.maqafSeparator = " ";
+  rhodesli.output.fusedMaqafWords = ["הללו־יה"];
   // Keep the Hebrew clusters intact for stress, syllable closure and furtive patach.
   rhodesli.consonants["ה"] = "";
   rhodesli.output.mappiqHeh = "";
@@ -991,10 +1002,25 @@
     }
   }
   Object.assign(rhodesli.exceptions.exactWords, normalizeLookup({
-    "לְעוֹלָם": "le-olam", "לְעֹלָם": "le-olam", "בְּשֵׁם": "be-shem",
-    "וְהוּא": "ve-u", "יָהּ": "ya", "יָּהּ": "ya",
+    "לְעוֹלָם": "le·olam", "לְעֹלָם": "le·olam", "בְּשֵׁם": "beshem",
+    "וְהוּא": "ve·u", "וַיְהִי": "vayi", "יָהּ": "Ya", "יָּהּ": "Ya",
+    "שְׁתַּיִם": "shetayim", "מְנָת": "menat", "קֹרִאים": "korim",
     "אֱלוֹהִים": "Elo·im", "אֱלוֹהֵינוּ": "Eloenu", "אֱלֹהֵנוּ": "Eloenu", "אֱלוֹהֵנוּ": "Eloenu"
   }));
+  Object.assign(rhodesli.exceptions.forcedKamatzGadol, normalizeLookup({
+    "לְמָעְלָה": [1], "כּוֹנָנְתָּה": [2]
+  }));
+  Object.assign(rhodesli.exceptions.silentShevaByWord, normalizeLookup({
+    "אַשְׁרֵי": [1], "בַּלְאֻמִּים": [1], "לִפְנֵי": [1], "לְמָעְלָה": [2],
+    "הַלְעוֹלָם": [1], "הַלְעוֹלָמִים": [1], "יְשַׂגֶּבְךָ": [3], "יְשַׁבְּחוּנְךָ": [5],
+    "לַקְרָב": [1], "לַשְׁפַנִּים": [1], "שֶׁיְשַׁלֶּם": [1],
+    "תָּגֵלְנָה": [2], "וַתָּגֵלְנָה": [3], "תַּעֲבֹרְנָה": [3], "כּוֹנָנְתָּה": [3]
+  }));
+  // Nun belongs to the stem in these forms, unlike the -nu of anahnu.
+  rhodesli.exceptions.vocalShevaByWord = normalizeLookup({
+    "טָמְנוּ": [1], "נָתְנוּ": [1], "שָׁכְנוּ": [1], "וַיֵּרָגְנוּ": [3],
+    "יְגֻרְךָ": [2], "יֻכְלוּ": [1], "אִמְרוֹת": [1], "יֶאְשָׁמוּ": [1]
+  });
   for (const word of ["אלהינו", "אֱלוֹהֵינוּ", "אֱלֹהֵנוּ", "אֱלוֹהֵנוּ"]) {
     rhodesli.exceptions.stressOverrides[word.normalize("NFD")] = { vowelFromEnd: 2, unaccentedOnly: true };
   }

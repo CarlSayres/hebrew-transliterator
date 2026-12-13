@@ -161,9 +161,9 @@ test("the vav-prefixed divine name takes the vowels of the selected style", () =
   assert.equal(words.length, 7);
   for (const word of [...words, "ויהוה"]) {
     for (const style of engine.HebrewRulesets.all) {
-      const ashkenaziReadings = { artscroll: "Vodōnoy", litvish: "Vodeynoy", standardAshkenazi: "Vodoynoy",
+      const readings = { rhodesli: "V’Adonay", artscroll: "Vodōnoy", litvish: "Vodeynoy", standardAshkenazi: "Vodoynoy",
         polish: "Vudoynoy", ukrainian: "Vudoynoy", oldWestern: "Vodounoy" };
-      assert.equal(new Trans(style).transliterate(word), ashkenaziReadings[style.id] || "Vadonai");
+      assert.equal(new Trans(style).transliterate(word), readings[style.id] || "Vadonai");
     }
     assert.equal(speech.prepareAzureHebrew(word, audio).lexicon[0].phoneme, "va.do.ˈnaj");
   }

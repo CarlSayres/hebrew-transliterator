@@ -76,7 +76,7 @@ test("ArtScroll keeps its own tzerei in display and speech for either saved Seph
 test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva’atam", () => {
   const spellings = {
     modernSefardi: "Kideshanu hashevi·i halva·atam",
-    rhodesli: "Kideshanu ashevi·i alva·atam",
+    rhodesli: "Kideşanu aşevii alvaatam",
     amsterdam: "Kideshanu hashebingi halva·atam",
     levShalem: "Kid'shanu ha-sh'vi·i halva·atam",
     mishkanTefilah: "Kid'shanu hash'vi-i halva-atam",

@@ -1688,7 +1688,16 @@
       } else if (vowel === MARKS.QAMATS || vowel === MARKS.QAMATS_QATAN) {
         const next = clusters[index + 1];
         const finalKha = cluster.base === "ך" && index === clusters.length - 1;
-        const katan =
+        // Turkish Tehillim writes two different vowels in aolo, paolo and
+        // tsaorayim, even where MAM explicitly points the first as qatan.
+        const turkishAO = ruleset.id === "rhodesli" && next &&
+          (hasMark(next, MARKS.HATAF_QAMATS) || (cluster.base === "א" &&
+            next.base === "ה" && hasMark(next, MARKS.QAMATS_QATAN) && clusters[index + 2]?.base === "ל"));
+        // Ps 86:2 has a secondary merkha here. An ole (Ps 88:6) does
+        // not change the printed qatan or open the syllable.
+        const turkishMeteg = ruleset.id === "rhodesli" && next && hasMark(next, MARKS.SHEVA) &&
+          (hasMeteg(cluster) || (cluster.audioSecondaryStress && hasMark(cluster, "\u05a5")));
+        const katan = !turkishAO && !turkishMeteg && (
           vowel === MARKS.QAMATS_QATAN ||
           (cluster.forceKamatzKatan && !hasStressMarker(cluster)) ||
           (
@@ -1703,7 +1712,7 @@
                 isClosedUnstressedSyllable(clusters, index)
               )
             )
-          );
+          ));
 
         cluster.vowelName = katan ? "kamatzKatan" : "kamatzGadol";
         cluster.vowelOut = katan ? ruleset.vowels.kamatzKatan : ruleset.vowels.kamatzGadol;
@@ -1885,7 +1894,7 @@
         (index === 1 || followsStackedArticle(clusters, index, ruleset)) &&
         previous &&
         prefixLicensesVocalSheva(clusters, index, ruleset);
-      const followsVavPatachYod = followsVavPatachYodPrefix(clusters, index);
+      const followsVavPatachYod = ruleset?.id !== "rhodesli" && followsVavPatachYodPrefix(clusters, index);
       const vocal =
         tavSecondPersonSuffix ||
         bSecondPersonSuffix ||
@@ -2085,8 +2094,12 @@
       return false;
     }
 
+    // The Turkish edition sounds the sh'va after a long stem vowel in
+    // averu and yomeru. The latter has a silent alef after the holam.
+    if (ruleset?.id === "rhodesli" && previous.base === "א" &&
+        !getVowelMark(previous) && clusters[index - 2]?.vowelName === "holam") return true;
     if (
-      (previous.vowelName === "kamatzGadol" && !previous.forceKamatzGadolFromMam) ||
+      (previous.vowelName === "kamatzGadol" && (!previous.forceKamatzGadolFromMam || ruleset?.id === "rhodesli")) ||
       previous.vowelName === "tzere" ||
       previous.vowelName === "holam"
     ) {
@@ -2130,7 +2143,7 @@
   }
 
   function consonantOutput(cluster, ruleset) {
-    if (cluster.silentOnset) return "";
+    if (cluster.turkishHasdo) return "h";
     const mapping = ruleset.consonants[cluster.base];
 
     if (cluster.base === "ש") {
@@ -2800,18 +2813,68 @@
     markPronounRun(words, hebrew, adonOlam, divinePronoun);
   }
 
-  function capitalizeSentenceStarts(text, segments) {
+  function applyTurkishShevas(clusters, word, ruleset) {
+    // In Turkish Tehillim a meteg on initial shuruk does not insert an e.
+    // Likewise an undoubled mem or yod can close ha- or la- (Ps 94, 104).
+    if (clusters[1] && hasMark(clusters[1], MARKS.SHEVA) && !hasMark(clusters[1], MARKS.DAGESH) &&
+        (hasShuruk(clusters[0]) || /^[הל]ַ[מי]ְ/u.test(word))) {
+      clusters[1].sheva = "silent";
+    }
+    if (/תְנִי$/u.test(word) && clusters.length > 3) clusters.at(-3).sheva = "silent";
+    clusters.forEach((cluster, i) => {
+      if (!i || cluster.wordFinal || !hasMark(cluster, MARKS.SHEVA)) return;
+      const previous = clusters[i - 1];
+      if ((hasMark(previous, MARKS.QAMATS_QATAN) && previous.vowelName === "kamatzGadol") ||
+          (previous.base === "י" && !getVowelMark(previous) && clusters[i - 2]?.vowelName === "tzere")) {
+        cluster.sheva = "vocal";
+      }
+    });
+    for (const i of ruleset.exceptions.vocalShevaByWord[word] || []) clusters[i].sheva = "vocal";
+  }
+
+  const turkishNames = /^([bklmv]e?|[bkl]a)?(david|asaf|yisrael|yaakov|yeruşalayim|tsiyon|moşe|mitsrayim|korah|avraam|yitshak|yosef|tsevaot|yeuda)$/u;
+
+  // Keep phonetic boundaries through stress assignment. In print, ai
+  // becomes ay but a·i remains two vowels (Adonay, reşaim).
+  function turkishDisplay(value, word, spelling) {
+    const output = value
+      .replace(/sh(?!\u0323)|tz|kh|h\u0323/gu, sound => ({
+        sh: "ş", tz: "ts", kh: spelling.khaf, "ḥ": spelling.chet
+      })[sound])
+      .replace(/([Aa][\u0300\u0301]*)i/gu, "$1y")
+      .replace(/[·-]/gu, "");
+    const letters = stripMarks(word);
+    if (/^(?:[ובלכמש]*)(?:יהוה|יי|אדוני|אדני)$/u.test(letters)) {
+      return output.replace(/^([lbkv])(?=a[\u0300\u0301]*don)/iu, prefix => prefix.toLowerCase() + "’")
+        .replace(/a(?=[\u0300\u0301]*dona[\u0300\u0301]*y$)/u, "A");
+    }
+    if (/^[לבו]אלו?ה/u.test(letters)) return output.replace(/^([lbv])e(?=[\u0300\u0301]*lo)/u, "$1’E");
+    if (letters === "הללויה") return output.replace(/^a/u, "A").replace(/ya([\u0300\u0301]*)$/u, "Ya$1");
+    if (letters === "הללוהו") return output.replace(/u([\u0300\u0301]*)$/u, "U$1");
+    if (letters === "סלה") return output.replace(/^s/u, "S");
+    const match = turkishNames.exec(output.replace(/[\u0300\u0301]/gu, ""));
+    if (match) {
+      const [, prefix = "", name] = match;
+      const start = prefix.length + (/^[a-z][ae][\u0300\u0301]/u.test(output) && prefix.length === 2 ? 1 : 0);
+      const initial = name.startsWith("ts") ? "TS" : name[0].toUpperCase();
+      return output.slice(0, start) + initial + output.slice(start + initial.length);
+    }
+    return output;
+  }
+
+  function capitalizeSentenceStarts(text, segments, turkish = false) {
     let offset = 0;
     let segment = 0;
     let shouldCapitalize = true;
     let output = "";
 
     for (const char of text) {
-      if (/[a-zō]/i.test(char)) {
+      if (/[a-zō]/i.test(char) || (turkish && char === "ş")) {
         while (segment < segments.length && segments[segment].targetEnd <= offset) segment++;
         const generated = segment < segments.length && segments[segment].targetStart <= offset;
-        output += shouldCapitalize && generated ? char.toUpperCase() : char;
-        shouldCapitalize = false;
+        const initialTs = shouldCapitalize && generated && turkish && text.startsWith("ts", offset);
+        output += shouldCapitalize && generated ? (turkish && char === "i" ? "İ" : char.toUpperCase()) : char;
+        shouldCapitalize = initialTs;
       } else {
         output += char;
         if (/[.!?:\n]/u.test(char)) {
@@ -3254,11 +3317,6 @@
       return splitInput(text, null, this.ruleset).map(token => token.spokenReading || token.value).join("");
     }
 
-    // The loss of chet is specific to the reviewed Hallel refrain.
-    isRhodesliHasdo(word) {
-      return this.ruleset.id === "rhodesli" && /^חַסְדּ?וֹ$/u.test(stripTropeAndMeteg(word));
-    }
-
     pronunciationHebrew(text, options = {}) {
       const tzere = options.tzere === "ei" ? "ei" : "e";
       const speechInput = String(text || "")
@@ -3512,6 +3570,9 @@
           const rendered = this.transliterateToken(token, format);
           if (token.type === "quoted" || (token.type === "hebrew" && hasHebrew(token.value))) {
             appendAligned(rendered, token);
+          } else if (token.type === "psik" && this.ruleset.turkishSpelling && output.endsWith(" ") &&
+                     tokens[index + 1]?.value.startsWith(" ")) {
+            output = output.slice(0, -1);
           } else {
             output += rendered;
           }
@@ -3519,7 +3580,7 @@
       }
 
       return {
-        text: capitalizeSentenceStarts(output, segments),
+        text: capitalizeSentenceStarts(output, segments, Boolean(this.ruleset.turkishSpelling)),
         segments
       };
     }
@@ -3621,10 +3682,14 @@
           ? "stressMarksAll"
           : format;
 
+      const parts = readings.map((word, index) =>
+        this.transliterateWord(word, clusterGroups[index], true, wordFormat, false, members[index]?.prefixBoundary, index < words.length - 1)
+      );
+      if (this.ruleset.turkishSpelling && normalizedGroup === "הללו־יה" && format !== "phonemeStress") {
+        parts[0] = parts[0].replace(/^a/u, "A");
+      }
       return {
-        parts: readings.map((word, index) =>
-          this.transliterateWord(word, clusterGroups[index], true, wordFormat, false, members[index]?.prefixBoundary, index < words.length - 1)
-        ),
+        parts,
         separator,
         clusterGroups
       };
@@ -3647,7 +3712,7 @@
       }
 
       if (token.type === "sofPasuq") {
-        return ":";
+        return this.ruleset.turkishSpelling ? "." : ":";
       }
 
       if (token.type !== "hebrew" || !hasHebrew(token.value)) {
@@ -3659,10 +3724,8 @@
 
     transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, prefixBoundary, nonfinal = false) {
       const value = this.renderWord(word, clusters, stressAssigned, format, verseEnd, prefixBoundary, nonfinal);
-      // Print Eloím as in Turkish Tehillim. Stress assignment and speech
-      // still need the internal boundary so "oi" cannot become /oj/.
-      if (this.ruleset.id === "rhodesli" && format !== "phonemeStress") {
-        return value.replace(/([Ee][\u0300\u0301]*lo[\u0300\u0301]*)·(?=i[\u0300\u0301]*m$)/u, "$1");
+      if (this.ruleset.turkishSpelling && format !== "phonemeStress" && !hasHebrew(value)) {
+        return turkishDisplay(value, word, this.ruleset.turkishSpelling);
       }
       // The echo copies the final vowel after Hebrew stress has been assigned.
       // It contributes no accent or syllable to the source-word analysis.
@@ -3697,7 +3760,11 @@
         hasMark(wordClusters[kaf], MARKS.QAMATS);
       if (amsterdamKol) exact = null;
       const showFinal = (rhodesli || this.ruleset.id === "amsterdam") && format === "stressMarks" && !nonfinal;
-      if (rhodesli && this.isRhodesliHasdo(word)) wordClusters[0].silentOnset = true;
+      // Retain the audible h in hasdo, including lehasdo and vehasdo
+      // (Ps 33:18, 66:20 and 147:11). Other chets retain their usual IPA.
+      if (rhodesli && format === "phonemeStress" && /חַסְדּ?וֹ$/u.test(cleaned)) {
+        wordClusters.at(-4).turkishHasdo = true;
+      }
       // A whole-word spelling may preserve an Aramaic or partially pointed
       // reading. A ga'ya on its initial sounded sh'va still changes e to a.
       if (exact && this.ruleset.id === "amsterdam" && hasMark(wordClusters[0], MARKS.SHEVA) && hasMeteg(wordClusters[0])) {
@@ -3795,6 +3862,7 @@
         forceSilentInitialPrefixSheva(wordClusters);
       }
       applyForcedSilentShevas(wordClusters, word, this.ruleset);
+      if (rhodesli) applyTurkishShevas(wordClusters, cleaned, this.ruleset);
       if (ashkenazi) {
         const register = this.register || this.forPassage(word).register;
         // In prayer, the opening of Vaichulu uses a closed diphthong.

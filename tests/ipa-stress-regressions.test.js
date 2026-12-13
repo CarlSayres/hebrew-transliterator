@@ -105,7 +105,7 @@ test("BDB variant stress preserves each spelling's consonants in display and aud
           assert.deepEqual(phonemes, [expected], ref + " " + form);
         }
         for (const style of styles) {
-          const primary = word => style.forPassage(word, ref).transliterateWithAllStressMarks(word, {primaryOnly: true}).replace(/:$/u, "");
+          const primary = word => style.forPassage(word, ref).transliterateWithAllStressMarks(word, {primaryOnly: true}).replace(/[:.]$/u, "");
           assert.equal(primary(plain), primary(stressWitness(marked, style)), ref + " " + plain);
         }
       }
@@ -279,7 +279,7 @@ test("initial meteg survives the different spellings of vayehi and hayetah", () 
       if (style.id === "rhodesli" || style.id === "amsterdam") {
         const [accented, unaccented] = style.id === "amsterdam"
           ? (marked.startsWith("ו") ? ["Váyehí", "Vayehí"] : ["Háyetáh", "Hayetáh"])
-          : (marked.startsWith("ו") ? ["Váye·í", "Vaye·í"] : ["Áyetá", "Ayetá"]);
+          : (marked.startsWith("ו") ? ["Váyí", "Vayí"] : ["Áyetá", "Ayetá"]);
         assert.equal(display.normalize("NFC"), accented);
         assert.equal(t.transliterateWithStressMarks(plain).normalize("NFC"), unaccented);
         continue;

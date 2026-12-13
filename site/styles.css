@@ -1013,6 +1013,97 @@ textarea:focus {
   margin-bottom: 28px;
 }
 
+.sources-page {
+  max-width: 880px;
+  padding-inline: clamp(16px, 4vw, 52px);
+}
+
+.sources-page section {
+  margin-block: 2.25rem;
+  border-top: 3px solid var(--accent-strong);
+  scroll-margin-top: 1rem;
+}
+
+.sources-page h2 {
+  color: var(--accent-strong);
+  margin: 1rem 0;
+  font-size: 1.65rem;
+}
+
+.sources-page a:not(.site-nav-link) {
+  color: var(--accent-strong);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.sources-page a:hover {
+  color: var(--text);
+}
+
+.sources-page .section-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.3rem;
+  font-weight: 650;
+}
+
+.sources-page article {
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sources-page article:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.sources-page h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  flex-wrap: wrap;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.sources-page h3 span {
+  font-weight: 600;
+  color: var(--accent-strong);
+  font-style: italic;
+  text-wrap: balance;
+}
+
+.sources-page article p {
+  margin: 0.4rem 0 0;
+}
+
+.sources-page [lang="he"] {
+  font-size: 1.25em;
+}
+
+.sources-page .source-example {
+  text-align: center;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  margin: 0.5rem 0 0;
+}
+
+@media (max-width: 800px) {
+  .sources-page h3 span {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 460px) {
+  .site-nav {
+    gap: 10px;
+  }
+
+  .content-page {
+    padding-inline: 16px;
+  }
+}
+
 .feedback-dialog {
   width: min(620px, calc(100vw - 28px));
   max-height: min(760px, calc(100vh - 28px));
