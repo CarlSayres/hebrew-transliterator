@@ -1143,6 +1143,44 @@ textarea:focus {
   color: var(--accent-strong);
 }
 
+.sources-page .recording-guide {
+  border-top: 1px solid var(--line);
+  margin-top: 0.75rem;
+}
+
+.sources-page .recording-guide summary {
+  color: var(--accent-strong);
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.7rem 0 0.2rem;
+}
+
+.sources-page .recording-guide summary:hover {
+  color: var(--accent-hover);
+}
+
+.sources-page .recording-cues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  column-gap: 2rem;
+  padding-inline-start: 1.6rem;
+  margin-block: 0.65rem;
+}
+
+.sources-page .recording-cues li::marker {
+  font-weight: 700;
+}
+
+.sources-page .recording-cues a {
+  display: block;
+  padding-block: 0.45rem;
+}
+
+.sources-page .recording-cues span {
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: 0.35rem;
+}
+
 @media (max-width: 800px) {
   .sources-page h3 span {
     flex-basis: 100%;

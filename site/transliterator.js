@@ -382,6 +382,13 @@
         continue;
       }
       const spelling = stripTropeAndMeteg(token.value);
+      // Amsterdam reads independent כָּל as kal, except in this Kaddish
+      // phrase. Carry the qatan into the audio even if only כָּל is selected.
+      if (ruleset?.id === "amsterdam" && spelling === "כָּל" &&
+          prayerNeighbor(tokens, i, -1) === "מן" && prayerNeighbor(tokens, i, 1) === "ברכתא") {
+        token.value = token.spokenReading = normalize(token.value.replace(MARKS.QAMATS, MARKS.QAMATS_QATAN));
+        continue;
+      }
       // The Haftarah blessing leaves עוד unpointed between these two words.
       if (ruleset?.pointHaftarahOd && token.value === "עוד" &&
           prayerNeighbor(tokens, i, -1) === "ינחלו" && prayerNeighbor(tokens, i, 1) === "אחרים") {
@@ -799,7 +806,7 @@
     return tokens;
   }
 
-  function parseClusters(word) {
+  function parseClusters(word, ruleset) {
     const clusters = [];
 
     for (const char of normalize(word)) {
@@ -839,8 +846,11 @@
       clusters[1].marks = clusters[1].marks.filter(mark => mark !== "\u0592");
     }
     if (word.includes("\u0592")) {
-      const marked = clusters[editorialSegolPositions.get(stripTropeAndMeteg(word))];
+      const spelling = stripTropeAndMeteg(word);
+      const editorial = ruleset?.exceptions?.editorialShevas?.[spelling];
+      const marked = clusters[editorial?.index ?? editorialSegolPositions.get(spelling)];
       if (marked && hasMark(marked, MARKS.SHEVA)) {
+        if (editorial?.vocal && hasMark(marked, "\u0592")) marked.forceVocalSheva = true;
         marked.marks = marked.marks.filter(mark => mark !== "\u0592");
       }
     }
@@ -3047,7 +3057,10 @@
       ruleset.exceptions.stressOverrides?.[noMarks] ||
       null
     );
-    return override?.unaccentedOnly && /[\u0591-\u05ae\u05bd]/u.test(normalized) ? null : override;
+    if (!override?.unaccentedOnly) return override;
+    const stressSource = ruleset.exceptions.editorialShevas?.[cleaned]
+      ? normalized.replace("ְ֒", "ְ") : normalized;
+    return /[\u0591-\u05ae\u05bd]/u.test(stressSource) ? null : override;
   }
 
   function useRuleStressForExactWord(word, ruleset) {
@@ -3743,7 +3756,7 @@
       const options = outputOptions(this.ruleset);
       if (this.ruleset.family === "Ashkenazi") words = words.map((word, i) =>
         this.ashkenaziReading(members[i]?.spokenReading || word));
-      const clusterGroups = words.map((word) => parseClusters(word));
+      const clusterGroups = words.map((word) => parseClusters(word, this.ruleset));
       const readings = words.map((word, index) => repairMissingHolamMalei(clusterGroups[index], word));
       // A maqaf suppresses the independent accent, but a Southern segol
       // keeps the vowel quality of the word (חֶסֶד־ vs. standalone חֶסֶד).
@@ -3831,7 +3844,7 @@
       const ashkenazi = this.ruleset.family === "Ashkenazi";
       const original = word;
       if (ashkenazi && !clusters) word = this.ashkenaziReading(word);
-      const wordClusters = clusters || parseClusters(word);
+      const wordClusters = clusters || parseClusters(word, this.ruleset);
       if (prefixBoundary && this.ruleset.exceptions.levShalemPrefixBoundaries && wordClusters[prefixBoundary.index]) {
         wordClusters[prefixBoundary.index].separatePrefix = prefixBoundary.separate;
       }

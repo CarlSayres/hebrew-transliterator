@@ -22,6 +22,57 @@ test("the Amsterdam Kaddish preserves the stressed vowel and adds exactly one un
     ["ʃe.ˈme.he", "ʃe.me.he.ʁa.ˈba", "mal.ˈka.ha", "to.ˈʁa", "ˈpi.hi", "e.ˈlo.a.ha"]);
 });
 
+test("Amsterdam Kaddish keeps the closed syllables and the High Holiday repetition in display and speech", () => {
+  const text = "פּוּרְ֒קָנֵהּ עָלְ֒מַיָּא לְעֵלָּא וּלְ֒עֵֽלָּא מִן כָּל בִּרְ֒כָתָא";
+  assert.equal(display.transliterateWithStressMarks(text).normalize("NFC"),
+    "Purkané-he ngalmayá lengéla ulengéla min kol birkhatá");
+  assert.equal(display.transliterate(text), "Purkane-he ngalmaya lengela ulengela min kol birkhata");
+  assert.deepEqual(ipa(text), ["puʁ.ka.ˈne.he", "ŋal.ma.ˈja", "le.ˈŋe.la", "u.le.ˈŋe.la", "ˈmin", "ˈkol", "biʁ.xa.ˈta"]);
+  for (const [word, spelling, phoneme] of [
+    ["פּוּרְקָנֵהּ", "Purkané-he", "puʁ.ka.ˈne.he"],
+    ["פּוּרְקָנֵה", "Purkanéh", "puʁ.ka.ˈne"],
+    ["עָלְמַיָא", "Ngalmayá", "ŋal.ma.ˈja"],
+    ["לְעֵילָא", "Lengéla", "le.ˈŋe.la"],
+    ["לְעֵילָּא", "Lengéla", "le.ˈŋe.la"],
+    ["וּלְעֵלָּא", "Ul·ngéla", "ul.ˈŋe.la"],
+    ["וּלְעֵילָא", "Ul·ngéla", "ul.ˈŋe.la"],
+    ["וּלְ֒עֵלָּא", "Ulengéla", "u.le.ˈŋe.la"]
+  ]) {
+    assert.equal(display.transliterateWithStressMarks(word).normalize("NFC"), spelling, word);
+    assert.deepEqual(ipa(word), [phoneme], word);
+  }
+  assert.deepEqual(ipa("בְּעָלְמָא בַּעֲגָלָא"), ["be.ŋal.ˈma", "ba.ŋa.xa.ˈla"]);
+});
+
+test("Amsterdam prayer defaults respect the written vowel, dagesh and explicit accent", () => {
+  for (const [word, spelling, phoneme] of [
+    ["הַגָּפֶן", "Hagáfen", "ha.ˈga.fen"],
+    ["הַגָפֶן", "Hacháfen", "ha.ˈxa.fen"],
+    ["הַגֶּפֶן", "Hagéfen", "ha.ˈge.fen"],
+    ["לְאֹרֶךְ", "Le·órekh", "le.ˈʔo.ʁex"],
+    ["לְאוֹרֶךְ", "Le·órekh", "le.ˈʔo.ʁex"],
+    ["הַגָּפֶֽן", "Hagafén", "ha.ga.ˈfen"],
+    ["לְעֵלָּֽא", "Lengelá", "le.ŋe.ˈla"],
+    ["לְאֹרֶ֥ךְ", "Le·orékh", "le.ʔo.ˈʁex"]
+  ]) {
+    assert.equal(display.transliterateWithStressMarks(word).normalize("NFC"), spelling, word);
+    assert.deepEqual(ipa(word), [phoneme], word);
+  }
+});
+
+test("Amsterdam min kol birkhata keeps its reading when selected without changing other independent kal", () => {
+  const text = "מִן כָּל בִּרְכָתָא כָּל נִדְרֵי";
+  const { text: latin, segments } = display.transliterateWithAlignment(text, "stressMarks");
+  assert.equal(latin.normalize("NFC"), "Min kol birkhatá kal nidré");
+  assert.deepEqual(ipa(text), ["ˈmin", "ˈkol", "biʁ.xa.ˈta", "ˈkal", "nid.ˈʁe"]);
+  const start = text.indexOf("כָּל");
+  assert.deepEqual(ipa(speech.selectedOrAll(text, { start, end: start + "כָּל".length }, segments)), ["ˈkol"]);
+  const target = latin.indexOf("kol");
+  assert.deepEqual(ipa(speech.sourceForTargetSelection(text, segments, { start: target, end: target + 3 })), ["ˈkol"]);
+  assert.equal(ipa("מִן כָּל הָעַמִּים")[1], "ˈkal");
+  assert.equal(ipa("כָּל בִּרְכָתָא")[0], "ˈkal");
+});
+
 test("Amsterdam distinguishes bet from vav, soft from hard gimel, and ayin from nun plus gimel", () => {
   const source = "גַּם גַם לֵב וָו שְׁמַע עוֹלָם יַעֲקֹב וְאָהַבְתָּ";
   assert.deepEqual(ipa(source), ["ˈgam", "ˈxam", "ˈleb", "ˈvav", "ʃe.ˈmaŋ", "ŋo.ˈlam", "ja.ŋa.ˈkob", "ve.ʔa.hab.ˈta"]);

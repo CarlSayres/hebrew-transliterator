@@ -1043,13 +1043,32 @@
   Object.assign(amsterdam.exceptions.exactWords, normalizeLookup({
     "גדֶל": "chodel", "גּדֶל": "godel", "מִשְׂגָּב": "misgab",
     "בְּעָלְמָא": "bengalma", "וּלְעָלְמֵי": "ulngalmei",
-    "עָלְמַיָּא": "ngalmaya", "עָלְ֒מַיָּא": "ngalemaya",
+    "עָלְמַיָּא": "ngalmaya", "עָלְ֒מַיָּא": "ngalmaya", "עָלְמַיָא": "ngalmaya",
     "עָרְבָה": "ngarbah", "וְעָרְבָה": "vengarbah",
     "בַדֹנָי": "Badonai"
   }));
   Object.assign(amsterdam.exceptions.niqqudless, {
     "טוב": "tob", "עושה": "ngoseh", "יעקב": "yangakob", "וביהוה": "ubadonai"
   });
+  // Amsterdam Kaddish closes pur- in both the shuruk and kubutz spellings.
+  Object.assign(amsterdam.exceptions.silentShevaByWord, normalizeLookup({
+    "פּוּרְקָנֵהּ": [2], "פֻּרְקָנֵהּ": [1], "פּוּרְקָנֵה": [2]
+  }));
+  // In these editions the sign over the sh'va is editorial. Only the
+  // repeated High Holiday ulengéla sounds that sh'va in the Amsterdam reading.
+  amsterdam.exceptions.editorialShevas = normalizeLookup({
+    "פּוּרְקָנֵהּ": { index: 2 }, "פֻּרְקָנֵהּ": { index: 1 },
+    "עָלְמַיָּא": { index: 1 }, "עָלְמַיָא": { index: 1 },
+    "וּלְעֵלָּא": { index: 1, vocal: true }
+  });
+  // Supply the prayer accent only when the reader's text leaves it out.
+  for (const word of [
+    "הַגָּפֶן", "הַגָפֶן", "לְאֹרֶךְ", "לְאוֹרֶךְ",
+    "לְעֵלָּא", "לְעֵלָא", "לְעֵילָא", "לְעֵילָּא",
+    "וּלְעֵלָּא", "וּלְעֵלָא", "וּלְעֵילָא", "וּלְעֵילָּא"
+  ]) {
+    amsterdam.exceptions.stressOverrides[word.normalize("NFD")] = { vowelFromEnd: 2, unaccentedOnly: true };
+  }
   // Align inherited spellings such as Eloheinu with the Amsterdam tzere-yod
   // used by the letter rules in ngalénu.
   for (const table of [amsterdam.exceptions.exactWords, amsterdam.exceptions.niqqudless]) {

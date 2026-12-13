@@ -44,6 +44,10 @@ The [CCAR Press Style Guide](https://dhjhkxawhe8q4.cloudfront.net/ccar-press-wp/
 
 #### Amsterdam pronunciation and audio
 
+In the [Amsterdam recordings](https://hebrewtransliterator.com/sources#amsterdam), the first syllable closes in *purkané-he* and *ngalmayá*, including spellings with an editorial sign over the sh’va. In the High Holiday repetition the sign on the lamed in וּלְ֒עֵֽלָּא indicates an audible vowel in *ulengéla*. It adds no stress. Unaccented forms default to *lengéla*, *hagáfen* and *le·órekh*. Written stress takes precedence. The segol spelling remains *hagéfen*.
+
+The Kaddish phrase מִן כָּל בִּרְכָתָא reads *min kol birkhatá*. Both neighbors identify this exception to independent *kal*. Selecting just the middle word for audio preserves its contextual pronunciation.
+
 The Amsterdam Kaddish excerpt reads *viyamlíkh malkhuté-he, viyatzmáḥ purkané-he, vikaréb meshiḥé-he*. The echo follows the Hebrew accent. An initial vocal sh’va before consonantal yod gives *i*, as in *biyóm*. The *e* remains before a yod already pointed with hiriq, as in *beyisra·él*. A meteg on a sounded sh’va gives *a*. Tzere has a fixed *e* in words such as *Elohénu* and *ngalénu*. [Amsterdam Kaddish recording and pronunciation notes](https://www.youtube.com/watch?v=LwmuaYW6U8Q)
 
 Ordinary qamatz in independent, unprefixed כָּל gives *kal*, as in *Kal Nidre* and *kal ngatzmotái*. Prefixed forms take *o*, as in מִכָּל *mikól* in the Torah blessing and בְּכָל *bekhól*. Before maqaf, כָּל־ gives *kol*. An explicitly printed qamatz qatan still gives *o*. The noon prayer reads *tzahoráyim*. [Amsterdam notes on Kal Nidre](https://chazzanut-esnoga.org/SITE-PIG-2025-UTF8/high_festivals/Kal%20Nidere%20or%20Kol%20Nidre.pdf) · [Leoni, p. 201, document 2](https://doi.org/10.3989/sefarad.2008.v68.i1.461) · [Description of Western Sephardi Hebrew](https://en.wikipedia.org/wiki/Spanish_and_Portuguese_Jews#Hebrew)
