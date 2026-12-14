@@ -99,6 +99,19 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     assert.equal(await page.locator("#listen .recording-link").getAttribute("href"),
       "https://www.templeharshalom.org/wp-content/uploads/2021/09/Cantor-Anna-Berman-Shalom-Aleichem.mp3");
     assert.equal(await page.locator('#mishkan-tefilah a[href$=".mp3"]').count(), 2);
+    await page.getByRole("link", { name: "two readings of Psalm 95" }).click();
+    assert.equal(new URL(page.url()).hash, "#turkish-rhodesli");
+    const turkish = page.locator("#turkish-rhodesli");
+    const summaries = await turkish.locator("summary").all();
+    assert.equal(summaries.length, 4);
+    for (const summary of summaries) await summary.click();
+    const tracks = await turkish.locator("a").evaluateAll(links => links
+      .filter(a => a.hostname === "soundcloud.com" || /\.(mp3|m4a)$/.test(a.pathname))
+      .map(a => [a.origin + a.pathname, a.hash]));
+    assert.equal(new Set(tracks.map(([url]) => url)).size, 26);
+    assert.deepEqual(tracks.filter(([url]) => url.includes("Mizmor-95")).map(([, cue]) => cue),
+      ["#t=20", "#t=37", "#t=32", "#t=56"]);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     await page.getByRole("link", { name: "compare Kaddish melodies from Amsterdam" }).click();
     assert.equal(new URL(page.url()).hash, "#amsterdam");
     const guides = page.locator("#amsterdam details");

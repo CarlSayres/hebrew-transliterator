@@ -353,6 +353,16 @@
         token.value = token.value.replace("\u0592", "");
         continue;
       }
+      // In Ha Lahma Anya the two invitations have kal. Give the selected
+      // word its own reading so it stays distinct from kol in the same audio.
+      if (ruleset?.id === "rhodesli" && stripTropeAndMeteg(token.value) === "כָּל") {
+        const gap = tokens[i + 1], next = tokens[i + 2];
+        if (next?.type === "hebrew" && (gap.type === "maqaf" || /^\s+$/u.test(gap.value)) &&
+            /^דִּ?(?:כְפִין|צְרִיךְ)$/u.test(stripTropeAndMeteg(next.value))) {
+          token.value = token.spokenReading = token.value.replace(MARKS.QAMATS, MARKS.PATAH);
+          continue;
+        }
+      }
       // Prayer editions sometimes encode holam as a sin dot on another
       // consonant (עׂז, כָּמׂכָה). Keep a pointed vowel or sh'va; leave a
       // dot beside an undotted shin ambiguous.
@@ -3865,10 +3875,10 @@
         hasMark(wordClusters[kaf], MARKS.QAMATS);
       if (amsterdamKol) exact = null;
       const showFinal = (rhodesli || this.ruleset.id === "amsterdam") && format === "stressMarks" && !nonfinal;
-      // Retain the audible h in hasdo, including lehasdo and vehasdo
-      // (Ps 33:18, 66:20 and 147:11). Other chets retain their usual IPA.
-      if (rhodesli && format === "phonemeStress" && /חַסְדּ?וֹ$/u.test(cleaned)) {
-        wordClusters.at(-4).turkishHasdo = true;
+      // Keep a light h in hasdo with or without vav, including lehasdo
+      // and vehasdo. On dalet alone, normalized holam precedes dagesh.
+      if (rhodesli && format === "phonemeStress" && /חַסְד(?:\u05bc?וֹ|\u05b9\u05bc?)$/u.test(cleaned)) {
+        wordClusters.findLast(cluster => cluster.base === "ח").turkishHasdo = true;
       }
       // A whole-word spelling may preserve an Aramaic or partially pointed
       // reading. A ga'ya on its initial sounded sh'va still changes e to a.

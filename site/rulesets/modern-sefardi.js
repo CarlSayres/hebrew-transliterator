@@ -1004,6 +1004,7 @@
   Object.assign(rhodesli.exceptions.exactWords, normalizeLookup({
     "לְעוֹלָם": "le·olam", "לְעֹלָם": "le·olam", "בְּשֵׁם": "beshem",
     "וְהוּא": "ve·u", "וַיְהִי": "vayi", "יָהּ": "Ya", "יָּהּ": "Ya",
+    "עָלְ֒מַיָּא": "almaya", "עָלְמַיָא": "almaya",
     "שְׁתַּיִם": "shetayim", "מְנָת": "menat", "קֹרִאים": "korim",
     "אֱלוֹהִים": "Elo·im", "אֱלוֹהֵינוּ": "Eloenu", "אֱלֹהֵנוּ": "Eloenu", "אֱלוֹהֵנוּ": "Eloenu"
   }));
@@ -1011,11 +1012,17 @@
     "לְמָעְלָה": [1], "כּוֹנָנְתָּה": [2]
   }));
   Object.assign(rhodesli.exceptions.silentShevaByWord, normalizeLookup({
+    "פּוּרְקָנֵהּ": [2], "פּוּרְקָנֵה": [2],
     "אַשְׁרֵי": [1], "בַּלְאֻמִּים": [1], "לִפְנֵי": [1], "לְמָעְלָה": [2],
     "הַלְעוֹלָם": [1], "הַלְעוֹלָמִים": [1], "יְשַׂגֶּבְךָ": [3], "יְשַׁבְּחוּנְךָ": [5],
     "לַקְרָב": [1], "לַשְׁפַנִּים": [1], "שֶׁיְשַׁלֶּם": [1],
     "תָּגֵלְנָה": [2], "וַתָּגֵלְנָה": [3], "תַּעֲבֹרְנָה": [3], "כּוֹנָנְתָּה": [3]
   }));
+  // The printed sign over the sh'va in Kaddish is not a secondary stress.
+  rhodesli.exceptions.editorialShevas = normalizeLookup({
+    "פּוּרְקָנֵהּ": { index: 2 }, "פּוּרְקָנֵה": { index: 2 }, "פֻּרְקָנֵהּ": { index: 1 },
+    "עָלְמַיָּא": { index: 1 }, "עָלְמַיָא": { index: 1 }
+  });
   // Nun belongs to the stem in these forms, unlike the -nu of anahnu.
   rhodesli.exceptions.vocalShevaByWord = normalizeLookup({
     "טָמְנוּ": [1], "נָתְנוּ": [1], "שָׁכְנוּ": [1], "וַיֵּרָגְנוּ": [3],
@@ -1025,7 +1032,8 @@
     rhodesli.exceptions.stressOverrides[word.normalize("NFD")] = { vowelFromEnd: 2, unaccentedOnly: true };
   }
   // The qere has three syllables even when its written abbreviation has no vowels.
-  for (const name of ["יהוה", "ליהוה", "יי", "אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי", "בְּשֵׁם", "וְהוּא"]) {
+  for (const name of ["יהוה", "ליהוה", "ביהוה", "ויהוה", "כיהוה", "מיהוה", "יי",
+    "אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי", "בְּשֵׁם", "וְהוּא"]) {
     rhodesli.exceptions.stressOverrides[name.normalize("NFD")] = { vowelFromEnd: 1 };
   }
 

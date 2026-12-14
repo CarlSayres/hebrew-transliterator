@@ -56,9 +56,13 @@ Listen and Download use the Hebrew voice for the reviewed Kaddish excerpt and th
 
 #### Stress and audio in Turkish & Rhodesli
 
-Sevivon’s [Turkish Teilim](https://sevivon.com/images/stories/dokumanlar/teilim-iPad.pdf#page=65) supplies the spellings for all 150 Psalms. With optional accents, the Hallel lines read *Odú l’Adonáy ki tov, ki leolám hasdó* and *Barúh abá beşém Adonáy*. Pronounce the initial /h/ in *hasdó* and keep it after a prefix, as in *lehasdó* and *vehasdó*. The chet and khaf controls change spelling only.
+Sevivon’s [Turkish Teilim](https://sevivon.com/images/stories/dokumanlar/teilim-iPad.pdf#page=65) supplies the spellings for all 150 Psalms. With optional accents, the Hallel lines read *Odú l’Adonáy ki tov, ki leolám hasdó* and *Barúh abá beşém Adonáy*. Use a light /h/ for the chet in both חַסְדּוֹ and חַסְדֹּ (*hasdó*). Keep that sound after a prefix, as in *lehasdó* and *vehasdó*. The chet and khaf controls change spelling only.
 
 Use Turkish dotted capital *İ* and capital *Ş*. Write initial *TS* where the book capitalizes tsadi. A diphthong ends in *y* (*Adonay*), while separate vowels keep *i* (*reşaim*). Preserve the syllable boundaries internally when removing the printed separators. Print a space at a maqaf except in *AleluYa*. Keep both halves selectable and read the group as a single unit.
+
+In Kaddish, read *purkané* and *almayá* with a closed first syllable, including when a siddur puts a small segol over the sh’va. In the two invitations in Ha Laḥma Anya, read *kal dihfín* and *kal ditsríh*. Keep *kol* in *min kol birhatá* and where the text explicitly marks a kamatz katan. A selection of *kal* alone keeps the reading from the phrase.
+
+With stress marks enabled, show the final accent in *b’Adonáy*, *v’Adonáy*, *k’Adonáy*, *meAdonáy* and *l’Adonáy*.
 
 The book distinguishes *yomeru*, *tamenú* and *natenú* from forms ending in the suffix *-nu*. A meteg on initial shuruk leaves the following sh’va silent. Read *vayi*, *lamnatseah* and *amlamed*. Before hataf kamatz, use the sequence *ao*, as in *tsaorayim* and *aolo*. Compare *şamereni* in Psalm 16:1 with *şomreni* in Psalm 17:8, and *şamera* in Psalm 86:2 with *hofşi* in Psalm 88:6.
 

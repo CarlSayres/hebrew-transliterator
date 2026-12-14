@@ -65,6 +65,16 @@ test("Rhodesli Hallel matches the approved display, synthesis spelling and IPA",
   ]);
 });
 
+test("Turkish & Rhodesli keep the light h in both spellings of hasdo and after prefixes", () => {
+  const source = "כִּי לְעוֹלָם חַסְדּוֹ, כִּי לְעוֹלָם חַסְדֹּ.";
+  assert.equal(display.transliterateWithStressMarks(source).normalize("NFC"), "Ki leolám hasdó, ki leolám hasdó.");
+  assert.deepEqual(audio(source).lexicon.map(entry => entry.phoneme), ["ki", "le.o.ˈlam", "has.ˈdo", "has.ˈdo"]);
+  for (const [word, expected] of [
+    ["חַסְדֹ", "has.ˈdo"], ["לְחַסְדֹּֽ", "le.has.ˈdo"], ["וְ֝חַסְדֹּ֗", "ve.has.ˈdo"],
+    ["בְּחַסְדֹּ", "be.has.ˈdo"], ["כִּי־חַסְדֹּ", "ki.has.ˈdo"], ["חַסְדֶּךָ", "xas.ˈde.xa"]
+  ]) assert.equal(audio(word).lexicon[0].phoneme, expected, word);
+});
+
 test("pointing, cantillation, source selection and maqaf retain the Rhodesli readings", () => {
   const source = "הֹד֣וּ לַיהֹוָ֣ה כִּי־ט֑וֹב כִּ֖י לְעֹלָ֣ם חַסְדּֽוֹ׃";
   const aligned = display.transliterateWithAlignment(source, "stressMarks", "Psalms 118:1");
@@ -126,6 +136,49 @@ test("Turkish divine names keep o and i separate and use plain tzere even in inh
   assert.equal(display.transliterateWithStressMarks("אֲדֹנָי יהוה").normalize("NFC"), "Adonáy Eloím");
   assert.equal(display.transliterateWithStressMarks("אֵין כֵּאלֹהֵינוּ").normalize("NFC"), "En Keloénu");
   assert.deepEqual(audio("וַֽיְהִ֖י הָֽיְתָ֖ה").lexicon.map(e => e.phoneme), ["ˌva.ˈji", "ˌa.je.ˈta"]);
+});
+
+test("Turkish Kaddish closes pur- and al- across prayer-book spellings", () => {
+  for (const [words, marked, ipa] of [
+    [["פּוּרְקָנֵהּ", "פּוּרְ֒קָנֵהּ", "פּוּרְקָנֵה", "פֻּרְקָנֵהּ", "פֻּרְקָנֵיהּ"], "Purkané", "puʁ.ka.ˈne"],
+    [["עָלְמַיָּא", "עָלְ֒מַיָּא", "עָלְמַיָא", "עָלְ֒מַיָא"], "Almayá", "al.ma.ˈja"],
+    [["עֵלְמָיֵֽא"], "Elemayé", "ʔe.le.ma.ˈje"] // Ezra 4:9
+  ]) {
+    for (const word of words) {
+      assert.equal(display.transliterateWithStressMarks(word).normalize("NFC"), marked, word);
+      assert.equal(display.transliterate(word), marked.normalize("NFD").replace(/\u0301/gu, ""), word);
+      assert.equal(audio(word).lexicon[0].phoneme, ipa, word);
+    }
+  }
+  assert.equal(audio("עָֽלְמַיָּֽא").lexicon[0].phoneme, "ˌal.ma.ˈja");
+});
+
+test("Turkish Ha Lahma Anya keeps kal distinct from kol in the same audio and in selections", () => {
+  const source = "כָּל דִכְפִין, כָּל דִצְרִיךְ. מִן כָּל בִּרְכָתָא";
+  const { text, segments } = display.transliterateWithAlignment(source, "stressMarks");
+  assert.equal(text.normalize("NFC"), "Kal dihfín, kal ditsríh. Min kol birhatá");
+  assert.equal(display.transliterate(source), "Kal dihfin, kal ditsrih. Min kol birhata");
+  assert.deepEqual(audio(source).lexicon.map(e => e.phoneme),
+    ["ˈkal", "dix.ˈfin", "dit͡s.ˈʁix", "ˈmin", "ˈkol", "biʁ.xa.ˈta"]);
+  for (const [index, phoneme] of [[0, "ˈkal"], [2, "ˈkal"], [5, "ˈkol"]]) {
+    const { sourceStart: start, sourceEnd: end } = segments[index];
+    assert.equal(source.slice(start, end), "כָּל");
+    assert.equal(audio(speech.selectedOrAll(source, { start, end }, segments)).lexicon[0].phoneme, phoneme);
+  }
+  assert.equal(display.transliterate("כׇּל דִכְפִין. כָּל. דִצְרִיךְ. כָּל־יִשְׂרָאֵל"), "Kol dihfin. Kol. Ditsrih. Kol Yisrael");
+  assert.equal(audio("כָּל־דִּכְפִין").lexicon[0].phoneme, "kal.dix.ˈfin");
+  assert.equal(audio("כׇּל דִצְרִיךְ").lexicon[0].phoneme, "ˈkol");
+});
+
+test("Turkish prefixed divine names display the final accent already heard in speech", () => {
+  for (const source of ["אֵל בַּֽיהֹוָ֑ה וַֽיהֹוָ֞ה כַּיהֹוָ֥ה מֵיְהֹוָ֖ה לַיהוָה", "אֵל ביהוה ויהוה כיהוה מיהוה ליהוה"]) {
+    assert.equal(display.transliterateWithStressMarks(source).normalize("NFC"),
+      "El b’Adonáy v’Adonáy k’Adonáy meAdonáy l’Adonáy");
+    assert.equal(display.transliterate(source), "El b’Adonay v’Adonay k’Adonay meAdonay l’Adonay");
+    assert.deepEqual(audio(source).lexicon.map(e => e.phoneme),
+      ["ˈel", "ba.do.ˈnaj", "va.do.ˈnaj", "ka.do.ˈnaj", "me.ʔa.do.ˈnaj", "la.do.ˈnaj"]);
+  }
+  assert.equal(display.transliterateWithStressMarks("בַיהוָה אֲדֹנָי").normalize("NFC"), "Vadonáy Eloím");
 });
 
 test("mappiq keeps the furtive patach and neither adds h nor echoes a vowel in Kaddish", () => {
