@@ -282,8 +282,8 @@ test("initial meteg survives the different spellings of vayehi and hayetah", () 
         assert.equal(t.transliterateWithStressMarks(plain).normalize("NFC"), marked.startsWith("ו") ? "Vayehí" : "Hayetá");
         continue;
       }
-      if (style.id === "rhodesli" || style.id === "amsterdam") {
-        const [accented, unaccented] = style.id === "amsterdam"
+      if (["rhodesli", "amsterdam", "london"].includes(style.id)) {
+        const [accented, unaccented] = style.id !== "rhodesli"
           ? (marked.startsWith("ו") ? ["Váyehí", "Vayehí"] : ["Háyetáh", "Hayetáh"])
           : (marked.startsWith("ו") ? ["Váyí", "Vayí"] : ["Áyetá", "Ayetá"]);
         assert.equal(display.normalize("NFC"), accented);

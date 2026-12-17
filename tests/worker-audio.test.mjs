@@ -398,6 +398,22 @@ test("Turkish & Rhodesli sends silent heh to Hila and skips older cached Sefaria
   assert.ok(state.azureBodies[1].includes(text));
 });
 
+test("London uses Hila for its own Aleinu and Kaddish readings and reuses the recording", async () => {
+  const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
+  const reader = new Transliterator(speech.speechRuleset(HebrewRulesets.london, "e"));
+  const { text, lexicon } = speech.prepareSpeech("עָלֵינוּ שָׂמָנוּ פֻּרְקָנֵהּ", reader);
+  const request = () => audioRequest("sefaria", text, "Siddur", lexicon, "e", "london");
+  const state = makeEnv();
+  assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "MISS");
+  assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "HIT");
+  assert.equal(state.azureCalls, 1);
+  assert.match(state.azureBodies[0], /he-IL-HilaNeural/);
+  const pls = [...state.bucket.objects].find(([key]) => key.startsWith("debug/lexicons/"))[1].body;
+  for (const sound of ["ʔa.ˈle.nu", "sa.ˈma.nu", "puʁ.ka.ˈneh"]) {
+    assert.ok(pls.includes(`<phoneme>${sound}</phoneme>`));
+  }
+});
+
 test("Amsterdam uses the reviewed Shema clip and selects a nasal-capable voice for other ayins", async () => {
   const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
   const reader = new Transliterator(speech.speechRuleset(HebrewRulesets.amsterdam, "e"));

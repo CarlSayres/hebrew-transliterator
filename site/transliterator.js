@@ -392,11 +392,12 @@
         continue;
       }
       const spelling = stripTropeAndMeteg(token.value);
-      // Amsterdam reads independent כָּל as kal, except in this Kaddish
-      // phrase. Carry the qatan into the audio even if only כָּל is selected.
-      if (ruleset?.id === "amsterdam" && spelling === "כָּל" &&
+      // London has min kal here, Amsterdam min kol. Give the selected
+      // word a distinct audio spelling even if both vowels occur together.
+      if ((ruleset?.id === "amsterdam" || ruleset?.id === "london") && spelling === "כָּל" &&
           prayerNeighbor(tokens, i, -1) === "מן" && prayerNeighbor(tokens, i, 1) === "ברכתא") {
-        token.value = token.spokenReading = normalize(token.value.replace(MARKS.QAMATS, MARKS.QAMATS_QATAN));
+        const vowel = ruleset.id === "london" ? MARKS.PATAH : MARKS.QAMATS_QATAN;
+        token.value = token.spokenReading = normalize(token.value.replace(MARKS.QAMATS, vowel));
         continue;
       }
       // The Haftarah blessing leaves עוד unpointed between these two words.
@@ -3266,7 +3267,8 @@
           return;
         }
 
-        if (!(ruleset.id === "syrian" && previous?.base === "ע") &&
+        // A pronounced ayin starts the shuruk syllable (khir·utéh).
+        if (!((ruleset.id === "syrian" || (ruleset.id === "london" && forIPA)) && previous?.base === "ע") &&
             startsShurukAfterSilentGutturalAndClosedConsonant(clusters, index, output)) {
           add(options.vowelSeparator);
         } else if (
@@ -3886,16 +3888,18 @@
       let exact = this.ruleset.exceptions.exactWords[normalized] || this.ruleset.exceptions.exactWords[cleaned];
       const rhodesli = this.ruleset.id === "rhodesli";
       const amsterdam = this.ruleset.id === "amsterdam";
+      const london = this.ruleset.id === "london";
       if (rhodesli && cleaned.includes("לֺ")) {
         exact ||= this.ruleset.exceptions.exactWords[cleaned.replace("לֺ", "לֹ")];
       }
       // Render pointed forms from their letters so inherited spellings like
-      // vekhol keep Amsterdam's final stress mark and the selected khaf spelling.
+      // vekhol keep the final stress mark and the selected khaf spelling.
       const kaf = wordClusters.length - 2;
-      const amsterdamKol = amsterdam && kaf >= 0 && isKolFamilyKamatz(wordClusters, kaf) &&
+      const portugueseKol = (amsterdam || london) && kaf >= 0 && isKolFamilyKamatz(wordClusters, kaf) &&
         hasMark(wordClusters[kaf], MARKS.QAMATS);
-      if (amsterdamKol) exact = null;
-      const showFinal = (rhodesli || amsterdam || this.ruleset.id === "syrian") && format === "stressMarks" && !nonfinal;
+      if (portugueseKol) exact = null;
+      const showFinal = (rhodesli || amsterdam || london || this.ruleset.id === "syrian") &&
+        format === "stressMarks" && !nonfinal;
       // Keep a light h in hasdo with or without vav, including lehasdo
       // and vehasdo. On dalet alone, normalized holam precedes dagesh.
       if (rhodesli && format === "phonemeStress" && /חַסְד(?:\u05bc?וֹ|\u05b9\u05bc?)$/u.test(cleaned)) {
@@ -3981,8 +3985,8 @@
       applyForcedKamatzGadol(wordClusters, word, this.ruleset);
       applyForcedKamatzKatan(wordClusters, word, this.ruleset);
       // Only independent, unprefixed כָּל takes the Amsterdam reading kal.
-      if (amsterdamKol) {
-        const independentKal = kaf === 0 && !nonfinal;
+      if (portugueseKol) {
+        const independentKal = amsterdam && kaf === 0 && !nonfinal;
         wordClusters[kaf].forceKamatzKatan = !independentKal;
         wordClusters[kaf].forceKamatzGadol = independentKal;
       } else if (amsterdam && /צָּ?הֳר[ַָ]יִם$/u.test(cleaned)) {

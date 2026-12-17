@@ -78,6 +78,7 @@ test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva
     modernSefardi: "Kideshanu hashevi·i halva·atam",
     rhodesli: "Kideşanu aşevii alvaatam",
     amsterdam: "Kideshanu hashebingi halva·atam",
+    london: "Kideshanu hashevi·i halva·atam",
     syrian: "Qideshanu hashebiʿi halva·atam",
     levShalem: "Kid'shanu ha-sh'vi·i halva·atam",
     mishkanTefilah: "Kid'shanu hash'vi-i halvaatam",

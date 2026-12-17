@@ -602,7 +602,7 @@ export async function handleAudio(request, env) {
   const isCurrentPayload = payload?.schemaVersion === 2 &&
     keys.length === 6 && keys[0] === "lexicon" && keys[1] === "schemaVersion" &&
     keys[2] === "sourceRef" && keys[3] === "sourceType" && keys[4] === "text" && keys[5] === "tzere";
-  const isProfilePayload = payload?.schemaVersion === 3 && ["rhodesli", "amsterdam", "syrian", "ashkenazi"].includes(payload.pronunciationProfile) &&
+  const isProfilePayload = payload?.schemaVersion === 3 && ["rhodesli", "amsterdam", "london", "syrian", "ashkenazi"].includes(payload.pronunciationProfile) &&
     keys.join(",") === "lexicon,pronunciationProfile,schemaVersion,sourceRef,sourceType,text,tzere";
   const text = speech.speakableHebrewOnly(payload?.text, Array.isArray(payload?.lexicon) ? payload.lexicon : [], { joinUnlistedMaqaf: false });
   const sourceRef = cleanSefariaReference(payload?.sourceRef);

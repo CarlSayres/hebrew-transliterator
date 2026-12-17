@@ -662,6 +662,7 @@
   // Prayer spellings with stress attested in MAM or parallel siddur editions.
   // Use as a fallback when the source supplies no locating accent.
   const prayerPenultimateStress = Object.fromEntries(`
+עָשָׂנוּ שָׂמָנוּ
 וַיָּרׇץ וַיָּקׇץ
 וַיְזָתָא
 מַתִּתְיָהוּ חִזְקִיָּהוּ לְחִזְקִיָּהוּ בְּנָיָהוּ
@@ -1058,33 +1059,58 @@
   Object.assign(amsterdam.exceptions.niqqudless, {
     "טוב": "tob", "עושה": "ngoseh", "יעקב": "yangakob", "וביהוה": "ubadonai"
   });
-  // Amsterdam Kaddish closes pur- in both the shuruk and kubutz spellings.
-  Object.assign(amsterdam.exceptions.silentShevaByWord, normalizeLookup({
-    "פּוּרְקָנֵהּ": [2], "פֻּרְקָנֵהּ": [1], "פּוּרְקָנֵה": [2]
+  // The London recordings use v for vet, hard g, an e before yod and a
+  // single final h. Keep those separate from Amsterdam's consonant rules.
+  const london = clone(modernSefardi);
+  london.id = "london";
+  london.name = "Spanish and Portuguese (London)";
+  london.fixedTzere = true;
+  london.audioProfile = "london";
+  london.output.mappiqHeh = "h";
+  // Let the renderer place the ayin onset in the audio as well as the
+  // separator in print. The Aramaic -al- closes with a silent lamed sh’va.
+  for (const [word, ayin] of [["בְּעָלְמָא", 1], ["וּלְעָלְמֵי", 2]]) {
+    const key = word.normalize("NFD");
+    delete london.exceptions.exactWords[key];
+    london.exceptions.forcedKamatzGadol[key] = [ayin];
+    london.exceptions.silentShevaByWord[key] = [ayin + 1];
+  }
+  Object.assign(london.exceptions.exactWords, normalizeLookup({
+    "עָלְ֒מַיָּא": "almaya", "עָלְמַיָא": "almaya"
   }));
-  // In these editions the sign over the sh'va is editorial. Only the
-  // repeated High Holiday ulengéla sounds that sh'va in the Amsterdam reading.
-  amsterdam.exceptions.editorialShevas = normalizeLookup({
-    "פּוּרְקָנֵהּ": { index: 2 }, "פֻּרְקָנֵהּ": { index: 1 },
-    "עָלְמַיָּא": { index: 1 }, "עָלְמַיָא": { index: 1 },
-    "וּלְעֵלָּא": { index: 1, vocal: true }
-  });
-  // Supply the prayer accent only when the reader's text leaves it out.
-  for (const word of [
-    "הַגָּפֶן", "הַגָפֶן", "לְאֹרֶךְ", "לְאוֹרֶךְ",
-    "לְעֵלָּא", "לְעֵלָא", "לְעֵילָא", "לְעֵילָּא",
-    "וּלְעֵלָּא", "וּלְעֵלָא", "וּלְעֵילָא", "וּלְעֵילָּא"
-  ]) {
-    amsterdam.exceptions.stressOverrides[word.normalize("NFD")] = { vowelFromEnd: 2, unaccentedOnly: true };
+
+  for (const style of [amsterdam, london]) {
+    const exceptions = style.exceptions;
+    // Close pur- in both spellings. Some editions also put an editorial
+    // segol over this sh’va and the one in almayá.
+    Object.assign(exceptions.silentShevaByWord, normalizeLookup({
+      "פּוּרְקָנֵהּ": [2], "פֻּרְקָנֵהּ": [1], "פּוּרְקָנֵה": [2]
+    }));
+    exceptions.editorialShevas = normalizeLookup({
+      "פּוּרְקָנֵהּ": { index: 2 }, "פֻּרְקָנֵהּ": { index: 1 },
+      "עָלְמַיָּא": { index: 1 }, "עָלְמַיָא": { index: 1 }
+    });
+    // Supply the prayer accent only when the reader's text leaves it out.
+    const localAccents = style === london
+      ? ["בְּעָלְמָא", "בְּעַלְמָא", "בַּעֲגָלָא", "בַּעֲגַלָא"]
+      : ["הַגָּפֶן", "הַגָפֶן", "לְאֹרֶךְ", "לְאוֹרֶךְ"];
+    for (const word of [
+      ...localAccents,
+      "לְעֵלָּא", "לְעֵלָא", "לְעֵילָא", "לְעֵילָּא",
+      "וּלְעֵלָּא", "וּלְעֵלָא", "וּלְעֵילָא", "וּלְעֵילָּא"
+    ]) {
+      exceptions.stressOverrides[word.normalize("NFD")] = { vowelFromEnd: 2, unaccentedOnly: true };
+    }
+    // Align inherited spellings such as Eloheinu with the fixed tzere-yod.
+    for (const table of [exceptions.exactWords, exceptions.niqqudless]) {
+      for (const [word, reading] of Object.entries(table)) table[word] = reading.replaceAll("ei", "e");
+    }
+    for (const name of ["יהוה", "ליהוה", "יי", "אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי"]) {
+      exceptions.stressOverrides[name.normalize("NFD")] = { vowelFromEnd: 1 };
+    }
   }
-  // Align inherited spellings such as Eloheinu with the Amsterdam tzere-yod
-  // used by the letter rules in ngalénu.
-  for (const table of [amsterdam.exceptions.exactWords, amsterdam.exceptions.niqqudless]) {
-    for (const [word, reading] of Object.entries(table)) table[word] = reading.replaceAll("ei", "e");
-  }
-  for (const name of ["יהוה", "ליהוה", "יי", "אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי"]) {
-    amsterdam.exceptions.stressOverrides[name.normalize("NFD")] = { vowelFromEnd: 1 };
-  }
+  amsterdam.exceptions.editorialShevas["וּלְעֵלָּא".normalize("NFD")] = { index: 1, vocal: true };
+  london.exceptions.editorialShevas["בְּעָלְמָא".normalize("NFD")] = { index: 2 };
 
   // Sephardic Pizmonim Project, Hebrew Pronunciation. Inherit biblical
   // stress and Hebrew vowel classification, including kamatz katan.
@@ -1238,6 +1264,7 @@
     mishkanTefilah,
     rhodesli,
     amsterdam,
+    london,
     syrian,
     artscroll,
     litvish,

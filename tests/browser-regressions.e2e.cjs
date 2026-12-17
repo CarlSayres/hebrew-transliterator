@@ -132,6 +132,9 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     assert.equal(await page.locator(".listening-words").textContent(),
       await page.locator("#mishkan-tefilah h3 span").textContent());
     assert.equal(new Set(sources.map(([, reading]) => reading)).size, sources.length);
+    assert.equal(await page.locator("#london").count(), 1);
+    assert.equal(await page.locator("#syrian").count(), 1);
+    assert.ok(await page.locator('#london a[href*=".mp3"]').count() >= 6);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.getByRole("link", { name: "About" }).click();
     assert.equal(await page.getByRole("link", { name: "Sources" }).getAttribute("href"), "sources.html");
@@ -146,7 +149,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     const stressMarks = page.locator("#stressMarkToggle");
     assert.deepEqual(await page.locator("#styleSelect optgroup").evaluateAll(groups =>
       groups.map(group => [group.label, Array.from(group.children, option => option.textContent)])), [
-      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah", "Turkish & Rhodesli", "Spanish and Portuguese (Amsterdam)", "Syrian Sephardi"]],
+      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah", "Turkish & Rhodesli", "Spanish and Portuguese (Amsterdam)", "Spanish and Portuguese (London)", "Syrian Sephardi"]],
       ["Ashkenazi", ["ArtScroll/NCSY", "Litvish", "Eastern European", "Southern (Polish)", "Southeastern (Ukrainian)", "Western European (Southern German)"]]
     ]);
     assert.equal(await page.inputValue("#styleSelect"), "mishkanTefilah");
@@ -642,6 +645,25 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await amsterdamDownload;
     assert.equal(audioRequests.at(-1).pronunciationProfile, "amsterdam");
     assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), ["puʁ.ka.ˈne.he", "ʃe.ˈmaŋ"]);
+
+    await page.selectOption("#styleSelect", "london");
+    await page.reload();
+    assert.equal(await page.inputValue("#styleSelect"), "london");
+    assert.equal(await page.locator("#tzereOptions").isVisible(), false);
+    await editor.fill("בְּעָלְמָא פֻּרְקָנֵהּ עָשָׂנוּ שָׂמָנוּ");
+    assert.equal((await output.textContent()).normalize("NFC"), "Be·álma purkanéh asánu samánu");
+    await page.click("#speechButton");
+    await page.waitForFunction(() => document.querySelector("#speechButton").textContent === "Stop Audio");
+    assert.equal(audioRequests.at(-1).pronunciationProfile, "london");
+    assert.equal(audioRequests.at(-1).tzere, "e");
+    assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme),
+      ["be.ˈʔal.ma", "puʁ.ka.ˈneh", "ʔa.ˈsa.nu", "sa.ˈma.nu"]);
+    await page.click("#speechButton");
+    const londonRequestCount = audioRequests.length;
+    const londonDownload = page.waitForEvent("download");
+    await page.click("#speechDownloadButton");
+    await londonDownload;
+    assert.equal(audioRequests.length, londonRequestCount);
 
     await page.selectOption("#styleSelect", "syrian");
     await page.reload();
