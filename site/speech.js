@@ -364,7 +364,11 @@
     ["tz", "t͡s"], ["ts", "t͡s"], ["y", "j"], ["r", "ʁ"], ["'", "ʔ"]
   ]);
 
-  function ipaUnits(value, amsterdam = false) {
+  const syrianConsonants = new Map([
+    ["ḥ", "ħ"], ["ṭ", "tˤ"], ["ṣ", "sˤ"], ["ʿ", "ʕ"], ["gh", "ɣ"], ["r", "r"]
+  ]);
+
+  function ipaUnits(value, style = "") {
     const normalized = String(value || "")
       .normalize("NFD")
       .toLowerCase()
@@ -395,7 +399,15 @@
         index += vowel.length;
         continue;
       }
-      if (amsterdam && tail.startsWith("ng")) {
+      if (style === "syrian") {
+        const symbol = [...syrianConsonants.keys()].find(key => tail.startsWith(key));
+        if (symbol) {
+          units.push({ type: "consonant", value: syrianConsonants.get(symbol) });
+          index += symbol.length;
+          continue;
+        }
+      }
+      if (style === "amsterdam" && tail.startsWith("ng")) {
         units.push({ type: "consonant", value: "ŋ" });
         index += 2;
         continue;
@@ -495,14 +507,14 @@
     ruleset.consonants = {
       ...(ruleset.consonants || {}),
       "א": "'",
-      "ע": ruleset.id === "amsterdam" ? "ng" : "'"
+      "ע": ruleset.id === "amsterdam" ? "ng" : ruleset.id === "syrian" ? "ʿ" : "'"
     };
     ruleset.output = {
       ...(ruleset.output || {}),
       vowelSeparator: "·",
       consonantSeparator: "·",
       dashedInitialPrefixes: [],
-      doubleDageshChazak: false,
+      doubleDageshChazak: ruleset.id === "syrian",
       maqafSeparator: " "
     };
     return ruleset;
@@ -531,13 +543,17 @@
       const rendered = parts.length > 1
         ? transliterator.transliterateMaqafParts(parts, "phonemeStress", Boolean(verseEnding)).parts
         : [transliterator.transliterateWithAllStressMarks(unit + verseEnding, { forIPA: true })];
-      const syllables = rendered.map(value => syllabifyIpaUnits(ipaUnits(value, transliterator.ruleset.id === "amsterdam")));
+      const syllables = rendered.map(value => syllabifyIpaUnits(ipaUnits(value, transliterator.ruleset.id)));
       const joined = parts.length > 1 && syllables.every(part => part.length > 0);
       const partEntries = parts.map((grapheme, index) => {
         let phoneme = renderIpa(syllables[index], {
           omitPrimary: joined && index < parts.length - 1,
           preserveFinalH: transliterator.ruleset.id !== "rhodesli" && /ה[^א-ת]*\u05bc[^א-ת]*$/u.test(grapheme)
         });
+        // Whole-word readings (including divine names) bypass the consonant map.
+        if (transliterator.ruleset.id === "syrian" && grapheme.startsWith("א")) {
+          phoneme = phoneme.replace(/^([ˈˌ]?)(?=[aeiou])/u, "$1ʔ");
+        }
         if (!joined && transliterator.ruleset.id === "rhodesli" && phoneme === "ˈki" &&
             /^כִּי$/u.test(grapheme.replace(/[\u0591-\u05af\u05bd\u05bf]/gu, ""))) phoneme = "ki";
         if (transliterator.ruleset.family === "Ashkenazi" && index === 0 &&
@@ -597,14 +613,21 @@
     }).normalize("NFC");
   }
 
-  function prepareAzureHebrew(text, transliterator) {
+  function prepareSpeech(text, transliterator) {
     transliterator = transliterator.forPassage(text);
-    // Azure receives the reading itself, including when it does not match a lexicon entry.
+    // Resolve the reading before building the provider-specific pronunciation.
     const reading = spokenQereText(withoutHebrewListNumbers(text));
     const spoken = distinguishVerseEndings(azurePronunciationText(transliterator.nameReadingsForSpeech(reading)));
     const carriers = transliterator.ruleset.id === "rhodesli" ? new Map() : null;
     const lexicon = lexiconEntries(spoken, transliterator, carriers);
     let speechText = speakableHebrewOnly(spoken, lexicon);
+    if (["syrian", "ashkenazi"].includes(transliterator.ruleset.audioProfile)) {
+      // Every word for Hala or Marek needs an inline pronunciation. A partial selection
+      // can leave a consonant with just a sh'va and no speakable syllable.
+      const known = new Set(lexicon.map(entry => entry.grapheme));
+      speechText = speechText.split(" ").filter(token =>
+        known.has(token.match(/^[א-ת][א-ת\p{M}]*/u)?.[0])).join(" ");
+    }
     if (carriers?.size) {
       // Real alef words can coexist with a vowel-onset carrier (e.g. אבא).
       // Give each lexeme a distinct key so the PLS lookup remains unambiguous.
@@ -639,7 +662,8 @@
     ipaFromTransliteration,
     speechRuleset,
     lexiconEntries,
-    prepareAzureHebrew,
+    prepareSpeech,
+    prepareAzureHebrew: prepareSpeech,
     audioSourceType
   };
 });

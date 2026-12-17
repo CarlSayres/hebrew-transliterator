@@ -277,6 +277,11 @@ test("initial meteg survives the different spellings of vayehi and hayetah", () 
         continue;
       }
       assert.equal(display.replaceAll("\u0301", ""), t.transliterate(plain));
+      if (style.id === "syrian") {
+        assert.equal(display.normalize("NFC"), marked.startsWith("ו") ? "Váyehí" : "Háyetá");
+        assert.equal(t.transliterateWithStressMarks(plain).normalize("NFC"), marked.startsWith("ו") ? "Vayehí" : "Hayetá");
+        continue;
+      }
       if (style.id === "rhodesli" || style.id === "amsterdam") {
         const [accented, unaccented] = style.id === "amsterdam"
           ? (marked.startsWith("ו") ? ["Váyehí", "Vayehí"] : ["Háyetáh", "Hayetáh"])

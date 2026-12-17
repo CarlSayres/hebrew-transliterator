@@ -1,4 +1,6 @@
 import speech from "../site/speech.js";
+import { MAREK, marekSsml } from "./marek.mjs";
+import { HALA, pollyConfigured, pollyDocuments, synthesizePolly, validSyrianIpa } from "./polly.mjs";
 
 const EVENT_SCHEMA_VERSION = 3;
 const SUPPORTED_CLIENT_SCHEMA_VERSIONS = new Set([1, 2, 3]);
@@ -367,8 +369,9 @@ function validLexicon(entries, text, profile) {
       typeof entry.grapheme === "string" && entry.grapheme.length <= 100 &&
       typeof entry.phoneme === "string" && entry.phoneme.length <= 240 &&
       textWords.has(entry.grapheme.normalize("NFC")) &&
-      /^[a-z.ˈˌʔʃxʁŋ͡\u0361\-]+$/iu.test(entry.phoneme) &&
-      (profile === "amsterdam" || !entry.phoneme.includes("ŋ"));
+      (profile === "syrian" ? validSyrianIpa(entry.phoneme) :
+        /^[a-z.ˈˌʔʃxʁŋ͡\u0361\-]+$/iu.test(entry.phoneme) &&
+        (profile === "amsterdam" || !entry.phoneme.includes("ŋ")));
   });
 }
 
@@ -383,11 +386,14 @@ function isAmsterdamShema(grapheme, phoneme) {
   return phoneme === "ʃe.ˈmaŋ" && grapheme.replace(/\p{M}/gu, "") === "שמע";
 }
 
-function synthesisVoice(entries, profile) {
+function synthesisSettings(entries, profile) {
+  if (profile === "ashkenazi") return MAREK;
+  if (profile === "syrian") return HALA;
   // Hila has no /ŋ/. The approved Shema clip supplies it for the opening
   // verse. Elsewhere keep the whole passage in one voice with a native /ŋ/.
-  return profile === "amsterdam" && entries.some(({ grapheme, phoneme }) =>
+  const voice = profile === "amsterdam" && entries.some(({ grapheme, phoneme }) =>
     phoneme.includes("ŋ") && !isAmsterdamShema(grapheme, phoneme)) ? DUTCH_VOICE : AUDIO_VOICE;
+  return { voice, rate: AUDIO_RATE, rules: AUDIO_RULES_VERSION };
 }
 
 const dutchPhones = { a: "aː", e: "eː", o: "oː", x: "χ", h: "ɦ", "ʁ": "ʀ", "t͡s": "ts" };
@@ -479,16 +485,17 @@ async function sha256Hex(value) {
 }
 
 async function audioCacheKey(text, tzere, entries, profile) {
+  const { voice, rate, rules } = synthesisSettings(entries, profile);
   const identity = JSON.stringify({
     text,
     pronunciation: entries.map(({ grapheme, phoneme }) => [
-      grapheme.normalize("NFC"), wordSsml(grapheme, phoneme, profile) || phoneme
+      grapheme.normalize("NFC"), voice === MAREK.voice ? phoneme : wordSsml(grapheme, phoneme, profile) || phoneme
     ]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
-    voice: synthesisVoice(entries, profile),
-    rate: AUDIO_RATE,
+    voice,
+    rate,
     tzere,
-    rules: AUDIO_RULES_VERSION,
-    format: AZURE_OUTPUT_FORMAT
+    rules,
+    format: profile === "syrian" ? HALA : AZURE_OUTPUT_FORMAT
   });
   return `audio/${await sha256Hex(identity)}.mp3`;
 }
@@ -501,15 +508,16 @@ function audioDebugKeys(cacheKey) {
   };
 }
 
-async function storeAudioDebugArtifacts(env, cacheKey, lexicon, ssml, payload, sourceRef, voice) {
+async function storeAudioDebugArtifacts(env, cacheKey, lexicon, ssml, payload, sourceRef, { voice, rate, rules }) {
   const keys = audioDebugKeys(cacheKey);
+  const documents = Array.isArray(ssml) ? ssml : [ssml];
   const commonMetadata = {
     audioKey: cacheKey,
     sourceType: payload.sourceType,
     sefariaReference: sourceRef,
-    rules: AUDIO_RULES_VERSION,
+    rules,
     voice,
-    rate: AUDIO_RATE,
+    rate,
     tzere: payload.tzere,
     createdAt: new Date().toISOString()
   };
@@ -518,10 +526,10 @@ async function storeAudioDebugArtifacts(env, cacheKey, lexicon, ssml, payload, s
       httpMetadata: { contentType: "application/pls+xml; charset=utf-8" },
       customMetadata: { ...commonMetadata, artifact: "lexicon" }
     }),
-    env.AUDIO_BUCKET.put(keys.ssml, ssml, {
+    ...documents.map((doc, i) => env.AUDIO_BUCKET.put(i ? keys.ssml.replace(".ssml", "-" + (i + 1) + ".ssml") : keys.ssml, doc, {
       httpMetadata: { contentType: "application/ssml+xml; charset=utf-8" },
       customMetadata: { ...commonMetadata, artifact: "ssml" }
-    })
+    }))
   ]);
 }
 
@@ -570,8 +578,7 @@ export async function handleAudio(request, env) {
   if (request.method !== "POST") return response(405, { Allow: "POST" });
   const origin = request.headers.get("Origin");
   if (!origin || !ALLOWED_ORIGINS.has(origin)) return response(403);
-  if (!env.AUDIO_BUCKET || !env.AZURE_SPEECH_KEY || !env.AZURE_SPEECH_REGION) return response(503);
-  if (!/^[a-z0-9-]+$/i.test(env.AZURE_SPEECH_REGION)) return response(503);
+  if (!env.AUDIO_BUCKET) return response(503);
 
   const contentLength = Number(request.headers.get("Content-Length") || 0);
   if (contentLength > MAX_AUDIO_BODY_LENGTH) return response(413);
@@ -595,7 +602,7 @@ export async function handleAudio(request, env) {
   const isCurrentPayload = payload?.schemaVersion === 2 &&
     keys.length === 6 && keys[0] === "lexicon" && keys[1] === "schemaVersion" &&
     keys[2] === "sourceRef" && keys[3] === "sourceType" && keys[4] === "text" && keys[5] === "tzere";
-  const isProfilePayload = payload?.schemaVersion === 3 && ["rhodesli", "amsterdam"].includes(payload.pronunciationProfile) &&
+  const isProfilePayload = payload?.schemaVersion === 3 && ["rhodesli", "amsterdam", "syrian", "ashkenazi"].includes(payload.pronunciationProfile) &&
     keys.join(",") === "lexicon,pronunciationProfile,schemaVersion,sourceRef,sourceType,text,tzere";
   const text = speech.speakableHebrewOnly(payload?.text, Array.isArray(payload?.lexicon) ? payload.lexicon : [], { joinUnlistedMaqaf: false });
   const sourceRef = cleanSefariaReference(payload?.sourceRef);
@@ -609,13 +616,19 @@ export async function handleAudio(request, env) {
     (!isLegacyPayload && ((payload.sourceType === "sefaria" && !sourceRef) || (payload.sourceType === "arbitrary" && sourceRef)))
   ) return response(400);
 
+  if (payload.pronunciationProfile === "syrian") {
+    if (payload.tzere !== "e") return response(400);
+    if (!pollyConfigured(env)) return response(503);
+  } else if (!env.AZURE_SPEECH_KEY || !/^[a-z0-9-]+$/i.test(env.AZURE_SPEECH_REGION || "")) {
+    return response(503);
+  }
   const cacheKey = await audioCacheKey(text, payload.tzere, payload.lexicon, payload.pronunciationProfile);
   const job = { cacheKey, text, payload, sourceRef };
   const rateKey = request.headers.get("CF-Connecting-IP") || "unknown";
   let result;
   if (payload.sourceType === "sefaria") {
     const cached = await env.AUDIO_BUCKET.get(cacheKey);
-    if (cached?.size >= AUDIO_CUTOFF_BYTES) return response(413);
+    if (payload.pronunciationProfile !== "syrian" && cached?.size >= AUDIO_CUTOFF_BYTES) return response(413);
     const existingRefs = cached?.customMetadata?.sefariaReferences;
     if (cached && (!sourceRef || existingRefs?.split(" | ").includes(sourceRef))) {
       return audioResponse(cached.body, "HIT");
@@ -651,10 +664,12 @@ export class AudioQueue {
 }
 
 async function generateAudio({ cacheKey, text, payload, sourceRef }, env, rateKey) {
+  const profile = payload.pronunciationProfile;
+  const polly = profile === "syrian";
   if (payload.sourceType === "sefaria") {
     const cached = await env.AUDIO_BUCKET.get(cacheKey);
     if (cached) {
-      if (cached.size >= AUDIO_CUTOFF_BYTES) return response(413);
+      if (!polly && cached.size >= AUDIO_CUTOFF_BYTES) return response(413);
       const references = mergedSefariaReferences(cached.customMetadata?.sefariaReferences, sourceRef);
       if (sourceRef && references !== cached.customMetadata?.sefariaReferences) {
         const audio = await new Response(cached.body).arrayBuffer();
@@ -672,59 +687,41 @@ async function generateAudio({ cacheKey, text, payload, sourceRef }, env, rateKe
   const rateResult = await env.SPEECH_RATE_LIMITER.limit({ key: rateKey });
   if (!rateResult.success) return response(429);
 
-  const lexiconId = crypto.randomUUID();
-  const lexiconKey = `lexicons/${lexiconId}.xml`;
-  // Azure needs a server-to-server URL that does not require a browser challenge.
-  const lexiconUrl = `${AUDIO_LEXICON_ORIGIN}/api/audio/lexicon/${lexiconId}.xml`;
-  const profile = payload.pronunciationProfile;
-  const voice = synthesisVoice(payload.lexicon, profile);
-  const dutch = voice === DUTCH_VOICE;
-  const locale = dutch ? "nl-NL" : "he-IL";
-  const synthesis = dutch ? dutchSynthesis(text, payload.lexicon) : { text, lexicon: payload.lexicon };
-  // An embedded audio word still needs a valid fallback in the Hebrew PLS.
-  const entries = !dutch && profile === "amsterdam" ? synthesis.lexicon.map(entry =>
-    isAmsterdamShema(entry.grapheme, entry.phoneme) ? { ...entry, phoneme: "ʃe.ˈman" } : entry) : synthesis.lexicon;
-  const lexicon = buildLexicon(entries, locale);
-  const ssml = buildSsml(synthesis.text, lexiconUrl, dutch ? [] : payload.lexicon, profile, voice, locale);
-  await env.AUDIO_BUCKET.put(lexiconKey, lexicon, {
-    httpMetadata: { contentType: "application/pls+xml; charset=utf-8" }
-  });
+  const settings = synthesisSettings(payload.lexicon, profile);
+  const { voice, rate, rules } = settings;
   try {
-    await storeAudioDebugArtifacts(env, cacheKey, lexicon, ssml, payload, sourceRef, voice);
-  } catch {
-    console.error(JSON.stringify({ category: "audio_debug_artifact_failed", reason: "write" }));
-  }
-
-  try {
-    const azureFetch = env.AZURE_SPEECH_FETCH || fetch;
-    const azureResponse = await azureFetch(
-      `https://${env.AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`,
-      {
-        method: "POST",
-        headers: {
-          "Ocp-Apim-Subscription-Key": env.AZURE_SPEECH_KEY,
-          "Content-Type": "application/ssml+xml",
-          "X-Microsoft-OutputFormat": AZURE_OUTPUT_FORMAT,
-          "User-Agent": "HebrewTransliterator"
-        },
-        body: ssml
+    let result;
+    if (polly || profile === "ashkenazi") {
+      const documents = polly ? pollyDocuments(text, payload.lexicon) : [marekSsml(text, payload.lexicon)];
+      if (!documents?.[0]) return response(400);
+      // Bound inline expansion as well as the input, since a repeated word
+      // references one lexicon entry but repeats the entire phoneme tag.
+      if (documents.length > 20 || documents[0].length > MAX_AUDIO_BODY_LENGTH) return response(413);
+      try {
+        await storeAudioDebugArtifacts(env, cacheKey, buildLexicon(payload.lexicon, settings.locale),
+          documents, payload, sourceRef, settings);
+      } catch {
+        console.error(JSON.stringify({ category: "audio_debug_artifact_failed", reason: "write" }));
       }
-    );
-    if (!azureResponse.ok) {
-      console.error(JSON.stringify({ category: "audio_failed", status: azureResponse.status }));
-      return response(502);
+      result = polly ? await synthesizePolly(env, documents) : await requestAzure(env, documents[0]);
+    } else {
+      result = await synthesizeAzure({ cacheKey, text, payload, sourceRef, settings }, env);
     }
-    const audio = await azureResponse.arrayBuffer();
+    if (!result.ok) {
+      console.error(JSON.stringify({ category: "audio_failed", status: result.status }));
+      return response(polly && result.status === 429 ? 429 : 502);
+    }
+    const audio = await result.arrayBuffer();
     if (!audio.byteLength) return response(502);
-    if (audio.byteLength >= AUDIO_CUTOFF_BYTES) return response(413);
+    if (!polly && audio.byteLength >= AUDIO_CUTOFF_BYTES) return response(413);
     if (payload.sourceType === "sefaria") {
       try {
         await env.AUDIO_BUCKET.put(cacheKey, audio, {
           httpMetadata: { contentType: "audio/mpeg" },
           customMetadata: {
-            rules: AUDIO_RULES_VERSION,
+            rules,
             voice,
-            rate: AUDIO_RATE,
+            rate,
             tzere: payload.tzere,
             sefariaReferences: sourceRef
           }
@@ -737,6 +734,38 @@ async function generateAudio({ cacheKey, text, payload, sourceRef }, env, rateKe
   } catch (error) {
     console.error(JSON.stringify({ category: "audio_failed", reason: textDimension(error?.name, 40) }));
     return response(502);
+  }
+}
+
+async function synthesizeAzure({ cacheKey, text, payload, sourceRef, settings }, env) {
+  const { voice } = settings;
+  const lexiconId = crypto.randomUUID();
+  const lexiconKey = `lexicons/${lexiconId}.xml`;
+  // Azure needs a server-to-server URL that does not require a browser challenge.
+  const lexiconUrl = `${AUDIO_LEXICON_ORIGIN}/api/audio/lexicon/${lexiconId}.xml`;
+  const profile = payload.pronunciationProfile;
+  const dutch = voice === DUTCH_VOICE;
+  const locale = dutch ? "nl-NL" : "he-IL";
+  const synthesis = dutch ? dutchSynthesis(text, payload.lexicon) : { text, lexicon: payload.lexicon };
+  // An embedded audio word still needs a valid fallback in the Hebrew PLS.
+  const entries = !dutch && profile === "amsterdam" ? synthesis.lexicon.map(entry =>
+    isAmsterdamShema(entry.grapheme, entry.phoneme) ? { ...entry, phoneme: "ʃe.ˈman" } : entry) : synthesis.lexicon;
+  const lexicon = buildLexicon(entries, locale);
+  const ssml = buildSsml(synthesis.text, lexiconUrl, dutch ? [] : payload.lexicon, profile, voice, locale);
+  await env.AUDIO_BUCKET.put(lexiconKey, lexicon, {
+    httpMetadata: { contentType: "application/pls+xml; charset=utf-8" }
+  });
+  try {
+    await storeAudioDebugArtifacts(env, cacheKey, lexicon, ssml, payload, sourceRef, settings);
+  } catch {
+    console.error(JSON.stringify({ category: "audio_debug_artifact_failed", reason: "write" }));
+  }
+
+  try {
+    const azureResponse = await requestAzure(env, ssml);
+    // Azure may still need the temporary lexicon while streaming audio.
+    if (!azureResponse.ok) return azureResponse;
+    return new Response(await azureResponse.arrayBuffer());
   } finally {
     try {
       await env.AUDIO_BUCKET.delete(lexiconKey);
@@ -744,6 +773,24 @@ async function generateAudio({ cacheKey, text, payload, sourceRef }, env, rateKe
       console.error(JSON.stringify({ category: "audio_lexicon_cleanup_failed" }));
     }
   }
+}
+
+function requestAzure(env, ssml) {
+  const azureFetch = env.AZURE_SPEECH_FETCH || fetch;
+  return azureFetch(
+    `https://${env.AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`,
+    {
+      method: "POST",
+      redirect: "manual",
+      headers: {
+        "Ocp-Apim-Subscription-Key": env.AZURE_SPEECH_KEY,
+        "Content-Type": "application/ssml+xml",
+        "X-Microsoft-OutputFormat": AZURE_OUTPUT_FORMAT,
+        "User-Agent": "HebrewTransliterator"
+      },
+      body: ssml
+    }
+  );
 }
 
 export default {

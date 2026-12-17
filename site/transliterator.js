@@ -2968,14 +2968,14 @@
     return output;
   }
 
-  function capitalizeSentenceStarts(text, segments, turkish = false) {
+  function capitalizeSentenceStarts(text, segments, turkish = false, syrian = false) {
     let offset = 0;
     let segment = 0;
     let shouldCapitalize = true;
     let output = "";
 
     for (const char of text) {
-      if (/[a-zō]/i.test(char) || (turkish && char === "ş")) {
+      if (/[a-zō]/i.test(char) || (turkish && char === "ş") || (syrian && /[ṭṣ]/u.test(char))) {
         while (segment < segments.length && segments[segment].targetEnd <= offset) segment++;
         const generated = segment < segments.length && segments[segment].targetStart <= offset;
         const initialTs = shouldCapitalize && generated && turkish && text.startsWith("ts", offset);
@@ -2985,7 +2985,7 @@
         output += char;
         if (/[.!?:\n]/u.test(char)) {
           shouldCapitalize = true;
-        } else if (!/\s/.test(char)) {
+        } else if (!/\s/.test(char) && !(syrian && char === "ʿ")) {
           shouldCapitalize = false;
         }
       }
@@ -3228,7 +3228,7 @@
         !getVowelMark(cluster) && !hasMark(cluster, MARKS.SHEVA) && !hasMark(cluster, MARKS.DAGESH) &&
         previous && isSyllableNucleus(previous) && !hasShuruk(clusters[index + 1]) &&
         !isHolamMalei(clusters, index + 1);
-      const silentHe = register && cluster.base === "ה" && cluster.wordFinal && !getVowelMark(cluster) &&
+      const silentHe = (register || ruleset.id === "syrian") && cluster.base === "ה" && cluster.wordFinal && !getVowelMark(cluster) &&
         (!hasMark(cluster, MARKS.DAGESH) || (ruleset.southernVowels && previous?.vowelName === "kamatzGadol"));
       let consonant = quiescentAlef || silentHe ? "" : consonantWithDageshDoubling(clusters, index, ruleset, options);
       if (seifDisplay && cluster.base === "י" && cluster.sheva === "silent" && previous?.vowelName === "patach") {
@@ -3266,7 +3266,8 @@
           return;
         }
 
-        if (startsShurukAfterSilentGutturalAndClosedConsonant(clusters, index, output)) {
+        if (!(ruleset.id === "syrian" && previous?.base === "ע") &&
+            startsShurukAfterSilentGutturalAndClosedConsonant(clusters, index, output)) {
           add(options.vowelSeparator);
         } else if (
           clusters[index - 1] &&
@@ -3318,6 +3319,7 @@
 
       if (
         options.vowelSeparator &&
+        ruleset.id !== "syrian" &&
         startsConsonantAfterSilentAlef(clusters, index, output, consonant)
       ) {
         add(options.vowelSeparator);
@@ -3372,8 +3374,18 @@
           if (hasMeteg(cluster)) vowel = "a";
           else if (index === 0 && next?.base === "י" && !hasMark(next, MARKS.HIRIQ)) vowel = "i";
         }
+        // A sounded Syrian sh'va anticipates the next guttural's vowel.
+        // Resolve holam malei and shuruk as well as points on the letter.
+        const next = clusters[index + 1];
+        const syrianGuttural = ruleset.id === "syrian" && next && "אהחע".includes(next.base);
+        if (syrianGuttural) {
+          const following = adjustedVowelOut(clusters, index + 1, ruleset) ||
+            (hasShuruk(clusters[index + 2]) ? "u" : "");
+          if (following) vowel = following[0];
+        }
         const pronounceE = (register && forIPA) || (!register && cluster.hayetahYod && vowel === "'");
         add(pronounceE ? "e" : vowel, clusterOutputStress, false, true);
+        if (syrianGuttural && next.base === "ע" && !forIPA) add("-");
       }
     });
 
@@ -3692,7 +3704,7 @@
       }
 
       return {
-        text: capitalizeSentenceStarts(output, segments, Boolean(this.ruleset.turkishSpelling)),
+        text: capitalizeSentenceStarts(output, segments, Boolean(this.ruleset.turkishSpelling), this.ruleset.id === "syrian"),
         segments
       };
     }
@@ -3836,6 +3848,15 @@
 
     transliterateWord(word, clusters = null, stressAssigned = false, format = "text", verseEnd = false, prefixBoundary, nonfinal = false) {
       const value = this.renderWord(word, clusters, stressAssigned, format, verseEnd, prefixBoundary, nonfinal);
+      if (this.ruleset.id === "syrian") {
+        // Mark the light release of mappiq after assigning biblical stress.
+        // Both occurrences of Yah in the reference reading end in h.
+        const released = /ה\p{M}*ּ\p{M}*$/u.test(word.normalize("NFD")) &&
+          !/^(?:יה|אלוה)$/u.test(stripMarks(word)) && /h$/u.test(value);
+        if (format === "phonemeStress") return released ? value + "e" : value;
+        const spelling = value.replace(/a([\u0300\u0301]*)i$/iu, "a$1y");
+        return released ? spelling + "ᵉ" : spelling;
+      }
       if (this.ruleset.id === "mishkanTefilah" && format !== "phonemeStress") {
         return mishkanDisplay(value, word);
       }
@@ -3874,7 +3895,7 @@
       const amsterdamKol = amsterdam && kaf >= 0 && isKolFamilyKamatz(wordClusters, kaf) &&
         hasMark(wordClusters[kaf], MARKS.QAMATS);
       if (amsterdamKol) exact = null;
-      const showFinal = (rhodesli || this.ruleset.id === "amsterdam") && format === "stressMarks" && !nonfinal;
+      const showFinal = (rhodesli || amsterdam || this.ruleset.id === "syrian") && format === "stressMarks" && !nonfinal;
       // Keep a light h in hasdo with or without vav, including lehasdo
       // and vehasdo. On dalet alone, normalized holam precedes dagesh.
       if (rhodesli && format === "phonemeStress" && /חַסְד(?:\u05bc?וֹ|\u05b9\u05bc?)$/u.test(cleaned)) {

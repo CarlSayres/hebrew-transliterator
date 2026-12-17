@@ -492,7 +492,7 @@
     const ref = currentSefariaRef();
     const speechTransliterator = new window.HebrewTransliterator.Transliterator(speechRuleset)
       .forPassage(input.value, ref, ref ? lastImportedSefariaContext.categories : []);
-    const { text, lexicon } = speechTools.prepareAzureHebrew(hebrew, speechTransliterator);
+    const { text, lexicon } = speechTools.prepareSpeech(hebrew, speechTransliterator);
     const sourceType = speechTools.audioSourceType(
       input.value,
       lastImportedSefariaContext?.text || ""

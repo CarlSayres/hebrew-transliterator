@@ -146,7 +146,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     const stressMarks = page.locator("#stressMarkToggle");
     assert.deepEqual(await page.locator("#styleSelect optgroup").evaluateAll(groups =>
       groups.map(group => [group.label, Array.from(group.children, option => option.textContent)])), [
-      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah", "Turkish & Rhodesli", "Spanish and Portuguese (Amsterdam)"]],
+      ["Sephardi", ["Modern Sephardi", "Lev Shalem", "Mishkan Tefilah", "Turkish & Rhodesli", "Spanish and Portuguese (Amsterdam)", "Syrian Sephardi"]],
       ["Ashkenazi", ["ArtScroll/NCSY", "Litvish", "Eastern European", "Southern (Polish)", "Southeastern (Ukrainian)", "Western European (Southern German)"]]
     ]);
     assert.equal(await page.inputValue("#styleSelect"), "mishkanTefilah");
@@ -549,6 +549,8 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       await page.click("#speechDownloadButton");
       await downloaded;
       assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), [sound], ref);
+      assert.equal(audioRequests.at(-1).schemaVersion, 3);
+      assert.equal(audioRequests.at(-1).pronunciationProfile, "ashkenazi");
     }
     // An old ArtScroll cookie can still contain the former plain-e setting.
     await page.context().addCookies([{ name: "ht_preferences", url: site,
@@ -560,6 +562,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     const nerDownload = page.waitForEvent("download");
     await page.click("#speechDownloadButton");
     await nerDownload;
+    assert.equal(audioRequests.at(-1).pronunciationProfile, "ashkenazi");
     assert.equal(audioRequests.at(-1).tzere, "ei");
     assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), ["ˈnejʁ"]);
 
@@ -580,6 +583,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       await page.click("#speechDownloadButton");
       await downloaded;
       assert.equal(audioRequests.at(-1).tzere, "ei");
+      assert.equal(audioRequests.at(-1).pronunciationProfile, "ashkenazi");
       assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), [sound], ref);
     }
 
@@ -599,6 +603,7 @@ test("editor, imports, preferences, selection and audio attribution", async () =
       await page.click("#speechDownloadButton");
       await downloaded;
       assert.equal(audioRequests.at(-1).tzere, tzere);
+      assert.equal(audioRequests.at(-1).pronunciationProfile, "ashkenazi", style);
       assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), sounds);
     }
 
@@ -637,6 +642,19 @@ test("editor, imports, preferences, selection and audio attribution", async () =
     await amsterdamDownload;
     assert.equal(audioRequests.at(-1).pronunciationProfile, "amsterdam");
     assert.deepEqual(audioRequests.at(-1).lexicon.map(e => e.phoneme), ["puʁ.ka.ˈne.he", "ʃe.ˈmaŋ"]);
+
+    await page.selectOption("#styleSelect", "syrian");
+    await page.reload();
+    assert.equal(await page.inputValue("#styleSelect"), "syrian");
+    assert.equal(await page.locator("#tzereOptions").isVisible(), false);
+    await editor.fill("הוֹדוּ לַיהוָה כִּי־טוֹב כִּי לְעוֹלָם חַסְדּוֹ");
+    assert.equal((await output.textContent()).normalize("NFC"), "Hodú Ladonáy ki-ṭob ki lo-ʿolám ḥasdó");
+    const syrianDownload = page.waitForEvent("download");
+    await page.click("#speechDownloadButton");
+    await syrianDownload;
+    assert.equal(audioRequests.at(-1).pronunciationProfile, "syrian");
+    assert.equal(audioRequests.at(-1).tzere, "e");
+    assert.deepEqual(audioRequests.at(-1).lexicon.slice(-2).map(e => e.phoneme), ["lo.ʕo.ˈlam", "ħas.ˈdo"]);
 
     // Preserve a legacy Sephardic preference across a visit to ArtScroll and a reload.
     await page.context().addCookies([{ name: "ht_preferences", url: site,

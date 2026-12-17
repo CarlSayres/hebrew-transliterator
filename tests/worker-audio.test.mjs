@@ -106,6 +106,140 @@ function makeEnv() {
   return state;
 }
 
+const syrianRole = "arn:aws:iam::123456789012:role/HebrewTransliteratorPolly";
+const syrianWord = "לְעוֹלָם";
+const syrianEntry = { grapheme: syrianWord, phoneme: "lo.ʕo.ˈlam" };
+const syrianRequest = (type = "sefaria", count = 1) =>
+  audioRequest(type, Array(count).fill(syrianWord).join(" "), "Psalms 118:1", [syrianEntry], "e", "syrian");
+
+function makePollyEnv() {
+  const state = makeEnv();
+  state.sts = [];
+  state.calls = [];
+  Object.assign(state.env, {
+    AWS_POLLY_ACCESS_KEY_ID: "EXAMPLEUSER",
+    AWS_POLLY_SECRET_ACCESS_KEY: "fake-user-key",
+    AWS_POLLY_ROLE_ARN: syrianRole,
+    async AWS_POLLY_FETCH(request) {
+      const headers = request.headers;
+      const url = new URL(request.url);
+      const data = { url: url.href, auth: headers.get("authorization"), token: headers.get("x-amz-security-token") };
+      if (url.hostname === "sts.us-east-1.amazonaws.com") {
+        state.sts.push({ ...data, params: Object.fromEntries(new URLSearchParams(await request.text())) });
+        if (state.deny) return new Response(null, { status: 403 });
+        return new Response("<AssumeRoleResponse><AssumeRoleResult><Credentials>" +
+          "<AccessKeyId>EXAMPLESESSION</AccessKeyId><SecretAccessKey>fake-session-key</SecretAccessKey>" +
+          "<SessionToken>example-token+/=</SessionToken></Credentials></AssumeRoleResult></AssumeRoleResponse>");
+      }
+      state.calls.push({ ...data, speech: await request.json() });
+      if (state.failAt === state.calls.length) return new Response(null, { status: 503 });
+      return new Response(new Uint8Array([73, 68, 51, 4, 0, 0, 0, 0, 0, 1, 98, 255, 243, 100, 196]),
+        { headers: { "Content-Type": "audio/mpeg" } });
+    }
+  });
+  return state;
+}
+
+test("Hala uses the dedicated IAM user's policy directly when no role is configured", async () => {
+  const state = makePollyEnv();
+  // The mock R2 coordinator also reads state.env on cache misses.
+  const env = Object.assign(state.env, { AWS_ACCESS_KEY_ID: "wrong-user", AWS_SECRET_ACCESS_KEY: "unused" });
+  delete env.AWS_POLLY_ROLE_ARN;
+  for (const field of ["AWS_POLLY_ACCESS_KEY_ID", "AWS_POLLY_SECRET_ACCESS_KEY"]) {
+    assert.equal((await handleAudio(syrianRequest(), { ...env, [field]: undefined })).status, 503);
+  }
+  const response = await handleAudio(syrianRequest(), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("X-Audio-Cache"), "MISS");
+  assert.equal((await handleAudio(syrianRequest(), env)).headers.get("X-Audio-Cache"), "HIT");
+  assert.equal(state.sts.length, 0);
+  assert.equal(state.azureCalls, 0);
+  assert.equal(state.calls.length, 1);
+  const [call] = state.calls;
+  assert.equal(call.url, "https://polly.us-east-1.amazonaws.com/v1/speech");
+  assert.match(call.auth, /Credential=EXAMPLEUSER\/\d+\/us-east-1\/polly\/aws4_request/u);
+  assert.equal(call.token, null);
+  assert.equal(call.speech.VoiceId, "Hala");
+  assert.doesNotMatch(JSON.stringify([...state.bucket.objects]), /EXAMPLEUSER|fake-user-key|wrong-user/u);
+});
+
+test("an invalid or denied Polly role never falls back to direct keys or Azure", async () => {
+  const state = makePollyEnv();
+  const env = { ...state.env, AWS_ACCESS_KEY_ID: "wrong-user", AWS_SECRET_ACCESS_KEY: "unused" };
+  for (const field of ["AWS_POLLY_ACCESS_KEY_ID", "AWS_POLLY_SECRET_ACCESS_KEY", "AWS_POLLY_ROLE_ARN"]) {
+    assert.equal((await handleAudio(syrianRequest(), { ...env, [field]: "" })).status, 503);
+  }
+  assert.equal((await handleAudio(syrianRequest(), { ...env, AWS_POLLY_ROLE_ARN: "invalid" })).status, 503);
+  assert.equal(state.sts.length, 0);
+  state.deny = true;
+  assert.equal((await handleAudio(syrianRequest(), env)).status, 502);
+  assert.equal(state.sts.length, 1);
+  assert.equal(state.calls.length, 0);
+  assert.equal(state.azureCalls, 0);
+  assert.ok(![...state.bucket.objects.keys()].some(k => k.startsWith("audio/")));
+});
+
+test("Hala uses one temporary role session, private inline IPA and the existing R2 coordinator", async () => {
+  const state = makePollyEnv();
+  delete state.env.AZURE_SPEECH_KEY;
+  const responses = await Promise.all([handleAudio(syrianRequest(), state.env), handleAudio(syrianRequest(), state.env)]);
+  assert.deepEqual(responses.map(r => r.headers.get("X-Audio-Cache")).sort(), ["HIT", "MISS"]);
+  assert.equal(state.sts.length, 1);
+  const [role] = state.sts;
+  assert.equal(role.url, "https://sts.us-east-1.amazonaws.com/");
+  assert.match(role.auth, /Credential=EXAMPLEUSER\/\d+\/us-east-1\/sts\/aws4_request/u);
+  assert.deepEqual(role.params, { Action: "AssumeRole", Version: "2011-06-15", DurationSeconds: "900",
+    RoleArn: syrianRole, RoleSessionName: "HebrewTransliteratorPolly" });
+  assert.equal(state.calls.length, 1);
+  const [call] = state.calls;
+  assert.equal(call.url, "https://polly.us-east-1.amazonaws.com/v1/speech");
+  assert.match(call.auth, /Credential=EXAMPLESESSION\/\d+\/us-east-1\/polly\/aws4_request/u);
+  assert.equal(call.token, "example-token+/=");
+  const { Text, ...config } = call.speech;
+  assert.deepEqual(config, { VoiceId: "Hala", LanguageCode: "ar-AE", Engine: "neural",
+    TextType: "ssml", OutputFormat: "mp3", SampleRate: "24000" });
+  assert.match(Text, /rate="65%".*ph="lɔː\.ʕɔː\.ˈlæːm"/u);
+  assert.doesNotMatch(Text, /[א-ת]|Psalms|https?:/u);
+  assert.equal(state.azureCalls, 0);
+  assert.equal(state.points.length, 1);
+  const objects = [...state.bucket.objects];
+  const stored = objects.find(([key]) => key.startsWith("audio/"))[1];
+  assert.equal(stored.customMetadata.voice, "Hala");
+  assert.equal(stored.customMetadata.sefariaReferences, "Psalms 118:1");
+  assert.equal(objects.find(([key]) => key.startsWith("debug/ssml/"))[1].body, Text);
+  assert.equal(objects.some(([key]) => key.startsWith("lexicons/")), false);
+  assert.doesNotMatch(JSON.stringify(objects), /example-token|EXAMPLESESSION|fake-user-key|fake-session-key/);
+});
+
+test("Polly joins MP3 chunks without extra ID3 tags and discards failed recordings", async () => {
+  const state = makePollyEnv();
+  const result = await handleAudio(syrianRequest("arbitrary", 240), state.env);
+  assert.equal(result.status, 200);
+  assert.equal(state.sts.length, 1);
+  assert.ok(state.calls.length >= 2);
+  assert.equal((await result.arrayBuffer()).byteLength, 11 + 4 * state.calls.length);
+  assert.ok(![...state.bucket.objects.keys()].some(k => k.startsWith("audio/")));
+  state.failAt = state.calls.length + 2;
+  assert.equal((await handleAudio(syrianRequest("sefaria", 240), state.env)).status, 502);
+  assert.ok(![...state.bucket.objects.keys()].some(k => k.startsWith("audio/")));
+  assert.equal(state.points.length, 1);
+});
+
+test("reject incomplete, injected and cross-profile pronunciations before requesting an AWS session", async () => {
+  const state = makePollyEnv();
+  for (const [text, entries, profile, tzere] of [
+    [syrianWord, [syrianEntry], "syrian", "ei"],
+    [syrianWord, [syrianEntry], "amsterdam", "e"],
+    [syrianWord, [{ ...syrianEntry, phoneme: 'lo"><audio src="x"/>' }], "syrian", "e"],
+    [syrianWord, [syrianEntry, syrianEntry], "syrian", "e"],
+    [syrianWord + " הוֹדוּ", [syrianEntry], "syrian", "e"]
+  ]) {
+    assert.equal((await handleAudio(audioRequest("arbitrary", text, "", entries, tzere, profile), state.env)).status, 400);
+  }
+  assert.equal(state.sts.length, 0);
+  assert.equal(state.azureCalls, 0);
+});
+
 test("uses fixed Hila settings, stores Sefaria audio, and reuses the cache", async () => {
   const state = makeEnv();
   const first = await handleAudio(audioRequest(), state.env);
@@ -140,7 +274,66 @@ test("uses fixed Hila settings, stores Sefaria audio, and reuses the cache", asy
   assert.equal(state.points.length, 1);
 });
 
-test("the Polish tzerei reaches synthesis and each distinct regional pronunciation has its own recording", async () => {
+test("Marek reproduces the candle blessing and bypasses Hila's recordings of the same input", async () => {
+  const state = makeEnv();
+  const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
+  const style = HebrewRulesets.artscroll;
+  const ref = "Siddur Ashkenaz, Shabbat, Candle Lighting";
+  const passage = "בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם, אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו וְצִוָּנוּ לְהַדְלִיק נֵר שֶׁל שַׁבָּת.";
+  const reader = new Transliterator(speech.speechRuleset(style, "ei")).forPassage(passage, ref);
+  const { text, lexicon } = speech.prepareSpeech(passage, reader);
+  const request = profile => audioRequest("sefaria", text, ref, lexicon, "ei", profile);
+  assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "MISS");
+  assert.match(state.azureBodies[0], /he-IL-HilaNeural/);
+  assert.equal((await handleAudio(request(style.audioProfile), state.env)).headers.get("X-Audio-Cache"), "MISS");
+  const xml = state.azureBodies[1];
+  assert.match(xml, /xml:lang="pl-PL"><voice name="pl-PL-MarekNeural"><prosody rate="0.60">/);
+  assert.doesNotMatch(xml, /<lexicon|[א-ת]/u);
+  assert.deepEqual([...xml.matchAll(/ph="([^"]+)"/gu)].map(m => m[1]), [
+    "ˈbɔ.ruh", "ˈa.tɔ", "a.dɔu.ˈnɔj", "ɛ.lɔu.ˈhɛj.nu", "ˈmɛ.lɛh", "hɔ.ˈɔu.lɔm",
+    "ˈa.ʂɛr", "ki.dɛ.ˈʂɔ.nu", "bɛ.mit͡s.ˈvɔu.sɔv", "vɛ.t͡si.ˈvɔ.nu", "lɛ.ˈhad.lik", "ˈnɛjr", "ˈʂɛl", "ˈʂa.bɔs"
+  ]);
+  assert.ok(xml.includes('>hooulom</phoneme><break time="450ms"/> '));
+  assert.ok(xml.endsWith(">shabos</phoneme>.</prosody></voice></speak>"));
+  assert.equal((await handleAudio(request(style.audioProfile), state.env)).headers.get("X-Audio-Cache"), "HIT");
+  assert.equal(state.azureCalls, 2);
+  const saved = [...state.bucket.objects.values()].filter(o => o.customMetadata.voice === "pl-PL-MarekNeural");
+  assert.equal(saved.length, 3);
+  assert.ok(saved.every(o => o.customMetadata.rate === "0.60" && o.customMetadata.rules === "ashkenazi-ipa-v1"));
+  assert.equal(saved.find(o => o.customMetadata.artifact === "ssml").body, xml);
+});
+
+test("Marek keeps a maqaf unit together, skips partial selections and honors verse pauses", async () => {
+  const state = makeEnv();
+  const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
+  const style = HebrewRulesets.litvish;
+  const passage = "בְּ עַל־כֵּן׃ שָׁלוֹם!";
+  const reader = new Transliterator(speech.speechRuleset(style, "ei")).forPassage(passage, "Psalms 23");
+  const { text, lexicon } = speech.prepareSpeech(passage, reader);
+  assert.equal(lexicon.length, 2);
+  const request = audioRequest("arbitrary", text, "", lexicon, "ei", style.audioProfile);
+  assert.equal((await handleAudio(request, state.env)).status, 200);
+  const xml = state.azureBodies[0];
+  assert.match(xml, /pl-PL-MarekNeural/);
+  assert.equal(xml.match(/<phoneme /gu).length, 2);
+  assert.equal(xml.match(/<break time="850ms"/gu).length, 1);
+  assert.ok(![...state.bucket.objects.keys()].some(k => /^(audio|lexicons)\//u.test(k)));
+});
+
+test("Marek rejects missing, duplicate or invalid word pronunciations before Azure", async () => {
+  const state = makeEnv();
+  const entry = { grapheme: "שָׁלוֹם", phoneme: "ˈʃo.loum" };
+  for (const [text, lexicon] of [
+    ["שָׁלוֹם אָמֵן", [entry]], [entry.grapheme, [entry, entry]],
+    ...['a"><audio src="x"/>', "ˈʃo.ˈʔ", "ŋa", "lo.ʕo.ˈlam"].map(phoneme => [entry.grapheme, [{ ...entry, phoneme }]])
+  ]) {
+    assert.equal((await handleAudio(audioRequest("arbitrary", text, "", lexicon, "ei", "ashkenazi"), state.env)).status, 400);
+  }
+  assert.equal(state.azureCalls, 0);
+  assert.equal(state.bucket.objects.size, 0);
+});
+
+test("the Polish tzerei reaches Marek and each distinct regional pronunciation has its own recording", async () => {
   const state = makeEnv();
   const { HebrewRulesets, HebrewTransliterator: { Transliterator } } = genesisAudit.loadTransliterator();
   for (const id of ["standardAshkenazi", "polish", "ukrainian", "oldWestern"]) {
@@ -149,9 +342,10 @@ test("the Polish tzerei reaches synthesis and each distinct regional pronunciati
     const passage = "מַלְכוּת אֲחַשְׁוֵרוֹשׁ";
     const reader = new Transliterator(speech.speechRuleset(style, "e")).forPassage(passage, ref);
     const { text, lexicon } = speech.prepareAzureHebrew(passage, reader);
-    const request = () => audioRequest("sefaria", text, ref, lexicon, style.vowels.tzere);
+    const request = () => audioRequest("sefaria", text, ref, lexicon, style.vowels.tzere, style.audioProfile);
     const first = await handleAudio(request(), state.env);
     assert.equal(first.status, 200, id);
+    assert.match(state.azureBodies.at(-1), /pl-PL-MarekNeural/, id);
     assert.equal(first.headers.get("X-Audio-Cache"), "MISS", id);
     assert.equal((await handleAudio(request(), state.env)).headers.get("X-Audio-Cache"), "HIT", id);
   }

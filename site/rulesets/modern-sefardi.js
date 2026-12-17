@@ -1086,6 +1086,45 @@
     amsterdam.exceptions.stressOverrides[name.normalize("NFD")] = { vowelFromEnd: 1 };
   }
 
+  // Sephardic Pizmonim Project, Hebrew Pronunciation. Inherit biblical
+  // stress and Hebrew vowel classification, including kamatz katan.
+  const syrian = clone(modernSefardi);
+  syrian.id = "syrian";
+  syrian.name = "Syrian Sephardi";
+  syrian.audioProfile = "syrian";
+  syrian.fixedTzere = true;
+  Object.assign(syrian.consonants, {
+    "ב": { dagesh: "b", plain: "b" },
+    "ג": { dagesh: "g", plain: "gh" },
+    "ט": "ṭ", "ע": "ʿ", "צ": "ṣ", "ץ": "ṣ", "ק": "q"
+  });
+  Object.assign(syrian.output, { consonantSeparator: "", mappiqHeh: "h" });
+  // Adapt the inherited readings that bypass the letter-by-letter renderer.
+  for (const table of [syrian.exceptions.exactWords, syrian.exceptions.niqqudless]) {
+    for (const [word, reading] of Object.entries(table)) {
+      const fixed = reading.replaceAll("ei", "e");
+      table[word] = word.endsWith("ה") ? fixed.replace(/h$/u, "") : fixed;
+    }
+  }
+  Object.assign(syrian.exceptions.exactWords, normalizeLookup({
+    "בַדֹנָי": "Badonai", "גדֶל": "ghodel", "גּדֶל": "godel",
+    "מִשְׂגָּב": "misgab", "מִקְדָּשׁ": "miqdash", "מִצְוֹתָי": "miṣvotay",
+    "בְּעָלְמָא": "ba-ʿalma", "וּלְעָלְמֵי": "ulʿalme",
+    "עָלְמַיָּא": "ʿalmaya", "עָלְ֒מַיָּא": "ʿalemaya",
+    "עָרְבָה": "ʿarba", "וְעָרְבָה": "va-ʿarba",
+    "אֱלוֹהַּ": "Eloah", "יָהּ": "Yah", "יָּהּ": "Yah"
+  }));
+  Object.assign(syrian.exceptions.niqqudless, {
+    "טוב": "ṭob", "עושה": "ʿose", "יעקב": "yaʿaqob", "וביהוה": "ubadonai"
+  });
+  for (const name of ["אֲדֹנָי", "אֲדוֹנָי", "לַדֹנָי", "בַדֹנָי", ...Object.keys(syrian.exceptions.niqqudless)
+    .filter(key => /adonai$/iu.test(syrian.exceptions.niqqudless[key]))]) {
+    syrian.exceptions.stressOverrides[name.normalize("NFD")] = { vowelFromEnd: 1 };
+  }
+  for (const word of ["עָנָנִי", "הַגָּפֶן", "הַגֶּפֶן"]) {
+    syrian.exceptions.stressOverrides[word.normalize("NFD")] = { vowelFromEnd: 2, unaccentedOnly: true };
+  }
+
   // Private source style for English text-to-speech. It is deliberately
   // excluded from `all`, so it never appears in the visible style menu.
   const speechEnglish = clone(modernSefardi);
@@ -1103,6 +1142,7 @@
   artscroll.id = "artscroll";
   artscroll.name = "ArtScroll/NCSY";
   artscroll.family = "Ashkenazi";
+  artscroll.audioProfile = "ashkenazi";
   artscroll.vowelSpellings = { ei: "ay" };
   artscroll.fixedTzere = true;
   artscroll.acronymReadings = {
@@ -1198,6 +1238,7 @@
     mishkanTefilah,
     rhodesli,
     amsterdam,
+    syrian,
     artscroll,
     litvish,
     standardAshkenazi,

@@ -1,11 +1,18 @@
-# Azure Audio Service
+# Audio service
 
-The production audio path uses one fixed rendering profile:
+## Microsoft Azure
 
-- Voice: `he-IL-HilaNeural` (Hila)
-- Prosody rate: `-62%`
-- Output: 24 kHz, 48 kbit/s mono MP3
-- Pronunciation rules: versioned IPA lexicon generated from the transliterator
+| Reading | Azure voice | Prosody rate |
+| --- | --- | --- |
+| All six Ashkenazi styles | `pl-PL-MarekNeural` | `0.60` |
+| Amsterdam passages requiring a nasal ayin outside the recorded Shema opening | `nl-NL-FennaNeural` | `-50%` |
+| Other Azure readings | `he-IL-HilaNeural` | `-50%` |
+
+Azure returns a 24 kHz, 48 kbit/s mono MP3. Each style supplies its own
+IPA pronunciation and stress. For the `ashkenazi` profile the Worker adapts
+the sounds to Marek’s Polish phoneme set and sends the pronunciation inline
+with a Latin spelling of each word. The debug lexicon preserves the source
+IPA. The SSML contains the exact Polish phonemes and pauses used for playback.
 
 Before synthesis, the browser and Worker both remove non-Hebrew content and
 unknown Hebrew words that contain no actual vowel point. Unvocalized forms in
@@ -19,14 +26,27 @@ and punctuation retains its own timing. Words joined by a Hebrew maqaf are submi
 IPA lexicon entry. No space or SSML break is inserted at the maqaf, and primary
 stress is retained only on the final component of the compound.
 
-The Worker holds the Azure credential, creates a short-lived pronunciation
-lexicon for Azure to retrieve, calls Azure Speech, and deletes that serving copy
+The Worker holds the Azure credential. For Hila and Fenna it creates a short-lived
+pronunciation lexicon for Azure to retrieve and deletes that serving copy
 after synthesis. Azure fetches the lexicon from the existing `workers.dev`
 hostname because the public site's Cloudflare browser challenge can block
 automated requests. Keep that hostname enabled for the lexicon route. For
 debugging, the Worker also stores the exact lexicon and SSML in R2
 under the `debug/` prefix. Audio made from unchanged Sefaria imports is stored
 in R2; audio made from pasted or edited Hebrew is not stored.
+
+## Amazon Polly
+
+Syrian Sephardi uses Hala, the Gulf Arabic neural voice, at 65% and 24 kHz.
+See the [personal AWS setup](aws/README.md) for the limited synthesis policy and
+Worker secrets. The Worker signs requests with aws4fetch using a dedicated IAM
+user's keys. When a role is configured, it requires a successful role session
+and signs Polly requests with temporary credentials. Each word has inline IPA
+and an Arabic-script carrier. Long passages
+are split at word boundaries to meet the Polly request limits. The Worker joins
+the MP3 frames into a single recording and keeps only the first ID3 header.
+Each SSML document has its own debug file. The associated lexicon records the
+Hebrew and source IPA for diagnosis and stays in R2.
 
 ## Cloudflare setup
 
@@ -58,8 +78,8 @@ the audio itself remains shared. Hebrew text is never stored in object metadata.
 
 ## Debug artifacts
 
-Every new Azure synthesis attempt stores the exact request artifacts under the
-same content hash used by the corresponding audio key:
+Every new synthesis attempt saves the lexicon and speech instructions under the
+same content hash used by the corresponding audio key.
 
 ```text
 debug/lexicons/<hash>.xml
@@ -75,7 +95,7 @@ period. The audio endpoint continues to work if a debug-artifact write fails.
 
 ## Analytics
 
-`audio_generated` counts successful Azure syntheses and excludes R2 cache hits.
+`audio_generated` counts completed recordings across both providers and excludes R2 cache hits.
 `audio_listened` and `audio_downloaded` count user actions. Each carries only
 `sefaria` or `arbitrary`; no text, reference, hash, or filename is included.
 Queries are in `docs/ANALYTICS_SCHEMA.md`.

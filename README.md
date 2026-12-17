@@ -13,7 +13,7 @@ docs/       Transliteration specification
 
 Only `site/` is published as browser assets. `worker/` contains the server-side
 entry point used for privacy-safe anonymous event counts, feedback email, and
-Azure audio generation.
+speech synthesis through Microsoft Azure and Amazon Polly.
 
 Sefaria search, reference validation, and text retrieval run directly in the
 visitor's browser. The application does not proxy Sefaria text through the
@@ -36,15 +36,20 @@ Serve the repository root with a local HTTP server and open `/site/index.html`.
 ## Deployment
 
 Cloudflare Workers Static Assets publishes the contents of `site/`, while the
-Worker handles `/api/event`, feedback, and Azure Speech requests. Unchanged
+Worker handles `/api/event`, feedback, and audio requests. Unchanged
 Sefaria passages reuse audio stored in Cloudflare R2 under a versioned SHA-256
 content key. Audio for pasted or edited Hebrew is returned without persistent
 storage. Tests and development tools remain outside the deployment. The local
 Bible parser, MorphHB corpus, generated reports, and unrelated scripts and
 tests are excluded from Git entirely.
 
-Azure synthesizes one Hila recording at its minimum supported rate. The audio
-speed slider applies to both listening and MP3 downloads. At 0% the browser
+Syrian Sephardi uses Amazon Polly's Hala voice with a
+[dedicated personal IAM user or role](docs/aws/README.md). Microsoft Azure Speech
+provides Marek for all six Ashkenazi styles, Fenna for Amsterdam passages
+needing a nasal ayin, and Hila for the remaining readings. Install Worker
+dependencies with `npm ci` before testing or building.
+
+The audio speed slider applies to both listening and MP3 downloads. At 0% the browser
 downloads the original MP3. At other speeds it adjusts tempo locally with
 SoundTouchJS and encodes the result with LAME in a browser worker. Moving
 the slider reuses the prepared recording and its pronunciation.

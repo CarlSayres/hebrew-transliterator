@@ -21,8 +21,8 @@ test("Ashkenazi styles capitalize the Ato reading of the divine pronoun", () => 
   for (const ruleset of HebrewRulesets.all) {
     const display = new Transliterator(ruleset);
     const ashkenazi = ruleset.family === "Ashkenazi";
-    const atah = ruleset.southernVowels ? "Atu" : ashkenazi ? "Ato" : ruleset.id === "rhodesli" ? "Ata" : "Atah";
-    const withHolam = { rhodesli: "ato", artscroll: "atō", litvish: "atey", standardAshkenazi: "atoy", polish: "atoy", ukrainian: "atoy", oldWestern: "atou" };
+    const atah = ruleset.southernVowels ? "Atu" : ashkenazi ? "Ato" : ["rhodesli", "syrian"].includes(ruleset.id) ? "Ata" : "Atah";
+    const withHolam = { syrian: "ato", rhodesli: "ato", artscroll: "atō", litvish: "atey", standardAshkenazi: "atoy", polish: "atoy", ukrainian: "atoy", oldWestern: "atou" };
     for (const format of ["text", "stressMarks"]) {
       for (const [words, expected] of [
         ["בָּרוּךְ אַתָּה יְהֹוָה", atah],
@@ -78,6 +78,7 @@ test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva
     modernSefardi: "Kideshanu hashevi·i halva·atam",
     rhodesli: "Kideşanu aşevii alvaatam",
     amsterdam: "Kideshanu hashebingi halva·atam",
+    syrian: "Qideshanu hashebiʿi halva·atam",
     levShalem: "Kid'shanu ha-sh'vi·i halva·atam",
     mishkanTefilah: "Kid'shanu hash'vi-i halvaatam",
     artscroll: "Kid'shonu hash'vi-i halvo-osom",
@@ -95,7 +96,7 @@ test("all styles sound the sh’va in kiddeshanu and hashevi’i and close halva
     for (const hebrew of ["קִדְּשָׁנוּ הַשְּׁבִיעִי הַלְוָאָתָם", "קִדְּ֒שָֽׁנוּ הַשְּׁ֒בִיעִי הַלְוָאָתָם"]) {
       assert.equal(display.transliterateWithAlignment(hebrew, "text", siddur).text, spellings[ruleset.id]);
       const phonemes = speech.prepareAzureHebrew(hebrew, reader.forPassage(hebrew, siddur)).lexicon;
-      assert.match(phonemes[0].phoneme, /^ki\.de\./u);
+      assert.match(phonemes[0].phoneme, ruleset.id === "syrian" ? /^qid\.de\./u : /^ki\.de\./u);
       assert.match(phonemes[1].phoneme, rhodesli ? /^a\.ʃe\./u : /^ha\.ʃe\./u);
       assert.match(phonemes[2].phoneme, rhodesli ? /^al\.v/u : /^hal\.v/u);
     }
